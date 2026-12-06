@@ -1,0 +1,136 @@
+/** Типы врагов и их поведение. Раздел дизайна 6.3. */
+export type EnemyKind =
+  | 'mouse'
+  | 'cockroach'
+  | 'poisonMouse'
+  | 'poisonCockroach'
+  | 'boostMouse'
+  | 'fullCockroach'
+  | 'goldMouse'
+  | 'rat';
+
+/** Баффы: «Разгон», «Сытость», «Опыт ×2». */
+export type BuffKind = 'haste' | 'full' | 'doubleXp';
+
+export interface EnemyDef {
+  /** Название для интерфейса. */
+  name: string;
+  /** Скорость движения, px/с. */
+  speed: number;
+  /** Радиус врага, px: половина ширины спрайта. */
+  radius: number;
+  /** Сколько попаданий нужно, чтобы съесть. */
+  hits: number;
+  /** Укус у кота: урон и период, с. */
+  bite: { damage: number; every: number } | null;
+  /** Воровство сытости у кота: сколько и период, с. */
+  steal: { hunger: number; every: number } | null;
+  /** Что даёт съеденный враг. */
+  eat: { hunger: number; xp: number };
+  /** Отравление при съедании: урон сразу и сколько секунд голод падает вдвое быстрее. */
+  poison: { damage: number; duration: number } | null;
+  /** Бафф при съедании: вид, длительность и множитель эффекта. */
+  buff: { kind: BuffKind; duration: number; strength: number } | null;
+}
+
+export const ENEMY_KINDS: readonly EnemyKind[] = [
+  'mouse',
+  'cockroach',
+  'poisonMouse',
+  'poisonCockroach',
+  'boostMouse',
+  'fullCockroach',
+  'goldMouse',
+  'rat',
+];
+
+export const ENEMIES: Record<EnemyKind, EnemyDef> = {
+  mouse: {
+    name: 'Мышь',
+    speed: 45,
+    radius: 10,
+    hits: 1,
+    bite: { damage: 5, every: 1 },
+    steal: null,
+    eat: { hunger: 14, xp: 10 },
+    poison: null,
+    buff: null,
+  },
+  cockroach: {
+    name: 'Таракан',
+    speed: 70,
+    radius: 12,
+    hits: 1,
+    bite: { damage: 3, every: 0.7 },
+    steal: null,
+    eat: { hunger: 8, xp: 8 },
+    poison: null,
+    buff: null,
+  },
+  poisonMouse: {
+    name: 'Ядовитая мышь',
+    speed: 36,
+    radius: 11,
+    hits: 1,
+    bite: null,
+    steal: { hunger: 8, every: 1.5 },
+    eat: { hunger: 0, xp: 4 },
+    poison: { damage: 15, duration: 6 },
+    buff: null,
+  },
+  poisonCockroach: {
+    name: 'Ядовитый таракан',
+    speed: 58,
+    radius: 13,
+    hits: 1,
+    bite: null,
+    steal: { hunger: 6, every: 1 },
+    eat: { hunger: 0, xp: 4 },
+    poison: { damage: 15, duration: 6 },
+    buff: null,
+  },
+  boostMouse: {
+    name: 'Мышь-разгон',
+    speed: 55,
+    radius: 11,
+    hits: 1,
+    bite: { damage: 4, every: 1 },
+    steal: null,
+    eat: { hunger: 6, xp: 15 },
+    poison: null,
+    buff: { kind: 'haste', duration: 10, strength: 1.5 },
+  },
+  fullCockroach: {
+    name: 'Таракан-сытость',
+    speed: 50,
+    radius: 13,
+    hits: 1,
+    bite: { damage: 3, every: 1 },
+    steal: null,
+    eat: { hunger: 6, xp: 15 },
+    poison: null,
+    buff: { kind: 'full', duration: 10, strength: 1 },
+  },
+  goldMouse: {
+    name: 'Золотая мышь',
+    speed: 75,
+    radius: 11,
+    hits: 1,
+    bite: null,
+    steal: null,
+    eat: { hunger: 4, xp: 30 },
+    poison: null,
+    buff: { kind: 'doubleXp', duration: 10, strength: 1 },
+  },
+  rat: {
+    name: 'Крыса',
+    speed: 28,
+    radius: 24,
+    hits: 5,
+    bite: { damage: 12, every: 1.2 },
+    steal: null,
+    eat: { hunger: 50, xp: 0 },
+    poison: null,
+    buff: null,
+  },
+};
