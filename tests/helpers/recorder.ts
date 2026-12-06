@@ -31,6 +31,15 @@ interface Matrix {
 
 const IDENTITY: Matrix = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
 
+/** Состояние, которое `save` кладёт в стек, а `restore` достаёт обратно. */
+interface State {
+  matrix: Matrix;
+  fillStyle: string;
+  strokeStyle: string;
+  globalAlpha: number;
+  font: string;
+}
+
 /** Контекст без холста: держит преобразование и запоминает, что нарисовано. */
 class RecordingContext implements DrawCtx {
   fillStyle = '#000000';
@@ -53,7 +62,7 @@ class RecordingContext implements DrawCtx {
   readonly fills: string[] = [];
 
   private matrix: Matrix = { ...IDENTITY };
-  private readonly stack: Matrix[] = [];
+  private readonly stack: State[] = [];
   private minX = Infinity;
   private maxX = -Infinity;
   private minY = Infinity;
@@ -71,12 +80,23 @@ class RecordingContext implements DrawCtx {
   }
 
   save(): void {
-    this.stack.push({ ...this.matrix });
+    this.stack.push({
+      matrix: { ...this.matrix },
+      fillStyle: this.fillStyle,
+      strokeStyle: this.strokeStyle,
+      globalAlpha: this.globalAlpha,
+      font: this.font,
+    });
   }
 
   restore(): void {
     const saved = this.stack.pop();
-    if (saved) this.matrix = saved;
+    if (!saved) return;
+    this.matrix = saved.matrix;
+    this.fillStyle = saved.fillStyle;
+    this.strokeStyle = saved.strokeStyle;
+    this.globalAlpha = saved.globalAlpha;
+    this.font = saved.font;
   }
 
   translate(x: number, y: number): void {
@@ -141,7 +161,7 @@ class RecordingContext implements DrawCtx {
     _endAngle: number,
     _counterclockwise?: boolean,
   ): void {
-    this.disc(x, y, radius, radius);
+    this.circle(x, y, radius);
   }
 
   ellipse(
@@ -149,12 +169,12 @@ class RecordingContext implements DrawCtx {
     y: number,
     radiusX: number,
     radiusY: number,
-    _rotation: number,
+    rotation: number,
     _startAngle: number,
     _endAngle: number,
     _counterclockwise?: boolean,
   ): void {
-    this.disc(x, y, radiusX, radiusY);
+    this.ellipseAt(x, y, radiusX, radiusY, rotation);
   }
 
   rect(x: number, y: number, w: number, h: number): void {
@@ -218,10 +238,42 @@ class RecordingContext implements DrawCtx {
     return { x: a * x + c * y + e, y: b * x + d * y + f };
   }
 
-  /** Наибольший масштаб преобразования — им умножается радиус дуги. */
-  private maxScale(): number {
+  /** Линейная часть преобразования — без переноса. */
+  private linear(x: number, y: number): { x: number; y: number } {
     const { a, b, c, d } = this.matrix;
-    return Math.max(Math.hypot(a, b), Math.hypot(c, d));
+    return { x: a * x + c * y, y: b * x + d * y };
+  }
+
+  /** Круг: полуразмер по X — r·√(a² + c²), по Y — r·√(b² + d²). */
+  private circle(x: number, y: number, radius: number): void {
+    const { a, b, c, d } = this.matrix;
+    const hx = Math.abs(radius) * Math.hypot(a, c);
+    const hy = Math.abs(radius) * Math.hypot(b, d);
+    this.discBounds(x, y, hx, hy);
+  }
+
+  /** Эллипс: полуразмеры считаются по его осям после преобразования. */
+  private ellipseAt(
+    x: number,
+    y: number,
+    radiusX: number,
+    radiusY: number,
+    rotation: number,
+  ): void {
+    const cos = Math.cos(rotation);
+    const sin = Math.sin(rotation);
+    const v1 = this.linear(radiusX * cos, radiusX * sin);
+    const v2 = this.linear(-radiusY * sin, radiusY * cos);
+    const hx = Math.hypot(v1.x, v2.x);
+    const hy = Math.hypot(v1.y, v2.y);
+    this.discBounds(x, y, hx, hy);
+  }
+
+  /** Границы круга или эллипса с центром в (x, y). */
+  private discBounds(x: number, y: number, halfX: number, halfY: number): void {
+    const p = this.apply(x, y);
+    this.include(p.x - halfX, p.y - halfY);
+    this.include(p.x + halfX, p.y + halfY);
   }
 
   /** Проверяет числа на NaN и запоминает, что он встретился. */
@@ -248,16 +300,6 @@ class RecordingContext implements DrawCtx {
   private point(x: number, y: number): void {
     const p = this.apply(x, y);
     this.include(p.x, p.y);
-  }
-
-  /** Круг или эллипс: центр переносится, радиусы умножаются на масштаб. */
-  private disc(x: number, y: number, radiusX: number, radiusY: number): void {
-    const p = this.apply(x, y);
-    const scale = this.maxScale();
-    const rx = Math.abs(radiusX) * scale;
-    const ry = Math.abs(radiusY) * scale;
-    this.include(p.x - rx, p.y - ry);
-    this.include(p.x + rx, p.y + ry);
   }
 
   /** Прямоугольник: учитываются все четыре угла. */
