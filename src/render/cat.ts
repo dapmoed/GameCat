@@ -601,19 +601,14 @@ function drawHead(ctx: DrawCtx, head: Frame, r: number, coat: Coat, pose: Pose):
   drawWhiskers(ctx, head, r, coat.whisker);
 }
 
-/** Задние лапы и передние лапы с подушечками. */
-function drawLegs(ctx: DrawCtx, body: Frame, u: number, style: PawStyle): void {
+/**
+ * Лапы, свисающие вниз: рисуются под телом и торчат из-под него.
+ * Стиль `forward` здесь не используется — для него есть `drawReachingLegs`.
+ */
+function drawHangingLegs(ctx: DrawCtx, body: Frame, u: number, style: PawStyle): void {
   const fur = PALETTE.cat.fur;
   const pad = PALETTE.cat.belly;
   const edge = u * 0.07;
-  if (style === 'forward') {
-    // Прыжок сбоку: передняя лапа вперёд, задняя назад.
-    fillEllipse(ctx, body, 0.62 * u, 0.42 * u, 0.4 * u, 0.15 * u, fur, -0.18, edge);
-    fillEllipse(ctx, body, 1.0 * u, 0.36 * u, 0.2 * u, 0.15 * u, pad, 0, edge);
-    fillEllipse(ctx, body, -0.78 * u, 0.34 * u, 0.34 * u, 0.15 * u, fur, 0.12, edge);
-    fillEllipse(ctx, body, -1.08 * u, 0.42 * u, 0.18 * u, 0.14 * u, pad, 0, edge);
-    return;
-  }
   const tucked = style === 'tucked';
   for (const side of [-1, 1] as const) {
     fillEllipse(ctx, body, side * 0.34 * u, 0.66 * u, 0.18 * u, 0.34 * u, fur, 0, edge);
@@ -629,6 +624,23 @@ function drawLegs(ctx: DrawCtx, body: Frame, u: number, style: PawStyle): void {
       edge,
     );
   }
+}
+
+/**
+ * Лапы, тянущиеся вперёд и назад: рисуются поверх тела и выходят за его силуэт,
+ * иначе заливка тела их затирает.
+ */
+function drawReachingLegs(ctx: DrawCtx, body: Frame, u: number, stretch: number): void {
+  const fur = PALETTE.cat.fur;
+  const pad = PALETTE.cat.belly;
+  const edge = u * 0.07;
+  const front = (stretch - 0.15) * u;
+  const back = (-stretch + 0.15) * u;
+  // Передняя лапа тянется вперёд, задняя — назад.
+  fillEllipse(ctx, body, front, 0.5 * u, 0.45 * u, 0.16 * u, fur, -0.18, edge);
+  fillEllipse(ctx, body, front + 0.35 * u, 0.42 * u, 0.19 * u, 0.15 * u, pad, 0, edge);
+  fillEllipse(ctx, body, back, 0.45 * u, 0.38 * u, 0.15 * u, fur, 0.12, edge);
+  fillEllipse(ctx, body, back - 0.3 * u, 0.5 * u, 0.18 * u, 0.14 * u, pad, 0, edge);
 }
 
 /**
@@ -670,7 +682,10 @@ export function drawCat(ctx: DrawCtx, age: CatAge, pose: CatPose, t: number): vo
     }
   }
 
-  drawLegs(ctx, body, u, p.paws);
+  // Лапы, свисающие вниз, рисуются под телом.
+  if (p.paws !== 'forward') {
+    drawHangingLegs(ctx, body, u, p.paws);
+  }
 
   // Тело и грудь.
   fillEllipse(ctx, body, 0, 0, u * p.stretch, u * 0.68 * breathe, fur, 0, edge);
@@ -686,6 +701,11 @@ export function drawCat(ctx: DrawCtx, age: CatAge, pose: CatPose, t: number): vo
       PALETTE.cat.stripe,
       u * 0.1,
     );
+  }
+
+  // Лапы, тянущиеся вперёд и назад, рисуются поверх тела.
+  if (p.paws === 'forward') {
+    drawReachingLegs(ctx, body, u, p.stretch);
   }
 
   // Голова: стоит на груди и дышит вместе с телом.
