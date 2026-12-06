@@ -19,6 +19,8 @@ export const PALETTE = {
     fur: '#e08b4c',
     stripe: '#b9642f',
     belly: '#f6e3c6',
+    /** Серая морда пожилого кота. */
+    muzzle: '#a39c94',
     nose: '#e58f9a',
     eye: '#48a05a',
     pupil: '#241f1c',
