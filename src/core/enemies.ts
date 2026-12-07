@@ -72,11 +72,12 @@ export function updateEnemies(state: GameState, dt: number): void {
   const survivors: EnemyState[] = [];
 
   for (const enemy of state.enemies) {
-    // Оглушённый враг лежит на спине: не ползёт и не действует.
-    if (state.time < enemy.stunUntil) continue;
-
-    moveEnemy(enemy, dt, multiplier);
-    actOnCat(state, enemy, dt);
+    // Оглушённый враг лежит на спине: не ползёт и не действует, но остаётся
+    // на поле — иначе волна не сможет закончиться.
+    if (state.time >= enemy.stunUntil) {
+      moveEnemy(enemy, dt, multiplier);
+      actOnCat(state, enemy, dt);
+    }
 
     if (isOffScreen(enemy)) {
       // Ушедший враг не считается съеденным, но волна должна закончиться:
