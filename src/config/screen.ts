@@ -15,4 +15,6 @@ export const SCREEN = {
   itemHitRadius: 30,
   /** Как часто на предмете проскакивает блик, с. */
   itemGlintEvery: 3,
+  /** Сколько длится блик на предмете, с. */
+  itemGlintDuration: 0.3,
 } as const;

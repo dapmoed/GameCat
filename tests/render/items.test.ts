@@ -83,9 +83,32 @@ describe('скрытые предметы', () => {
     }
   });
 
-  it('блик длится 0,3 с и начинается каждые 3 с', () => {
-    const withGlint = [3, 3.2, 3.29, 6, 6.1, 9.1];
-    const withoutGlint = [0, 0.2, 2.9, 3.31, 3.9, 5.9, 9.5];
+  it('блик длится как в SCREEN и начинается каждые itemGlintEvery с', () => {
+    const every = SCREEN.itemGlintEvery;
+    const duration = SCREEN.itemGlintDuration;
+    // Конец окна блика ведёт себя одинаково во всех циклах: float не должен решать
+    // иначе в зависимости от номера цикла.
+    const withGlint = [
+      every,
+      every + 0.1,
+      every + duration - 0.1,
+      every + duration,
+      2 * every,
+      3 * every + 0.1,
+      3 * every + duration,
+      4 * every + duration,
+      5 * every + duration,
+    ];
+    const withoutGlint = [
+      0,
+      0.2,
+      every - 0.1,
+      every + duration + 0.01,
+      2 * every - 0.1,
+      2 * every + 0.9,
+      3 * every + duration + 0.01,
+      3 * every + 0.9,
+    ];
     for (const item of ITEMS) {
       for (const room of item.rooms) {
         for (const t of withGlint) {

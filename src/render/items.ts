@@ -8,8 +8,9 @@
  * форма силуэта и то, что заливка предмета сплошная, а обманки полупрозрачные.
  *
  * Раз в `SCREEN.itemGlintEvery` секунд на предмете проскакивает слабый блик:
- * маленькая светлая точка `PALETTE.items.glint`. Блик длится 0,3 с и начинается
- * в моменты `SCREEN.itemGlintEvery`, `2 × SCREEN.itemGlintEvery` и так далее.
+ * маленькая светлая точка `PALETTE.items.glint`. Блик длится
+ * `SCREEN.itemGlintDuration` секунд и начинается в моменты `SCREEN.itemGlintEvery`,
+ * `2 × SCREEN.itemGlintEvery` и так далее.
  *
  * Как и спрайты кота, врагов и комнат, модуль не вызывает `save`, `restore`,
  * `translate`, `rotate` и `scale`: положение и поворот делает вызывающий код.
@@ -24,9 +25,6 @@ import { PALETTE } from '../config/palette';
 
 /** Полуразмер области, в которую помещается любой предмет, px. */
 export const ITEM_BOX = 20;
-
-/** Сколько длится блик, с. */
-const GLINT_DURATION = 0.3;
 
 /** Точка в локальных координатах. */
 interface Point {
@@ -140,11 +138,11 @@ function drawMilk(ctx: DrawCtx, pal: RoomPalette): void {
 function drawCatnip(ctx: DrawCtx, pal: RoomPalette): void {
   // Стебель.
   fillRect(ctx, -0.7, -6, 1.4, 12, pal.line);
-  // Листья.
-  fillEllipse(ctx, -2.6, -4.2, 3.2, 1.6, -0.6, pal.floorAlt);
-  fillEllipse(ctx, 2.6, -2, 3.2, 1.6, 0.6, pal.floorAlt);
-  fillEllipse(ctx, -2.6, 0.6, 3, 1.5, -0.6, pal.floorAlt);
-  fillEllipse(ctx, 2.4, 3.2, 3, 1.5, 0.6, pal.floorAlt);
+  // Листья: чуть шире, чтобы пятно блика целиком лежало на листе.
+  fillEllipse(ctx, -2.7, -4.2, 3.4, 1.8, -0.6, pal.floorAlt);
+  fillEllipse(ctx, 2.7, -2, 3.4, 1.8, 0.6, pal.floorAlt);
+  fillEllipse(ctx, -2.7, 0.6, 3.2, 1.7, -0.6, pal.floorAlt);
+  fillEllipse(ctx, 2.5, 3.2, 3.2, 1.7, 0.6, pal.floorAlt);
 }
 
 /** Витаминка: капсула с засечкой посередине. */
@@ -280,22 +278,50 @@ const PAINTERS: Record<ItemKind, ItemPainter> = {
 
 /**
  * Есть ли блик в момент `t`. Блик начинается в моменты `SCREEN.itemGlintEvery`,
- * `2 × SCREEN.itemGlintEvery` и так далее и длится `GLINT_DURATION` секунды.
- * Любое время — дробное, отрицательное, NaN или бесконечность — даёт
+ * `2 × SCREEN.itemGlintEvery` и так далее и длится `SCREEN.itemGlintDuration`
+ * секунды. Любое время — дробное, отрицательное, NaN или бесконечность — даёт
  * определённый ответ, и рисунок от этого не ломается.
+ *
+ * Фаза считается в целых миллисекундах: иначе на границе окна float решает
+ * по-разному в зависимости от номера цикла (`3,3 % 3` и `9,3 % 3` — разные
+ * числа), и конец блика то проскакивает, то нет.
  */
 function hasGlint(t: number): boolean {
   if (!Number.isFinite(t)) return false;
   if (t < SCREEN.itemGlintEvery) return false;
-  return t % SCREEN.itemGlintEvery < GLINT_DURATION;
+  const everyMs = Math.round(SCREEN.itemGlintEvery * 1000);
+  const durationMs = Math.round(SCREEN.itemGlintDuration * 1000);
+  const ms = Math.round(t * 1000);
+  const phase = ((ms % everyMs) + everyMs) % everyMs;
+  return phase <= durationMs;
 }
 
-/** Слабый блик: мягкое пятно и яркая точка в центре. */
-function drawGlint(ctx: DrawCtx): void {
+/**
+ * Якорь блика: точка на силуэте предмета, где стоит пятно. Подобран измерением
+ * покрытия: и ореол, и ядро целиком лежат на предмете.
+ */
+const GLINT_ANCHORS: Record<ItemKind, Point> = {
+  fish: { x: -2.55, y: -1.4 },
+  milk: { x: -1.65, y: -4.3 },
+  catnip: { x: -2.4, y: -4.4 },
+  vitamin: { x: -2.2, y: -1.5 },
+  cheese: { x: -0.65, y: 0.2 },
+  driedFish: { x: -3, y: -0.65 },
+  valerian: { x: -0.2, y: -3.8 },
+  sausage: { x: -3.35, y: -0.6 },
+  sourCream: { x: -1.5, y: -2.9 },
+};
+
+/**
+ * Слабый блик: мягкое пятно и яркая точка в центре. Альфы и радиусы пятна —
+ * геометрия спрайта, а не число баланса, поэтому живут здесь; в `src/config/`
+ * лежат только числа игры: период и длительность блика.
+ */
+function drawGlint(ctx: DrawCtx, anchor: Point): void {
   ctx.globalAlpha = 0.3;
-  fillCircle(ctx, 0, -1.8, 1.6, PALETTE.items.glint);
+  fillCircle(ctx, anchor.x, anchor.y, 1.6, PALETTE.items.glint);
   ctx.globalAlpha = 0.75;
-  fillCircle(ctx, 0, -1.8, 0.8, PALETTE.items.glint);
+  fillCircle(ctx, anchor.x, anchor.y, 0.8, PALETTE.items.glint);
   ctx.globalAlpha = 1;
 }
 
@@ -312,5 +338,5 @@ export function drawItem(ctx: DrawCtx, kind: ItemKind, room: RoomId, t: number):
 
   PAINTERS[kind](ctx, pal);
 
-  if (hasGlint(t)) drawGlint(ctx);
+  if (hasGlint(t)) drawGlint(ctx, GLINT_ANCHORS[kind]);
 }
