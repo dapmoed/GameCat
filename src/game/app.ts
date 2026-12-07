@@ -37,6 +37,15 @@ const AGE_TEXT = {
   senior: 'Пожилой кот',
 } as const;
 
+/** Полоса вокруг поля, где нажатие ещё считается нажатием на игру, px. */
+const EDGE_BAND = 14;
+
+/** Ограничивает число отрезком. */
+function clamp(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) return min;
+  return Math.min(Math.max(value, min), max);
+}
+
 /** Что нужно приложению снаружи. */
 export interface AppDeps {
   /** Холст игры. */
@@ -67,6 +76,9 @@ export class App {
 
   /** Сколько сигналов сыграно: проверка в браузере. */
   soundsPlayed = 0;
+
+  /** Состав карточек улучшений: по нему видно, что карточки изменились. */
+  private cardSignature = '';
 
   private scale = 1;
   private accumulator = 0;
@@ -199,14 +211,20 @@ export class App {
   /** Нажатие в логических координатах. */
   tap(x: number, y: number): void {
     const state = this.state;
+    if (this.paused) return;
     if (state.phase === 'menu' || state.phase === 'won' || state.phase === 'lost') return;
 
     const hit = hitTest(state, x, y);
 
-    if (hit.type === 'pause') {
+    // Пауза снимается и снимает себя даже тогда, когда партия стоит.
+    if (hit.type === 'pause' && (state.phase === 'fight' || state.phase === 'intro')) {
       this.togglePause();
       return;
     }
+    if (this.paused) return;
+    // Объявление волны и выбор улучшения: партия стоит, поле не трогаем.
+    if (state.phase === 'intro' || state.phase === 'upgrade') return;
+
     if (hit.type === 'yell' || hit.type === 'cat') {
       if (useYell(state)) {
         this.play('yell');
@@ -261,14 +279,33 @@ export class App {
     startNextWave(this.state);
   }
 
-  /** Читает нажатие указателя и переводит его в логические координаты. */
+  /**
+   * Читает нажатие указателя и переводит его в логические координаты.
+   *
+   * Слушаем окно, а не холст: враг появляется ровно на краю поля, и нажатие
+   * в крайний пиксель уходило мимо холста — игрок думал, что игра не
+   * реагирует. Поэтому ловим нажатие в полосе вокруг поля и прижимаем
+   * координаты к границам экрана.
+   */
   private bindInput(): void {
     const onPointer = (event: PointerEvent): void => {
       const rect = this.canvas.getBoundingClientRect();
+      const band = EDGE_BAND;
+      if (
+        event.clientX < rect.left - band ||
+        event.clientX > rect.right + band ||
+        event.clientY < rect.top - band ||
+        event.clientY > rect.bottom + band
+      ) {
+        return;
+      }
       const point = pointerToLogical(event.clientX, event.clientY, rect, this.scale);
-      this.tap(point.x, point.y);
+      this.tap(
+        clamp(point.x, 0, SCREEN.width),
+        clamp(point.y, 0, SCREEN.height),
+      );
     };
-    this.canvas.addEventListener('pointerdown', onPointer);
+    window.addEventListener('pointerdown', onPointer);
     window.addEventListener('resize', () => this.resize());
   }
 
@@ -307,21 +344,28 @@ export class App {
     title.textContent = model.title;
     subtitle.textContent = model.subtitle;
 
-    cards.innerHTML = '';
-    for (const card of model.cards) {
-      const element = document.createElement('button');
-      element.type = 'button';
-      element.className = 'card';
-      element.innerHTML = `
+    // Карточки пересоздаются только когда их состав изменился: если пересоздавать
+    // их каждый кадр, нажатие не успевает завершиться — элемент исчезает из
+    // документа между нажатием и отпусканием, и браузер не шлёт событие click.
+    const signature = model.cards.map((card) => `${card.id}:${card.level}`).join('|');
+    if (signature !== this.cardSignature) {
+      this.cardSignature = signature;
+      cards.innerHTML = '';
+      for (const card of model.cards) {
+        const element = document.createElement('button');
+        element.type = 'button';
+        element.className = 'card';
+        element.innerHTML = `
         <span class="card-name"></span>
         <span class="card-desc"></span>
         <span class="card-level"></span>`;
-      (element.querySelector('.card-name') as HTMLElement).textContent = card.name;
-      (element.querySelector('.card-desc') as HTMLElement).textContent = card.description;
-      (element.querySelector('.card-level') as HTMLElement).textContent =
-        `уровень ${card.level} из ${card.maxLevel}`;
-      element.addEventListener('click', () => this.chooseUpgrade(card.id));
-      cards.appendChild(element);
+        (element.querySelector('.card-name') as HTMLElement).textContent = card.name;
+        (element.querySelector('.card-desc') as HTMLElement).textContent = card.description;
+        (element.querySelector('.card-level') as HTMLElement).textContent =
+          `уровень ${card.level} из ${card.maxLevel}`;
+        element.addEventListener('click', () => this.chooseUpgrade(card.id));
+        cards.appendChild(element);
+      }
     }
 
     button.textContent = model.button;
