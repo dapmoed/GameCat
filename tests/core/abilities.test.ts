@@ -20,14 +20,14 @@ import { SCREEN } from '../../src/config/screen';
 
 describe('возраст кота', () => {
   it('опыт ниже порога не меняет возраст', () => {
-    expect(ageForXp(299)).toBe('kitten');
+    expect(ageForXp(CAT.xpThresholds.teen - 1)).toBe('kitten');
     expect(ageForXp(0)).toBe('kitten');
   });
 
   it('пороги опыта меняют возраст', () => {
-    expect(ageForXp(300)).toBe('teen');
-    expect(ageForXp(900)).toBe('adult');
-    expect(ageForXp(1800)).toBe('senior');
+    expect(ageForXp(CAT.xpThresholds.teen)).toBe('teen');
+    expect(ageForXp(CAT.xpThresholds.adult)).toBe('adult');
+    expect(ageForXp(CAT.xpThresholds.senior)).toBe('senior');
   });
 
   it('при смене возраста кот лечится на CAT.stageHeal', () => {

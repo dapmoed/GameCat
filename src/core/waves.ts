@@ -102,6 +102,7 @@ export function startWave(state: GameState, wave: number): void {
     composition: waveComposition(state, wave),
   };
   state.phase = 'intro';
+  state.stats.poisonEatenInWave = 0;
 }
 
 /** Следующая волна: вызывается после выбора улучшения. */

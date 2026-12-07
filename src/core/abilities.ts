@@ -99,6 +99,7 @@ export function useYell(state: GameState): boolean {
 export function useBall(state: GameState, enemyId: number): boolean {
   if (!hasAbility(state, 'ball')) return false;
   if (state.projectiles.length > 0) return false;
+  if (state.cat.ballCooldown > TIMER_EPS) return false;
 
   const enemy = state.enemies.find((e) => e.id === enemyId);
   if (!enemy) return false;
@@ -119,6 +120,7 @@ export function useBall(state: GameState, enemyId: number): boolean {
     targetId: enemyId,
   });
   state.nextProjectileId += 1;
+  state.cat.ballCooldown = ABILITIES.ball.cooldown;
   return true;
 }
 
@@ -146,6 +148,7 @@ export function updateAbilities(state: GameState, dt: number): void {
   const cat = state.cat;
   if (cat.yellCooldown > 0) cat.yellCooldown = Math.max(0, cat.yellCooldown - dt);
   if (cat.laserCooldown > 0) cat.laserCooldown = Math.max(0, cat.laserCooldown - dt);
+  if (cat.ballCooldown > 0) cat.ballCooldown = Math.max(0, cat.ballCooldown - dt);
 
   updateProjectiles(state, dt);
 

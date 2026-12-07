@@ -19,6 +19,8 @@ export function eatEnemy(state: GameState, enemy: EnemyState): void {
   state.cat.xp += xpGain(state, def.eat.xp);
 
   if (def.poison) {
+    state.stats.poisonEaten += 1;
+    state.stats.poisonEatenInWave += 1;
     damageCat(state, effectivePoisonDamage(state, def.poison.damage));
     // Яд обновляет срок: отравление не накапливается.
     state.cat.poisonUntil = Math.max(

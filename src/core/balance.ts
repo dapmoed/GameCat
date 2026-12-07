@@ -1,0 +1,101 @@
+/**
+ * Баланс: прогон стратегий и отчёт. Раздел дизайна 9.
+ *
+ * Отчёт нужен, чтобы проверить числа игры: долю побед по стратегиям, на какой
+ * волне кот взрослеет и от чего погибает.
+ */
+import type { CatAge } from '../config/cat';
+import type { BotStrategy } from './bot';
+import { runMany } from './run';
+import type { RunSummary } from './run';
+
+/** Отчёт по одной стратегии. */
+export interface BalanceReport {
+  /** Стратегия. */
+  strategy: BotStrategy;
+  /** Сколько партий сыграно. */
+  games: number;
+  /** Доля побед, 0..1. */
+  winRate: number;
+  /** Средняя волна партии. */
+  averageWave: number;
+  /** Средняя волна гибели. */
+  averageDeathWave: number;
+  /** Причины гибели и их число. */
+  causes: Record<string, number>;
+  /** На какой волне кот становился подростком, взрослым и пожилым. */
+  ageWaves: Partial<Record<CatAge, number>>;
+  /** Сколько раз брали каждое улучшение. */
+  upgrades: Record<string, number>;
+}
+
+/** Все стратегии, которые прогоняются. */
+export const STRATEGIES: readonly BotStrategy[] = ['passive', 'careful', 'human'];
+
+/** Названия стратегий по-русски. */
+const STRATEGY_NAMES: Record<BotStrategy, string> = {
+  passive: 'пассивная',
+  careful: 'осторожная',
+  human: 'человекоподобная',
+};
+
+/** Отчёт по одной стратегии. */
+export function balanceReport(
+  seeds: number[],
+  maxSeconds: number,
+  strategy: BotStrategy,
+): BalanceReport {
+  const summary: RunSummary = runMany(seeds, maxSeconds, strategy);
+  return {
+    strategy,
+    games: summary.games,
+    winRate: summary.winRate,
+    averageWave: summary.averageWave,
+    averageDeathWave: summary.averageDeathWave,
+    causes: summary.causes,
+    ageWaves: summary.ageWaves,
+    upgrades: summary.upgrades,
+  };
+}
+
+/** Отчёт по всем стратегиям. */
+export function balanceReports(
+  seeds: number[],
+  maxSeconds: number,
+  strategies: readonly BotStrategy[] = STRATEGIES,
+): BalanceReport[] {
+  return strategies.map((strategy) => balanceReport(seeds, maxSeconds, strategy));
+}
+
+/** Текстовый отчёт: доли побед, средние волны и причины гибели. */
+export function balanceText(reports: BalanceReport[]): string {
+  const lines: string[] = [];
+  lines.push(`Игр на стратегию: ${reports[0]?.games ?? 0}`);
+  lines.push('');
+  lines.push('стратегия          доля побед  средняя волна  волна гибели  возраст (волны)');
+  for (const report of reports) {
+    const ages = ['teen', 'adult', 'senior']
+      .map((age) => {
+        const wave = report.ageWaves[age as CatAge];
+        return wave === undefined ? '—' : wave.toFixed(1);
+      })
+      .join(' / ');
+    lines.push(
+      `${STRATEGY_NAMES[report.strategy].padEnd(18)} ${(report.winRate * 100).toFixed(0).padStart(6)} %` +
+        `  ${report.averageWave.toFixed(1).padStart(12)}` +
+        `  ${report.averageDeathWave.toFixed(1).padStart(12)}` +
+        `  ${ages}`,
+    );
+  }
+
+  lines.push('');
+  lines.push('причины гибели:');
+  for (const report of reports) {
+    const causes = Object.entries(report.causes)
+      .sort((a, b) => b[1] - a[1])
+      .map(([cause, count]) => `${cause} — ${count}`)
+      .join(', ');
+    lines.push(`${STRATEGY_NAMES[report.strategy]}: ${causes || '—'}`);
+  }
+  return lines.join('\n');
+}

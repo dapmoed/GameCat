@@ -66,6 +66,8 @@ export interface CatState {
   yellCooldown: number;
   /** Через сколько секунд лазер снова сработает. */
   laserCooldown: number;
+  /** Через сколько секунд можно снова бросить клубок. */
+  ballCooldown: number;
 }
 
 /** Состояние врага. */
@@ -153,6 +155,10 @@ export interface GameStats {
   itemsUsed: number;
   /** Сколько здоровья потеряно. */
   damageTaken: number;
+  /** Сколько ядовитых врагов съедено. */
+  poisonEaten: number;
+  /** Сколько ядовитых врагов съедено в текущей волне. */
+  poisonEatenInWave: number;
 }
 
 /** Состояние партии целиком. */
@@ -222,6 +228,7 @@ export function createGameState(seed: number): GameState {
       biteTimer: 0,
       yellCooldown: 0,
       laserCooldown: 0,
+      ballCooldown: 0,
     },
     enemies: [],
     projectiles: [],
@@ -241,6 +248,6 @@ export function createGameState(seed: number): GameState {
     nextEnemyId: 1,
     nextItemId: 1,
     nextProjectileId: 1,
-    stats: { kills: 0, itemsUsed: 0, damageTaken: 0 },
+    stats: { kills: 0, itemsUsed: 0, damageTaken: 0, poisonEaten: 0, poisonEatenInWave: 0 },
   };
 }

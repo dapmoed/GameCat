@@ -64,6 +64,8 @@ export interface RunSummary {
   averageWave: number;
   /** Сколько раз кот погиб от каждой причины. */
   causes: Record<string, number>;
+  /** На какой волне в среднем кот становился подростком, взрослым и пожилым. */
+  ageWaves: Partial<Record<CatAge, number>>;
   /** Суммарные уровни улучшений. */
   upgrades: Record<string, number>;
 }
@@ -73,6 +75,9 @@ const STEP = 1 / 60;
 
 /** Как часто бот думает, с: осторожный и пассивный думают чаще. */
 const THINK_INTERVAL = 0.2;
+
+/** С какой вероятностью человекоподобный бот промахивается, дизайн 9. */
+const MISS_CHANCE = 0.1;
 
 /**
  * Партия, сыгранная ботом.
@@ -100,7 +105,10 @@ export function runGame(
       nextThink = state.time + thinkInterval(strategy, rng);
       const actions = botActions(state, strategy);
       for (const action of actions) {
-        if (shouldAct(action, strategy, rng)) applyBotAction(state, action);
+        // Человекоподобный бот иногда промахивается.
+        const miss =
+          strategy === 'human' && action.type === 'target' && !rng.chance(1 - MISS_CHANCE);
+        if (action.type === 'upgrade' || !miss) applyBotAction(state, action);
       }
     }
 
@@ -163,6 +171,15 @@ export function runMany(
   const average = (values: number[]): number =>
     values.length === 0 ? 0 : values.reduce((sum, value) => sum + value, 0) / values.length;
 
+  // На какой волне кот взрослел: среднее по партиям.
+  const ageWaves: Partial<Record<CatAge, number>> = {};
+  for (const age of ['teen', 'adult', 'senior'] as CatAge[]) {
+    const waves = results
+      .map((result) => result.ageWaves[age])
+      .filter((wave): wave is number => wave !== undefined);
+    if (waves.length > 0) ageWaves[age] = average(waves);
+  }
+
   return {
     games: results.length,
     wins,
@@ -172,6 +189,7 @@ export function runMany(
     averageDeathWave: average(deaths.map((result) => result.wave)),
     averageWave: average(results.map((result) => result.wave)),
     causes,
+    ageWaves,
     upgrades,
   };
 }
@@ -197,21 +215,6 @@ function applyBotAction(state: GameState, action: BotAction): void {
       if (state.phase === 'upgrade') startNextWave(state);
       return;
   }
-}
-
-/**
- * Человекоподобный бот реагирует не сразу и иногда промахивается:
- * действие пропускается. Выбор улучшения пропустить нельзя.
- */
-function shouldAct(
-  action: BotAction,
-  strategy: BotStrategy,
-  rng: ReturnType<typeof gameRng>,
-): boolean {
-  if (strategy !== 'human') return true;
-  if (action.type === 'upgrade') return true;
-  if (action.type === 'target' && !rng.chance(0.1)) return false;
-  return true;
 }
 
 /** Интервал между решениями: человекоподобный бот думает медленнее. */

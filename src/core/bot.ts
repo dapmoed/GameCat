@@ -28,7 +28,16 @@ export type BotAction =
 const TARGET_LIMIT = 3;
 
 /** Какой сытости не хватает, чтобы бот взял предмет. */
-const HUNGRY_AT = 70;
+const HUNGRY_AT = 60;
+
+/** Сколько врагов на поле считается толпой: тогда бот бьёт клубком. */
+const CROWD = 5;
+
+/** Сколько врагов на поле заставляют человека схватиться за клубок. */
+const HUMAN_CROWD = 2;
+
+/** Ниже этого здоровья человек не станет есть ядовитое. */
+const POISON_HEALTH = 50;
 
 /**
  * Решение бота для текущего состояния.
@@ -51,14 +60,17 @@ export function botActions(
   if (state.phase === 'upgrade') {
     const offer = offerUpgrades(state);
     if (offer.length === 0) return [];
-    return [{ type: 'upgrade', id: chooseUpgrade(offer).id }];
+    const choice = chooseUpgrade(offer);
+    return [{ type: 'upgrade', id: choice.id }];
   }
   if (state.phase !== 'fight' && state.phase !== 'intro') return [];
 
   const actions: BotAction[] = [];
 
-  // Клубок: ядовитого — первым, потом обычного, если кот сыт.
-  if (strategy !== 'passive' && state.projectiles.length === 0 && canUseAbility(state, 'ball')) {
+  // Клубок: ядовитого — первым, потом обычного, если врагов слишком много.
+  const mayBall =
+    strategy === 'careful' || (strategy === 'human' && state.enemies.length > HUMAN_CROWD);
+  if (mayBall && state.projectiles.length === 0 && state.cat.ballCooldown <= 0 && canUseAbility(state, 'ball')) {
     const inRange = state.enemies.filter((enemy) => inBallRange(state, enemy));
     // Ядовитого бьём первым: он ближе всего к центру и скоро доедет до кота.
     const poison = inRange
@@ -67,7 +79,7 @@ export function botActions(
     const ordinary = inRange
       .filter((enemy) => !ENEMIES[enemy.kind].poison)
       .sort((a, b) => centerDistance(a) - centerDistance(b))[0];
-    const target = poison ?? (state.cat.hunger >= HUNGRY_AT ? ordinary : undefined);
+    const target = poison ?? (state.enemies.length > CROWD ? ordinary : undefined);
     if (target) actions.push({ type: 'ability', kind: 'ball', enemyId: target.id });
   }
 
@@ -99,8 +111,8 @@ export function botActions(
  * Враги, которых бот берёт в очередь.
  *
  * Клубком достают тех, кто дальше 220 px от центра. Тех, кто уже подошёл
- * близко, клубком не достать — их приходится съедать. Сытый кот ест только
- * близких и бьёт остальных клубком; голодный ест всех подряд.
+ * близко, клубком не достать — их приходится съедать. Когда толпа, бот ест
+ * только близких, а остальных бьёт клубком; когда врагов мало, ест всех.
  */
 function pickEnemies(state: GameState, strategy: BotStrategy, limit: number): EnemyState[] {
   const busy = new Set<number>(state.cat.targetQueue);
@@ -114,8 +126,12 @@ function pickEnemies(state: GameState, strategy: BotStrategy, limit: number): En
   if (strategy === 'passive') {
     pool = free;
   } else if (strategy === 'human') {
-    // Человекоподобный бот изредка съедает ядовитых.
-    pool = safe.length > 0 && gameRng(state).chance(1 / 3) ? free : safe;
+    // Человекоподобный бот съедает треть ядовитых: готов взять ядовитого,
+    // если тот рядом и осталось их немного.
+    const poisonTotal = state.wave.composition.filter((kind) => ENEMIES[kind].poison).length;
+    const mayEatPoison =
+      state.stats.poisonEatenInWave < Math.floor(poisonTotal / 3) && state.cat.health > POISON_HEALTH;
+    pool = mayEatPoison ? free : safe;
   } else {
     pool = safe;
   }
