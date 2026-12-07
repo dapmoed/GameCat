@@ -88,6 +88,8 @@ try {
 
   const first = await play(page, { takeHit: false });
   console.log('Партия до конца:', JSON.stringify(first));
+  const sounds = await page.evaluate(() => window.game.soundsPlayed);
+  console.log('Сигналов сыграно:', sounds);
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(shotsDir, 'game-end.png') });
 

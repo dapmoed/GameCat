@@ -24,6 +24,10 @@ import { screenModel } from './screens';
 import type { ScreenModel } from './screens';
 import { addEffect, pruneEffects } from './effects';
 import type { EffectList } from './effects';
+import { detectEvents, eatenPlace, takeSnapshot } from './events';
+import type { GameEvent, Snapshot } from './events';
+import { createPlayer } from '../audio/player';
+import type { Player } from '../audio/player';
 
 /** Названия возрастов для объявления. */
 const AGE_TEXT = {
@@ -57,6 +61,12 @@ export class App {
   paused = false;
   /** Предложенные улучшения — пока открыт экран выбора. */
   offer: UpgradeDef[] = [];
+
+  /** Проигрыватель звуков: сигналы на события партии. */
+  private readonly sound: Player = createPlayer();
+
+  /** Сколько сигналов сыграно: проверка в браузере. */
+  soundsPlayed = 0;
 
   private scale = 1;
   private accumulator = 0;
@@ -118,46 +128,58 @@ export class App {
     if (this.paused) return;
     if (state.phase !== 'intro' && state.phase !== 'fight') return;
 
-    const before = {
-      health: state.cat.health,
-      age: state.cat.age,
-      room: state.wave.room,
-      kills: state.stats.kills,
-      poisonUntil: state.cat.poisonUntil,
-      laserCooldown: state.cat.laserCooldown,
-      enemies: new Map(state.enemies.map((enemy) => [enemy.id, { x: enemy.x, y: enemy.y }])),
-    };
+    const before = takeSnapshot(state);
+    const age = state.cat.age;
+    const room = state.wave.room;
 
     step(state, dt);
 
-    if (state.cat.health < before.health) {
-      addEffect(this.effects, 'hurt', state.time, { x: state.cat.x, y: state.cat.y });
+    for (const event of detectEvents(before, state)) {
+      this.play(event);
+      this.showEvent(event, before, state);
     }
-    if (state.cat.age !== before.age) {
+
+    if (state.cat.age !== age) {
       addEffect(this.effects, 'age', state.time, { text: AGE_TEXT[state.cat.age] });
     }
-    if (state.wave.room !== before.room) {
+    if (state.wave.room !== room) {
       addEffect(this.effects, 'room', state.time, { text: ROOM_NAMES[state.wave.room] });
-    }
-    if (state.cat.poisonUntil > state.time && before.poisonUntil <= state.time) {
-      // Отравление только что началось.
-      addEffect(this.effects, 'poison', state.time);
-    }
-    if (state.cat.laserCooldown > 0 && before.laserCooldown <= 0 && state.cat.laserTarget) {
-      addEffect(this.effects, 'laser', state.time, {
-        x: state.cat.laserTarget.x,
-        y: state.cat.laserTarget.y,
-      });
-    }
-    if (state.stats.kills > before.kills) {
-      for (const [id, place] of before.enemies) {
-        if (!state.enemies.some((enemy) => enemy.id === id)) {
-          addEffect(this.effects, 'bite', state.time, place);
-        }
-      }
     }
 
     pruneEffects(this.effects, state.time);
+  }
+
+  /** Играет сигнал и считает его. */
+  private play(id: GameEvent): void {
+    this.soundsPlayed += 1;
+    this.sound.play(id);
+  }
+
+  /** Показывает эффект по событию партии. */
+  private showEvent(event: GameEvent, before: Snapshot, state: GameState): void {
+    switch (event) {
+      case 'bite': {
+        const place = eatenPlace(before, state);
+        addEffect(this.effects, 'bite', state.time, place ?? { x: state.cat.x, y: state.cat.y });
+        return;
+      }
+      case 'hurt':
+        addEffect(this.effects, 'hurt', state.time, { x: state.cat.x, y: state.cat.y });
+        return;
+      case 'poison':
+        addEffect(this.effects, 'poison', state.time);
+        return;
+      case 'laser':
+        if (state.cat.laserTarget) {
+          addEffect(this.effects, 'laser', state.time, {
+            x: state.cat.laserTarget.x,
+            y: state.cat.laserTarget.y,
+          });
+        }
+        return;
+      default:
+        return;
+    }
   }
 
   /** Рисует кадр: поле, кот, шкалы и экран поверх. */
@@ -186,17 +208,29 @@ export class App {
       return;
     }
     if (hit.type === 'yell' || hit.type === 'cat') {
-      if (useYell(state)) addEffect(this.effects, 'yell', state.time, { x: state.cat.x, y: state.cat.y });
+      if (useYell(state)) {
+        this.play('yell');
+        addEffect(this.effects, 'yell', state.time, { x: state.cat.x, y: state.cat.y });
+      }
       return;
     }
     if (hit.type === 'item') {
       const item = state.items.find((entry) => entry.id === hit.itemId);
-      if (item) applyItem(state, item);
+      if (item) {
+        applyItem(state, item);
+        this.play('pickup');
+      }
       return;
     }
     if (hit.type === 'enemy') {
       const enemy = state.enemies.find((entry) => entry.id === hit.enemyId);
-      if (enemy && !useBall(state, enemy.id)) requestTarget(state, enemy.id);
+      if (!enemy) return;
+      // Далёкая цель — бросок клубка, близкая — бросок кота.
+      if (useBall(state, enemy.id)) {
+        this.play('throw');
+        return;
+      }
+      requestTarget(state, enemy.id);
       return;
     }
     addEffect(this.effects, 'miss', state.time, { x, y });
