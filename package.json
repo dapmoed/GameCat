@@ -14,7 +14,10 @@
     "shots": "node scripts/shots.mjs",
     "balance": "node scripts/balance.mjs",
     "game-shots": "node scripts/game-shots.mjs",
-    "game-play": "node scripts/game-play.mjs"
+    "game-scenes": "node scripts/game-scenes.mjs",
+    "game-play": "node scripts/game-play.mjs",
+    "art-export": "node scripts/art-export/export.mjs",
+    "art-contact": "node scripts/art-export/contact.mjs"
   },
   "license": "ISC",
   "engines": {

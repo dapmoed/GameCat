@@ -36,6 +36,44 @@ async function canvasBox(page) {
   });
 }
 
+/**
+ * Жмёт по холсту в логических координатах.
+ *
+ * Экраны рисуются на холсте, поэтому нажимать нужно по холсту, а не по
+ * скрытой DOM-кнопке.
+ */
+async function tapLogical(page, x, y) {
+  const box = await canvasBox(page);
+  await page.mouse.click(box.left + x * box.scale, box.top + y * box.scale);
+}
+
+/**
+ * Жмёт по главной кнопке текущего экрана.
+ *
+ * Прямоугольник берётся у самой игры: там же, где кнопка рисуется, — так
+ * нажатие гарантированно попадает в кнопку, а не в её видимую часть.
+ */
+async function tapScreenButton(page) {
+  const target = await page.evaluate(() => {
+    const rect = window.game.screenButtonRect();
+    if (!rect) return null;
+    return { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };
+  });
+  if (!target) throw new Error('на экране нет главной кнопки');
+  await tapLogical(page, target.x, target.y);
+}
+
+/** Жмёт по карточке улучшения на экране выбора. */
+async function tapScreenCard(page, index) {
+  const target = await page.evaluate((cardIndex) => {
+    const rect = window.game.screenCardRect(cardIndex);
+    if (!rect) return null;
+    return { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };
+  }, index);
+  if (!target) throw new Error(`на экране нет карточки ${index}`);
+  await tapLogical(page, target.x, target.y);
+}
+
 /** Состояние партии из окна игры. */
 async function readState(page) {
   return page.evaluate(() => {
@@ -65,7 +103,7 @@ try {
   await page.screenshot({ path: path.join(shotsDir, 'game-menu.png') });
 
   // Начать партию и повоесить: экран волны, справка о врагах, затем бой.
-  await page.click('.screen-button');
+  await tapScreenButton(page);
   await page.waitForTimeout(600);
   await page.screenshot({ path: path.join(shotsDir, 'game-wave.png') });
 
@@ -91,6 +129,13 @@ try {
     await page.waitForTimeout(700);
   }
   await page.screenshot({ path: path.join(shotsDir, 'game-upgrade.png') });
+
+  // Выбрать улучшение: карточка на холсте должна принимать нажатие.
+  await tapScreenCard(page, 0);
+  await page.waitForTimeout(600);
+  const afterUpgrade = await readState(page);
+  console.log('после выбора улучшения: фаза', afterUpgrade.phase, 'волна', afterUpgrade.wave);
+  await page.screenshot({ path: path.join(shotsDir, 'game-wave2.png') });
   await desktop.close();
 
   const phone = await browser.newContext({
@@ -103,7 +148,7 @@ try {
   await phonePage.goto(url.href, { waitUntil: 'load' });
   await phonePage.waitForTimeout(400);
   await phonePage.screenshot({ path: path.join(shotsDir, 'game-phone-menu.png') });
-  await phonePage.click('.screen-button');
+  await tapScreenButton(phonePage);
   await phonePage.waitForTimeout(2200);
   await phonePage.screenshot({ path: path.join(shotsDir, 'game-phone-fight.png') });
   await phone.close();

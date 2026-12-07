@@ -23,6 +23,33 @@ await server.listen();
 const url = new URL('/index.html', server.resolvedUrls.local[0]);
 const browser = await chromium.launch({ channel: 'chrome' });
 
+/**
+ * Жмёт по главной кнопке текущего экрана.
+ *
+ * Экран рисуется на холсте, поэтому нажать нужно по холсту. Прямоугольник
+ * кнопки берётся у самой игры — из того же кода, который её рисует.
+ */
+async function tapScreenButton(page, useTouch) {
+  const target = await page.evaluate(() => {
+    const rect = window.game.screenButtonRect();
+    if (!rect) return null;
+    const box = document.getElementById('game').getBoundingClientRect();
+    const scale = box.width / 540;
+    return {
+      x: box.left + (rect.x + rect.w / 2) * scale,
+      y: box.top + (rect.y + rect.h / 2) * scale,
+    };
+  });
+  if (!target) return 'на экране нет кнопки';
+
+  if (useTouch) await page.touchscreen.tap(target.x, target.y);
+  else await page.mouse.click(target.x, target.y);
+  await page.waitForTimeout(150);
+
+  const started = await page.evaluate(() => window.game.state.phase !== 'menu');
+  return started ? 'партия началась' : 'партия не началась';
+}
+
 /** Жмёт на первого врага и проверяет реакцию кота. */
 async function tapFirstEnemy(page, useTouch) {
   const target = await page.evaluate(() => {
@@ -60,7 +87,7 @@ try {
   const desktop = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await desktop.newPage();
   await page.goto(url.href, { waitUntil: 'load' });
-  await page.click('.screen-button');
+  console.log('мышь, кнопка меню:', await tapScreenButton(page, false));
   await waitForEnemy(page);
   console.log('мышь, 1280×900:', await tapFirstEnemy(page, false));
   await desktop.close();
@@ -73,7 +100,7 @@ try {
   });
   const phonePage = await phone.newPage();
   await phonePage.goto(url.href, { waitUntil: 'load' });
-  await phonePage.click('.screen-button');
+  console.log('касание, кнопка меню:', await tapScreenButton(phonePage, true));
   await waitForEnemy(phonePage);
   console.log('касание, 390×844:', await tapFirstEnemy(phonePage, true));
   await phone.close();
