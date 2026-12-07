@@ -73,7 +73,10 @@ export function screenModel(
       return {
         id: 'wave',
         title: `Волна ${state.wave.number}`,
-        subtitle: waveRoomName(state.wave.number),
+        subtitle:
+          state.wave.number === 1
+            ? `${waveRoomName(state.wave.number)} · нажимай на врагов`
+            : waveRoomName(state.wave.number),
         cards: [],
         button: '',
         visible: true,

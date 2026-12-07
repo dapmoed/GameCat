@@ -12,6 +12,7 @@ import { drawCat } from '../render/cat';
 import type { CatPose } from '../render/cat';
 import type { GameState } from '../core/state';
 import { SCREEN } from '../config/screen';
+import { ENEMIES } from '../config/enemies';
 import { PALETTE } from '../config/palette';
 import { hasEffect } from './effects';
 import type { EffectList } from './effects';
@@ -35,6 +36,8 @@ export function drawFrame(
     drawItem(ctx, item.kind, item.room, time);
     ctx.restore();
   }
+
+  drawTargetHints(ctx, state, time);
 
   for (const enemy of state.enemies) {
     ctx.save();
@@ -81,6 +84,31 @@ function catAngle(state: GameState): number {
   const target = state.enemies.find((enemy) => enemy.id === state.cat.currentTarget);
   if (!target) return 0;
   return Math.atan2(target.y - state.cat.y, target.x - state.cat.x);
+}
+
+/**
+ * Подсказка первой волны: пульсирующее кольцо вокруг каждого врага.
+ *
+ * Игрок должен понять, что врагов можно нажимать. Кольцо показывает это явно
+ * и исчезает после первой съеденной мыши — дальше подсказка не нужна.
+ */
+function drawTargetHints(ctx: DrawCtx, state: GameState, time: number): void {
+  if (state.stats.kills > 0 || state.wave.number !== 1) return;
+
+  const pulse = 0.5 + 0.5 * Math.sin(time * 4);
+  for (const enemy of state.enemies) {
+    const radius = ENEMIES[enemy.kind].radius + 9 + pulse * 4;
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(36, 31, 28, 0.45)';
+    ctx.beginPath();
+    ctx.arc(enemy.x, enemy.y, radius + 1.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.beginPath();
+    ctx.arc(enemy.x, enemy.y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+  }
 }
 
 /** Рисует летящий клубок. */

@@ -44,6 +44,8 @@ export interface HudModel {
   canBall: boolean;
   /** Доступен ли лазер. */
   canLaser: boolean;
+  /** Подсказка игроку, если она нужна. */
+  hint: string;
 }
 
 /** Названия возрастов по-русски. */
@@ -74,6 +76,7 @@ export function hudModel(state: GameState): HudModel {
     yellCooldown: yellCooldownRatio(state),
     canBall: canUseAbility(state, 'ball'),
     canLaser: canUseAbility(state, 'laser'),
+    hint: state.stats.kills === 0 && state.wave.number === 1 ? 'Нажимай на врагов' : '',
   };
 }
 
@@ -121,6 +124,17 @@ export function drawHud(ctx: DrawCtx, model: HudModel): void {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillText(`${model.room} · ${model.xpText}`, HUD.health.x, HUD.xp.y + HUD.xp.h + 13);
+
+  if (model.hint) {
+    ctx.fillStyle = PALETTE.hud.panel;
+    ctx.beginPath();
+    ctx.roundRect(HUD.health.x, HUD.hint.y, HUD.health.w, HUD.hint.h, 8);
+    ctx.fill();
+    ctx.fillStyle = PALETTE.hud.text;
+    ctx.font = '15px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(model.hint, HUD.health.x + HUD.health.w / 2, HUD.hint.y + HUD.hint.h / 2 + 1);
+  }
 
   drawButton(ctx, HUD.pause, 'Пауза', false);
   drawButton(ctx, HUD.yell, 'Мяу!', !model.yellReady);
