@@ -68,6 +68,8 @@ export interface CatState {
   laserCooldown: number;
   /** Через сколько секунд можно снова бросить клубок. */
   ballCooldown: number;
+  /** Куда лазер ударил в последний раз: нужно для рисунка луча. */
+  laserTarget: Vec | null;
 }
 
 /** Состояние врага. */
@@ -229,6 +231,7 @@ export function createGameState(seed: number): GameState {
       yellCooldown: 0,
       laserCooldown: 0,
       ballCooldown: 0,
+      laserTarget: null,
     },
     enemies: [],
     projectiles: [],

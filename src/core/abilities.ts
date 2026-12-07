@@ -137,6 +137,7 @@ export function useLaser(state: GameState): boolean {
 
   damageWithoutEating(state, target);
   state.cat.laserCooldown = effectiveLaserPeriod(state);
+  state.cat.laserTarget = { x: target.x, y: target.y };
   return true;
 }
 

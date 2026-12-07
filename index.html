@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+    />
+    <title>GameCat</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #2f2a26;
+        --panel: #f7f2e8;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #1f1c19;
+        color: var(--ink);
+        font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #stage {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        width: 100%;
+      }
+      canvas {
+        display: block;
+        touch-action: none;
+        background: #e3d7bd;
+        box-shadow: 0 0 24px rgba(0, 0, 0, 0.5);
+      }
+      #overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+      }
+      .screen {
+        pointer-events: auto;
+        width: min(420px, 92vw);
+        padding: 24px 24px 20px;
+        border-radius: 16px;
+        background: var(--panel);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+        text-align: center;
+      }
+      .screen[hidden] {
+        display: none;
+      }
+      .screen-title {
+        margin: 0 0 6px;
+        font-size: 30px;
+      }
+      .screen-subtitle {
+        margin: 0 0 18px;
+        font-size: 16px;
+        opacity: 0.75;
+      }
+      .cards {
+        display: grid;
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+      .card {
+        display: grid;
+        gap: 3px;
+        padding: 12px 14px;
+        text-align: left;
+        font: inherit;
+        color: inherit;
+        background: #fffdf7;
+        border: 1px solid #c9bda6;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+      .card:hover {
+        background: #f0e7d5;
+      }
+      .card-name {
+        font-weight: 700;
+        font-size: 17px;
+      }
+      .card-desc {
+        font-size: 14px;
+        opacity: 0.8;
+      }
+      .card-level {
+        font-size: 12px;
+        opacity: 0.6;
+      }
+      .screen-button {
+        min-height: 46px;
+        padding: 10px 22px;
+        font: inherit;
+        font-size: 18px;
+        color: var(--ink);
+        background: #e0b45a;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+      .screen-button[hidden] {
+        display: none;
+      }
+      .screen-button:active {
+        background: #c99b3f;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="game" width="540" height="960"></canvas>
+      <div id="overlay"></div>
+    </div>
+
+    <script type="module" src="/src/game/main.ts"></script>
+  </body>
+</html>
