@@ -84,6 +84,18 @@ describe('записывающий контекст', () => {
     expect(r.fills).toEqual(['#ff0000', '#00ff00']);
   });
 
+  it('запоминает цвет каждой обводки', () => {
+    const r = createRecorder();
+    r.ctx.strokeStyle = '#ff0000';
+    r.ctx.beginPath();
+    r.ctx.moveTo(0, 0);
+    r.ctx.lineTo(10, 10);
+    r.ctx.stroke();
+    r.ctx.strokeStyle = '#00ff00';
+    r.ctx.strokeRect(0, 0, 5, 5);
+    expect(r.strokes).toEqual(['#ff0000', '#00ff00']);
+  });
+
   it('замечает NaN в координатах', () => {
     const r = createRecorder();
     r.ctx.beginPath();

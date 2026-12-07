@@ -15,6 +15,8 @@ export interface Recorder {
   bounds(): Bounds | null;
   /** Цвета заливок в порядке вызовов. */
   fills: string[];
+  /** Цвета обводок в порядке вызовов. */
+  strokes: string[];
   /** True, если в координатах встретился NaN. */
   hasNaN: boolean;
 }
@@ -60,6 +62,9 @@ class RecordingContext implements DrawCtx {
 
   /** Цвета заливок в порядке вызовов fill, fillRect и fillText. */
   readonly fills: string[] = [];
+
+  /** Цвета обводок в порядке вызовов stroke и strokeRect. */
+  readonly strokes: string[] = [];
 
   private matrix: Matrix = { ...IDENTITY };
   private readonly stack: State[] = [];
@@ -197,7 +202,9 @@ class RecordingContext implements DrawCtx {
     this.fills.push(this.fillStyle);
   }
 
-  stroke(): void {}
+  stroke(): void {
+    this.strokes.push(this.strokeStyle);
+  }
 
   fillRect(x: number, y: number, w: number, h: number): void {
     this.fills.push(this.fillStyle);
@@ -205,6 +212,7 @@ class RecordingContext implements DrawCtx {
   }
 
   strokeRect(x: number, y: number, w: number, h: number): void {
+    this.strokes.push(this.strokeStyle);
     this.box(x, y, w, h);
   }
 
@@ -322,6 +330,7 @@ export function createRecorder(): Recorder {
     ctx,
     bounds: () => ctx.bounds(),
     fills: ctx.fills,
+    strokes: ctx.strokes,
     get hasNaN() {
       return ctx.hasNaN;
     },

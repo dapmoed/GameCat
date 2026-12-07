@@ -10,9 +10,15 @@
  * вида обманок (дизайн 6.4): кухня — пятна на плитке, крошки, тени;
  * кладовая — трещины, камешки, пыль; чердак — сучки, пятна, пыль.
  *
+ * Узор пола не дрожет: числа берутся из детерминированного шума. У каждого
+ * элемента рисунка своё пространство шума, поэтому элементы не зависят друг
+ * от друга — трещина не может выйти ровно из центра бетонного пятна.
+ *
  * Как и спрайты кота и врагов, модуль не вызывает `save`, `restore`,
- * `translate`, `rotate` и `scale`: положение и поворот делает вызывающий код,
- * а состояние контекста модуль задаёт сам.
+ * `translate`, `rotate` и `scale`: положение и поворот делает вызывающий код.
+ * Оба входа — `drawRoom` и `drawDecoy` — задают одинаковое состояние контекста
+ * (`globalAlpha = 1`, `lineCap = 'round'`, `lineJoin = 'round'`), и внутренние
+ * рисователи `lineCap` и `lineJoin` не меняют.
  */
 import type { DrawCtx } from './draw';
 import { TAU } from './draw';
@@ -33,8 +39,30 @@ export const DECOY_VARIANTS: Record<RoomId, number> = {
 /** Сторона плитки кухни, px. */
 const TILE = 45;
 
-/** Высота доски пола чердака, px. */
-const BOARD = 42;
+/** Ширина доски пола чердака, px. */
+const BOARD = 46;
+
+/**
+ * Пространства шума: по одному на элемент рисунка. Разные пространства дают
+ * разные числа при одинаковом индексе, поэтому элементы рисунка не зависят
+ * друг от друга.
+ */
+export const NOISE_SCOPES = [
+  'concretePatch',
+  'concreteCrack',
+  'boardTone',
+  'boardJoint',
+  'boardGrain',
+  'kitchenStain',
+  'kitchenCrumbs',
+  'pantryPebble',
+  'pantryDust',
+  'atticStain',
+  'atticDust',
+] as const;
+
+/** Пространство шума. */
+export type NoiseScope = (typeof NOISE_SCOPES)[number];
 
 /** Точка в локальных координатах. */
 interface Point {
@@ -43,12 +71,22 @@ interface Point {
 }
 
 /**
- * Псевдослучайное число от 0 до 1 по индексу. Детерминированное, чтобы узор
- * пола не дрожал от кадра к кадру.
+ * Псевдослучайное число от 0 до 1 по пространству и индексу. Детерминированное:
+ * узор пола не должен дрожать от кадра к кадру.
  */
-function noise(index: number): number {
-  const v = Math.sin(index * 127.1 + 311.7) * 43758.5453;
-  return v - Math.floor(v);
+export function roomNoise(scope: NoiseScope, index: number): number {
+  let h = 2166136261;
+  for (let i = 0; i < scope.length; i++) {
+    h ^= scope.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  h = (h ^ Math.imul(index + 1, 0x9e3779b9)) | 0;
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
 }
 
 /** Заливает прямоугольник цветом. */
@@ -90,8 +128,6 @@ function strokePolyline(
   });
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
   ctx.stroke();
 }
 
@@ -134,25 +170,32 @@ function drawTileFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number): vo
 }
 
 /**
- * Пол кладовой: бетон с пятнами и трещинами. Крупные пятна не заходят в
- * середину комнаты — там стоит кот.
+ * Пол кладовой: бетон с пятнами и трещинами. Пятна не заходят в середину
+ * комнаты — там стоит кот. Радиус пятна учитывается, поэтому под защищённую
+ * зону не залезает и большое пятно.
  */
 function drawConcreteFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number): void {
   fillRect(ctx, 0, 0, w, h, pal.floor);
 
   const cx = w / 2;
   const cy = h / 2;
+  // Защищённая зона выводится от размера комнаты: кот в центре, вокруг него
+  // пол должен остаться читаемым.
+  const keepX = w * 0.16;
+  const keepY = h * 0.12;
   ctx.fillStyle = pal.floorAlt;
   ctx.globalAlpha = 0.6;
-  for (let k = 0; k < 9; k++) {
-    const x = noise(k * 5 + 1) * w;
-    const y = noise(k * 5 + 2) * h;
-    if (Math.abs(x - cx) < 130 && Math.abs(y - cy) < 170) continue;
-    const r = 26 + noise(k * 5 + 3) * 46;
+  for (let k = 0; k < 12; k++) {
+    const x = roomNoise('concretePatch', k * 6 + 0) * w;
+    const y = roomNoise('concretePatch', k * 6 + 1) * h;
+    const r = 26 + roomNoise('concretePatch', k * 6 + 2) * 46;
+    // Пятно считается по всему размаху, а не по центру.
+    const reach = r * 1.12;
+    if (Math.abs(x - cx) < keepX + reach && Math.abs(y - cy) < keepY + reach) continue;
     const pts: Point[] = [];
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * TAU;
-      const rr = r * (0.62 + noise(k * 40 + i) * 0.5);
+      const rr = r * (0.62 + roomNoise('concretePatch', 500 + k * 8 + i) * 0.5);
       pts.push({ x: x + Math.cos(a) * rr, y: y + Math.sin(a) * rr });
     }
     fillPolygon(ctx, pts, pal.floorAlt);
@@ -163,15 +206,13 @@ function drawConcreteFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number)
   ctx.lineWidth = 2;
   ctx.globalAlpha = 0.55;
   for (let k = 0; k < 6; k++) {
-    const startX = noise(k * 7 + 11) * w;
-    const startY = noise(k * 7 + 12) * h;
-    let x = startX;
-    let y = startY;
-    let a = noise(k * 7 + 13) * TAU;
+    let x = roomNoise('concreteCrack', k * 6 + 0) * w;
+    let y = roomNoise('concreteCrack', k * 6 + 1) * h;
+    let a = roomNoise('concreteCrack', k * 6 + 2) * TAU;
     const pts: Point[] = [{ x, y }];
     for (let i = 0; i < 4; i++) {
-      a += (noise(k * 90 + i) - 0.5) * 1.2;
-      const step = 40 + noise(k * 90 + i + 20) * 46;
+      a += (roomNoise('concreteCrack', 200 + k * 8 + i) - 0.5) * 1.2;
+      const step = 40 + roomNoise('concreteCrack', 300 + k * 8 + i) * 46;
       x += Math.cos(a) * step;
       y += Math.sin(a) * step;
       pts.push({ x, y });
@@ -189,43 +230,64 @@ function drawConcreteFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number)
 }
 
 /**
- * Пол чердака: доски со швами вразброс.
+ * Пол чердака: длинные доски одинаковой ширины. Торцевые стыки редкие и
+ * нерегулярные, рядом не стоят в одну линию — иначе пол читается как
+ * кирпичная кладка.
  */
 function drawBoardFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number): void {
   fillRect(ctx, 0, 0, w, h, pal.floor);
   const rows = Math.ceil(h / BOARD);
-  ctx.fillStyle = pal.floorAlt;
+
+  // Тон досок: местами доска темнее соседней, без правильного чередования.
+  ctx.globalAlpha = 0.5;
   for (let j = 0; j < rows; j++) {
-    if (j % 2 === 0) continue;
-    ctx.fillRect(0, j * BOARD, w, BOARD);
+    if (roomNoise('boardTone', j) >= 0.45) continue;
+    fillRect(ctx, 0, j * BOARD, w, BOARD, pal.floorAlt);
   }
+  ctx.globalAlpha = 1;
+
+  // Швы между досками: доска идёт во всю ширину.
   ctx.strokeStyle = pal.line;
   ctx.lineWidth = 1.5;
-  ctx.globalAlpha = 0.55;
+  ctx.globalAlpha = 0.5;
   ctx.beginPath();
   for (let j = 1; j < rows; j++) {
     ctx.moveTo(0, j * BOARD);
     ctx.lineTo(w, j * BOARD);
   }
-  // Стыки досок — вразброс, рядом не на одной линии.
+  ctx.stroke();
+
+  // Торцевые стыки: их мало, и они не выровнены в столбцы.
+  ctx.globalAlpha = 0.4;
+  ctx.beginPath();
+  let prevRow: number[] = [];
   for (let j = 0; j < rows; j++) {
-    const offset = j % 2 === 0 ? 70 : 160;
-    for (let x = offset; x < w; x += 190) {
+    const count = roomNoise('boardJoint', j) < 0.45 ? 0 : 1;
+    const row: number[] = [];
+    for (let s = 0; s < count; s++) {
+      let x = roomNoise('boardJoint', 100 + j * 3 + s) * w;
+      // Стык не встаёт в одну линию со стыком соседней доски.
+      for (let attempt = 0; attempt < 6; attempt++) {
+        if (prevRow.every((p) => Math.abs(p - x) > 140)) break;
+        x = roomNoise('boardJoint', 1000 + j * 12 + s * 4 + attempt) * w;
+      }
+      row.push(x);
       ctx.moveTo(x, j * BOARD);
       ctx.lineTo(x, (j + 1) * BOARD);
     }
+    prevRow = row;
   }
   ctx.stroke();
   ctx.globalAlpha = 1;
 
-  // Волокна досок.
+  // Волокна вдоль досок.
   ctx.strokeStyle = pal.line;
   ctx.lineWidth = 1;
   ctx.globalAlpha = 0.3;
-  for (let k = 0; k < 26; k++) {
-    const x = noise(k * 3 + 31) * w;
-    const y = Math.floor(noise(k * 3 + 32) * rows) * BOARD + BOARD * 0.5;
-    const len = 18 + noise(k * 3 + 33) * 40;
+  for (let k = 0; k < 30; k++) {
+    const x = roomNoise('boardGrain', k * 3 + 0) * w;
+    const y = Math.floor(roomNoise('boardGrain', k * 3 + 1) * rows) * BOARD + BOARD * 0.5;
+    const len = 60 + roomNoise('boardGrain', k * 3 + 2) * 170;
     ctx.beginPath();
     ctx.moveTo(x, y);
     ctx.lineTo(x + len, y);
@@ -400,8 +462,8 @@ const FURNITURE: Record<RoomId, RoomPainter> = {
 export function drawRoom(ctx: DrawCtx, room: RoomId, w: number, h: number): void {
   const pal = PALETTE.rooms[room];
   ctx.globalAlpha = 1;
-  ctx.lineCap = 'butt';
-  ctx.lineJoin = 'miter';
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
 
   FLOORS[room](ctx, pal, w, h);
   FURNITURE[room](ctx, pal, w, h);
@@ -412,7 +474,7 @@ function kitchenStain(ctx: DrawCtx, pal: RoomPalette): void {
   const pts: Point[] = [];
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * TAU;
-    const r = 6 + noise(i * 3 + 5) * 6;
+    const r = 6 + roomNoise('kitchenStain', i) * 6;
     pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r * 0.8 });
   }
   ctx.globalAlpha = 0.35;
@@ -427,9 +489,10 @@ function kitchenStain(ctx: DrawCtx, pal: RoomPalette): void {
 function kitchenCrumbs(ctx: DrawCtx, pal: RoomPalette): void {
   ctx.globalAlpha = 0.6;
   for (let k = 0; k < 7; k++) {
-    const x = (noise(k * 4 + 21) - 0.5) * 26;
-    const y = (noise(k * 4 + 22) - 0.5) * 26;
-    fillCircle(ctx, x, y, 1.2 + noise(k * 4 + 23) * 1.1, k % 2 === 0 ? pal.line : pal.floorAlt);
+    const x = (roomNoise('kitchenCrumbs', k * 3 + 0) - 0.5) * 26;
+    const y = (roomNoise('kitchenCrumbs', k * 3 + 1) - 0.5) * 26;
+    const r = 1.2 + roomNoise('kitchenCrumbs', k * 3 + 2) * 1.1;
+    fillCircle(ctx, x, y, r, k % 2 === 0 ? pal.line : pal.floorAlt);
   }
   ctx.globalAlpha = 1;
 }
@@ -482,9 +545,10 @@ function pantryPebbles(ctx: DrawCtx, pal: RoomPalette): void {
   ctx.globalAlpha = 0.85;
   for (let i = 0; i < stones.length; i++) {
     const s = stones[i];
-    const r = 2.6 + noise(i * 7 + 41) * 1.8;
+    const r = 2.6 + roomNoise('pantryPebble', i * 2 + 0) * 1.8;
+    const rot = roomNoise('pantryPebble', i * 2 + 1) * TAU;
     ctx.beginPath();
-    ctx.ellipse(s.x, s.y, r, r * 0.78, noise(i * 7 + 42) * TAU, 0, TAU);
+    ctx.ellipse(s.x, s.y, r, r * 0.78, rot, 0, TAU);
     ctx.fillStyle = i % 2 === 0 ? pal.floorAlt : pal.line;
     ctx.fill();
   }
@@ -500,9 +564,10 @@ function pantryDust(ctx: DrawCtx, pal: RoomPalette): void {
   ctx.fill();
   ctx.globalAlpha = 0.55;
   for (let k = 0; k < 9; k++) {
-    const x = (noise(k * 5 + 61) - 0.5) * 28;
-    const y = (noise(k * 5 + 62) - 0.5) * 28;
-    fillCircle(ctx, x, y, 0.9 + noise(k * 5 + 63) * 0.8, pal.floorAlt);
+    const x = (roomNoise('pantryDust', k * 3 + 0) - 0.5) * 28;
+    const y = (roomNoise('pantryDust', k * 3 + 1) - 0.5) * 28;
+    const r = 0.9 + roomNoise('pantryDust', k * 3 + 2) * 0.8;
+    fillCircle(ctx, x, y, r, pal.floorAlt);
   }
   ctx.globalAlpha = 1;
 }
@@ -528,7 +593,7 @@ function atticStain(ctx: DrawCtx, pal: RoomPalette): void {
   const pts: Point[] = [];
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * TAU;
-    const r = 7 + noise(i * 5 + 71) * 5;
+    const r = 7 + roomNoise('atticStain', i) * 5;
     pts.push({ x: Math.cos(a) * r * 1.15, y: Math.sin(a) * r * 0.72 });
   }
   ctx.globalAlpha = 0.4;
@@ -543,9 +608,10 @@ function atticStain(ctx: DrawCtx, pal: RoomPalette): void {
 function atticDust(ctx: DrawCtx, pal: RoomPalette): void {
   ctx.globalAlpha = 0.55;
   for (let k = 0; k < 8; k++) {
-    const x = (noise(k * 6 + 81) - 0.5) * 26;
-    const y = (noise(k * 6 + 82) - 0.5) * 14;
-    fillCircle(ctx, x, y, 0.9 + noise(k * 6 + 83) * 0.9, pal.floorAlt);
+    const x = (roomNoise('atticDust', k * 3 + 0) - 0.5) * 26;
+    const y = (roomNoise('atticDust', k * 3 + 1) - 0.5) * 14;
+    const r = 0.9 + roomNoise('atticDust', k * 3 + 2) * 0.9;
+    fillCircle(ctx, x, y, r, pal.floorAlt);
   }
   ctx.globalAlpha = 0.2;
   ctx.beginPath();
@@ -566,12 +632,23 @@ const DECOYS: Record<RoomId, readonly DecoyPainter[]> = {
 };
 
 /**
+ * Приводит номер вида к целому числу от 0 до count - 1. Любое число —
+ * включая дробное, отрицательное, NaN и Infinity — даёт номер вида, при
+ * котором рисунок не ломается.
+ */
+function normalizeVariant(variant: number, count: number): number {
+  if (!Number.isFinite(variant)) return 0;
+  const rounded = Math.round(variant);
+  return ((rounded % count) + count) % count;
+}
+
+/**
  * Рисует обманку с центром в (0, 0). Номер вида за пределами списка
  * оборачивается по кругу, чтобы рисунок не ломался.
  */
 export function drawDecoy(ctx: DrawCtx, room: RoomId, variant: number): void {
   const painters = DECOYS[room];
-  const index = ((variant % painters.length) + painters.length) % painters.length;
+  const index = normalizeVariant(variant, painters.length);
   ctx.globalAlpha = 1;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
