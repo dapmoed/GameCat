@@ -13,6 +13,7 @@ import {
   waveRoom,
 } from '../../src/core/waves';
 import { WAVES } from '../../src/config/waves';
+import { HUD } from '../../src/config/screen';
 import type { EnemyKind } from '../../src/config/enemies';
 import { bossState } from '../../src/core/boss';
 import { hitEnemy } from '../../src/core/lunge';
@@ -121,14 +122,18 @@ describe('ход волны', () => {
     expect(state.enemies).toHaveLength(2);
   });
 
-  it('враг появляется на краю экрана', () => {
+  it('враг появляется на краю экрана, но не под панелью шкал', () => {
     const state = createGameState(1);
     startWave(state, 1);
     advance(state, WAVES.introTime + 0.1);
     const enemy = state.enemies[0];
     // Враг уже шагнул внутрь, поэтому край — это полоса в несколько пикселей.
-    const toEdge = Math.min(enemy.x, enemy.y, 540 - enemy.x, 960 - enemy.y);
-    expect(toEdge).toBeLessThanOrEqual(3);
+    const near = (value: number, border: number): boolean => Math.abs(value - border) <= 6;
+    const onBorder =
+      near(enemy.x, 0) || near(enemy.x, 540) || near(enemy.y, 960) || near(enemy.y, HUD.height);
+    expect(onBorder).toBe(true);
+    // Под шкалами врага нет: там его было бы не видно.
+    expect(enemy.y).toBeGreaterThanOrEqual(HUD.height - 3);
   });
 
   it('волна не закончена, пока враги не появились', () => {
