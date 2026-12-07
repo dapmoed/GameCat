@@ -41,6 +41,9 @@
         touch-action: none;
         background: #e3d7bd;
         box-shadow: 0 0 24px rgba(0, 0, 0, 0.5);
+        /* Растягиваем готовую картинку без сглаживания: пиксель-арт должен
+           оставаться честной сеткой, а не мыльной картинкой. */
+        image-rendering: pixelated;
       }
       #overlay {
         position: absolute;

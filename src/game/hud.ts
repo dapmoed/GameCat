@@ -4,8 +4,24 @@
  * Модуль состоит из чистой модели (`hudModel`) и отрисовки (`drawHud`). Модель
  * считает, что показать, отрисовка рисует — так состояние шкал можно проверять
  * тестами без браузера.
+ *
+ * Вся рамка интерфейса — пиксельные спрайты из `src/art/ui.ts`: панели, кнопки,
+ * рамки шкал и иконки способностей. Текст и числа остаются системным шрифтом:
+ * в картинках их нет.
+ *
+ * Геометрия шкал и кнопок не менялась ни на пиксель: всё лежит в тех же
+ * прямоугольниках из `src/config/screen.ts`, меняется только начинка.
  */
 import type { DrawCtx } from '../render/draw';
+import { drawSprite } from '../render/pixels';
+import {
+  panelSprite,
+  buttonSprite,
+  barFrameSprite,
+  abilityIconSprite,
+  BAR_FRAME_INSET,
+} from '../art/ui';
+import type { AbilityKind } from '../art/ui';
 import type { GameState } from '../core/state';
 import type { CatAge } from '../config/cat';
 import { CAT, STAGE_ORDER } from '../config/cat';
@@ -50,6 +66,8 @@ export interface HudModel {
   ballCooldown: number;
   /** Доступен ли лазер. */
   canLaser: boolean;
+  /** Лазер открыт по возрасту. */
+  laserUnlocked: boolean;
   /** Сколько врагов убито в волне. */
   waveKilled: number;
   /** Сколько врагов запланировано в волне. */
@@ -89,6 +107,7 @@ export function hudModel(state: GameState): HudModel {
     ballLocked: !hasAbility(state, 'ball'),
     ballCooldown: Math.max(0, state.cat.ballCooldown),
     canLaser: canUseAbility(state, 'laser'),
+    laserUnlocked: hasAbility(state, 'laser'),
     waveKilled: state.wave.killed,
     waveTotal: state.wave.total,
     hint: state.stats.kills === 0 && state.wave.number === 1 ? 'Нажимай на врагов' : '',
@@ -122,41 +141,79 @@ function yellCooldownRatio(state: GameState): number {
   return clamp01(state.cat.yellCooldown / total);
 }
 
-/** Рисует шкалы и кнопки. */
+/**
+ * Рисует шкалы и кнопки.
+ *
+ * Порядок не важен: панели лежат в своих прямоугольниках и не перекрываются.
+ */
 export function drawHud(ctx: DrawCtx, model: HudModel): void {
   drawBar(ctx, HUD.health, model.health, PALETTE.hud.health, model.healthText);
   drawBar(ctx, HUD.hunger, model.hunger, PALETTE.hud.hunger, model.hungerText);
   drawBar(ctx, HUD.xp, model.xp, PALETTE.hud.xp, '');
 
+  drawWavePanel(ctx, model);
+  drawRoomLine(ctx, model);
+
+  if (model.hint) drawHintPanel(ctx, model);
+
+  drawButton(ctx, HUD.pause, 'Пауза', false, undefined, 13);
+  // Кнопка крика появляется, когда кот уже может кричать.
+  if (!model.yellLocked) drawButton(ctx, HUD.yell, 'Мяу!', !model.yellReady, 'yell');
+  // Панель клубка — только когда бросок открыт.
+  if (!model.ballLocked) drawBallPanel(ctx, model);
+  drawWaveCounter(ctx, model);
+}
+
+/**
+ * Панель с номером волны.
+ *
+ * Панель появилась вместе с пиксельным интерфейсом: раньше номер волны стоял
+ * прямо на полу комнаты, и тёмный текст на тёмном полу было не прочесть.
+ */
+function drawWavePanel(ctx: DrawCtx, model: HudModel): void {
+  const rect = HUD.wave;
+  drawSprite(ctx, panelSprite(rect.w, rect.h), rect.x / 2, rect.y / 2);
+
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = 'bold 22px system-ui, sans-serif';
   ctx.fillStyle = PALETTE.hud.text;
-  ctx.fillText(`Волна ${model.wave}`, HUD.wave.x + HUD.wave.w / 2, HUD.wave.y + HUD.wave.h / 2);
+  ctx.fillText(`Волна ${model.wave}`, rect.x + rect.w / 2, rect.y + rect.h / 2);
+}
+
+/**
+ * Строка «комната · возраст» под шкалами.
+ *
+ * Под строкой нет панели, поэтому текст светлый: он лежит прямо на полу
+ * комнаты. Справа от подписи — иконка лазера, когда кот уже умеет им смотреть.
+ */
+function drawRoomLine(ctx: DrawCtx, model: HudModel): void {
+  const line = `${model.room} · ${model.xpText}`;
+  const y = HUD.xp.y + HUD.xp.h + 13;
 
   ctx.font = '15px system-ui, sans-serif';
-  ctx.fillStyle = PALETTE.hud.text;
+  ctx.fillStyle = PALETTE.hud.panel;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText(`${model.room} · ${model.xpText}`, HUD.health.x, HUD.xp.y + HUD.xp.h + 13);
+  ctx.fillText(line, HUD.health.x, y);
 
-  if (model.hint) {
-    ctx.fillStyle = PALETTE.hud.panel;
-    ctx.beginPath();
-    ctx.roundRect(HUD.health.x, HUD.hint.y, HUD.health.w, HUD.hint.h, 8);
-    ctx.fill();
-    ctx.fillStyle = PALETTE.hud.text;
-    ctx.font = '15px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(model.hint, HUD.health.x + HUD.health.w / 2, HUD.hint.y + HUD.hint.h / 2 + 1);
-  }
+  if (!model.laserUnlocked) return;
 
-  drawButton(ctx, HUD.pause, 'Пауза', false);
-  // Кнопка крика появляется, когда кот уже может кричать.
-  if (!model.yellLocked) drawButton(ctx, HUD.yell, 'Мяу!', !model.yellReady);
-  // Панель клубка — только когда бросок открыт.
-  if (!model.ballLocked) drawBallPanel(ctx, model);
-  drawWaveCounter(ctx, model);
+  // Иконка встаёт в промежуток между шкалой опыта и панелью счёта волны.
+  const width = ctx.measureText(line).width;
+  const x = Math.round((HUD.health.x + width + 10) / 2) * 2;
+  drawSprite(ctx, abilityIconSprite('laser'), x / 2, (HUD.xp.y + HUD.xp.h) / 2);
+}
+
+/** Панель с подсказкой игроку. */
+function drawHintPanel(ctx: DrawCtx, model: HudModel): void {
+  const rect = HUD.hint;
+  drawSprite(ctx, panelSprite(rect.w, rect.h), rect.x / 2, rect.y / 2);
+
+  ctx.fillStyle = PALETTE.hud.text;
+  ctx.font = '15px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(model.hint, rect.x + rect.w / 2, rect.y + rect.h / 2 + 1);
 }
 
 /**
@@ -164,13 +221,7 @@ export function drawHud(ctx: DrawCtx, model: HudModel): void {
  */
 function drawWaveCounter(ctx: DrawCtx, model: HudModel): void {
   const rect = HUD.counter;
-  ctx.fillStyle = PALETTE.hud.panel;
-  ctx.beginPath();
-  ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 8);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
+  drawSprite(ctx, panelSprite(rect.w, rect.h), rect.x / 2, rect.y / 2);
 
   ctx.fillStyle = PALETTE.hud.text;
   ctx.font = '14px system-ui, sans-serif';
@@ -179,34 +230,25 @@ function drawWaveCounter(ctx: DrawCtx, model: HudModel): void {
   ctx.fillText(`Убито ${model.waveKilled} из ${model.waveTotal}`, rect.x + 10, rect.y + rect.h / 2 + 1);
 
   // Полоска доли волны, пройденной.
-  const barX = rect.x + 140;
-  const barW = rect.w - 150;
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
-  ctx.fillRect(barX, rect.y + 8, barW, 8);
   const ratio = model.waveTotal > 0 ? Math.min(1, model.waveKilled / model.waveTotal) : 0;
-  ctx.fillStyle = PALETTE.hud.health;
-  ctx.fillRect(barX, rect.y + 8, barW * ratio, 8);
+  drawBar(ctx, { x: rect.x + 140, y: rect.y + 8, w: rect.w - 150, h: 8 }, ratio, PALETTE.hud.health, '');
 }
 
 /**
  * Панель клубка: видно, открыт ли бросок, готов ли он и когда снова можно кинуть.
+ *
+ * Иконка клубка стоит в левом верхнем углу панели, подписи — по центру.
  */
 function drawBallPanel(ctx: DrawCtx, model: HudModel): void {
   const rect = HUD.ball;
   const ready = model.canBall;
 
-  ctx.fillStyle = PALETTE.hud.panel;
-  ctx.beginPath();
-  ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 8);
-  ctx.fill();
-  ctx.strokeStyle = ready ? PALETTE.effects.buff : 'rgba(0, 0, 0, 0.4)';
-  ctx.lineWidth = ready ? 2 : 1;
-  ctx.stroke();
+  drawSprite(ctx, panelSprite(rect.w, rect.h), rect.x / 2, rect.y / 2);
+  drawSprite(ctx, abilityIconSprite('ball'), (rect.x + 2) / 2, rect.y / 2);
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = PALETTE.hud.text;
-  ctx.font = 'bold 16px system-ui, sans-serif';
 
   let title: string;
   let caption: string;
@@ -218,13 +260,18 @@ function drawBallPanel(ctx: DrawCtx, model: HudModel): void {
     caption = 'перезарядка';
   }
 
+  ctx.font = 'bold 15px system-ui, sans-serif';
   ctx.fillText(title, rect.x + rect.w / 2, rect.y + 13);
   ctx.font = '12px system-ui, sans-serif';
-  ctx.fillStyle = PALETTE.hud.text;
-  ctx.fillText(caption, rect.x + rect.w / 2, rect.y + 30);
+  ctx.fillText(caption, rect.x + rect.w / 2, rect.y + 34);
 }
 
-/** Рисует полоску с числом. */
+/**
+ * Рисует полоску состояния: рамка спрайтом, цвет и доля — кодом внутри рамки.
+ *
+ * Доля считается в пикселях сетки и округляется: полоска не должна кончаться
+ * половиной пикселя.
+ */
 function drawBar(
   ctx: DrawCtx,
   rect: { x: number; y: number; w: number; h: number },
@@ -232,13 +279,23 @@ function drawBar(
   color: string,
   label: string,
 ): void {
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-  ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
-  ctx.fillStyle = color;
-  ctx.fillRect(rect.x, rect.y, rect.w * ratio, rect.h);
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.w - 1, rect.h - 1);
+  const frame = barFrameSprite(rect.w, rect.h);
+  drawSprite(ctx, frame, rect.x / 2, rect.y / 2);
+
+  const innerX = rect.x / 2 + BAR_FRAME_INSET;
+  const innerY = rect.y / 2 + BAR_FRAME_INSET;
+  const innerW = frame.width - BAR_FRAME_INSET * 2;
+  const innerH = frame.height - BAR_FRAME_INSET * 2;
+
+  // Дорожка полоски: тёмная, чтобы доля была видна на любом фоне.
+  ctx.fillStyle = PALETTE.hud.text;
+  ctx.fillRect(innerX * 2, innerY * 2, innerW * 2, innerH * 2);
+
+  const filled = Math.round(innerW * Math.min(1, Math.max(0, ratio)));
+  if (filled > 0) {
+    ctx.fillStyle = color;
+    ctx.fillRect(innerX * 2, innerY * 2, filled * 2, innerH * 2);
+  }
 
   if (label) {
     ctx.fillStyle = '#ffffff';
@@ -249,27 +306,39 @@ function drawBar(
   }
 }
 
-/** Рисует кнопку. */
+/**
+ * Рисует кнопку: спрайт и подпись поверх него.
+ *
+ * Недоступная кнопка выглядит нажатой и бледнее: прозрачность вызывающего кода
+ * сохраняется, а после подписи она возвращается.
+ *
+ * Размер шрифта подбирается под ширину кнопки: у кнопки паузы ширина всего
+ * 54 px, и подпись обычным кеглем в неё не влезала — буква уезжала за край
+ * экрана.
+ *
+ * @param icon способность, иконка которой стоит в углу кнопки
+ * @param fontSize кегль подписи, px
+ */
 function drawButton(
   ctx: DrawCtx,
   rect: { x: number; y: number; w: number; h: number },
   label: string,
   disabled: boolean,
+  icon?: AbilityKind,
+  fontSize = 17,
 ): void {
-  ctx.globalAlpha = disabled ? 0.45 : 1;
-  ctx.fillStyle = PALETTE.hud.panel;
-  ctx.beginPath();
-  ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 8);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.4)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
+  const base = ctx.globalAlpha;
+  if (disabled) ctx.globalAlpha = base * 0.55;
+
+  drawSprite(ctx, buttonSprite(label, disabled, rect.w, rect.h), rect.x / 2, rect.y / 2);
+  if (icon) drawSprite(ctx, abilityIconSprite(icon), (rect.x + 6) / 2, (rect.y + 4) / 2);
+
   ctx.fillStyle = PALETTE.hud.text;
-  ctx.font = 'bold 17px system-ui, sans-serif';
+  ctx.font = `bold ${fontSize}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(label, rect.x + rect.w / 2, rect.y + rect.h / 2 + 1);
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = base;
 }
 
 /** Доля в пределах 0..1. */

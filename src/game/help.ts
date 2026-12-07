@@ -4,8 +4,14 @@
  * Игрок должен знать, чего ждать от врага: чем он грозит и какой бафф даёт.
  * Карточка показывается в объявлении волны — игра на это время стоит, врагов
  * на поле ещё нет, и справку можно спокойно прочитать.
+ *
+ * Подложка карточки — пиксельная панель из `src/art/ui.ts`: светлая, с тёмной
+ * рамкой в один пиксель сетки. Текст на панели тёмный, портрет врага —
+ * прежний, из `src/render/enemies.ts`.
  */
 import type { DrawCtx } from '../render/draw';
+import { drawSprite } from '../render/pixels';
+import { panelSprite } from '../art/ui';
 import { drawEnemy } from '../render/enemies';
 import type { EnemyKind } from '../config/enemies';
 import { ENEMIES } from '../config/enemies';
@@ -43,13 +49,7 @@ export function drawHelpCard(ctx: DrawCtx, card: HelpCard, alpha: number, time: 
   ctx.globalAlpha = alpha;
 
   // Подложка: карточка читается поверх любого пола комнаты.
-  ctx.fillStyle = 'rgba(31, 28, 25, 0.72)';
-  ctx.beginPath();
-  ctx.roundRect(CARD.x, CARD.y, CARD.w, CARD.h, 14);
-  ctx.fill();
-  ctx.strokeStyle = PALETTE.effects.buff;
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  drawSprite(ctx, panelSprite(CARD.w, CARD.h), CARD.x / 2, CARD.y / 2);
 
   // Портрет врага слева.
   ctx.save();
@@ -61,12 +61,11 @@ export function drawHelpCard(ctx: DrawCtx, card: HelpCard, alpha: number, time: 
   // Название и справка справа.
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = PALETTE.hud.panel;
+  ctx.fillStyle = PALETTE.hud.text;
   ctx.font = 'bold 22px system-ui, sans-serif';
   ctx.fillText(card.name, CARD.x + 140, CARD.y + 34);
 
   ctx.font = '16px system-ui, sans-serif';
-  ctx.fillStyle = 'rgba(247, 242, 232, 0.92)';
   const lines = wrapText(ctx, card.threat, CARD.w - 160);
   lines.slice(0, 3).forEach((line, index) => {
     ctx.fillText(line, CARD.x + 140, CARD.y + 68 + index * 24);

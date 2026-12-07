@@ -24,8 +24,9 @@ import { drawFrame } from './render';
 import { hudModel, drawHud } from './hud';
 import { drawHelpCard, helpCard, HELP_TIME } from './help';
 import type { HelpCard } from './help';
-import { screenModel } from './screens';
+import { drawScreen, screenHit, screenModel, screenButtonRect, screenCardRect } from './screens';
 import type { ScreenModel } from './screens';
+import type { Box } from './screens';
 import { addEffect, pruneEffects } from './effects';
 import type { EffectList } from './effects';
 import { detectEvents, eatenPlace, takeSnapshot } from './events';
@@ -95,6 +96,16 @@ export class App {
   /** Для какой волны собрана очередь справок. */
   private helpWave = 0;
 
+  /** Модель экрана: что сейчас показано поверх поля. */
+  screen: ScreenModel = {
+    id: 'none',
+    title: '',
+    subtitle: '',
+    cards: [],
+    button: '',
+    visible: false,
+  };
+
   private scale = 1;
   private accumulator = 0;
   private lastFrame = 0;
@@ -118,16 +129,30 @@ export class App {
     requestAnimationFrame((time) => this.frame(time));
   }
 
-  /** Подгоняет холст под окно. */
+  /**
+   * Подгоняет холст под окно.
+   *
+   * Буфер холста всегда ровно 540×960 логических пикселя (умноженных на
+   * плотность экрана), а размер в CSS подбирается под окно. Поэтому картинка
+   * рисуется всегда в одном и том же размере и не мыется: браузер растягивает
+   * готовую картинку сам, а `image-rendering: pixelated` запрещает сглаживание.
+   *
+   * Дробный масштаб внутри холста был бы ошибкой: один пиксель сетки попадал
+   * на полпикселя экрана, и края спрайтов становились полупрозрачными.
+   */
   resize(): void {
     const fit = fitScreen(window.innerWidth, window.innerHeight);
     this.scale = fit.scale;
-    fitCanvas(this.canvas, fit.cssWidth, fit.cssHeight, window.devicePixelRatio || 1);
-    this.ctx.setTransform(window.devicePixelRatio || 1, 0, 0, window.devicePixelRatio || 1, 0, 0);
-    this.ctx.save();
-    this.ctx.scale(this.scale, this.scale);
+
+    const dpr = window.devicePixelRatio || 1;
+    this.canvas.width = Math.round(SCREEN.width * dpr);
+    this.canvas.height = Math.round(SCREEN.height * dpr);
+    this.canvas.style.width = `${fit.cssWidth}px`;
+    this.canvas.style.height = `${fit.cssHeight}px`;
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.ctx.imageSmoothingEnabled = false;
+
     this.draw(0);
-    this.ctx.restore();
   }
 
   /** Один кадр: считаем время, делаем шаги ядра и рисуем. */
@@ -253,10 +278,12 @@ export class App {
 
   /** Рисует кадр: поле, кот, шкалы и экран поверх. */
   draw(_elapsed: number): void {
+    // Модель экрана считается до отрисовки: экран должен быть виден в том же
+    // кадре, в котором изменилось состояние.
+    this.updateScreen();
+
     const ctx = this.ctx;
     ctx.save();
-    // Логические пиксели игры переводятся в пиксели окна.
-    ctx.scale(this.scale, this.scale);
 
     drawFrame(ctx, this.state, this.state.time, this.effects);
     drawHud(ctx, hudModel(this.state));
@@ -266,13 +293,34 @@ export class App {
       drawHelpCard(ctx, this.helpCard, Math.min(1, left / 0.5), this.state.time);
     }
 
+    drawScreen(ctx, this.screen);
+
     ctx.restore();
-    this.updateScreen();
   }
 
   /** Нажатие в логических координатах. */
   tap(x: number, y: number): void {
     const state = this.state;
+
+    // Экран закрывает поле: нажатия идут в панель. Объявление волны — не
+    // экран в полном смысле: под ним поле остаётся живым.
+    if (this.screen.visible && this.screen.id !== 'wave') {
+      const hit = screenHit(this.screen, x, y);
+      if (hit?.type === 'button') {
+        if (this.screen.id === 'pause') this.paused = false;
+        else this.newGame();
+        return;
+      }
+      if (hit?.type === 'card') {
+        this.chooseUpgrade(hit.id);
+        return;
+      }
+      // В меню партия начинается и по нажатию на панель: если нажатие на кнопку
+      // потерялось, игрок всё равно может начать игру.
+      if (this.screen.id === 'menu') this.newGame();
+      return;
+    }
+
     if (this.paused) return;
     if (state.phase === 'menu' || state.phase === 'won' || state.phase === 'lost') return;
 
@@ -314,6 +362,22 @@ export class App {
       return;
     }
     addEffect(this.effects, 'miss', state.time, { x, y });
+  }
+
+  /**
+   * Прямоугольник главной кнопки текущего экрана, логические px.
+   *
+   * Экран рисуется на холсте, поэтому нажать можно только по нарисованной
+   * кнопке. Проверки в браузере берут её координаты отсюда — из того же кода,
+   * который рисует экран, — и потому не расходятся с картинкой.
+   */
+  screenButtonRect(): Box | null {
+    return screenButtonRect(this.screen);
+  }
+
+  /** Прямоугольник карточки улучшения по номеру, логические px. */
+  screenCardRect(index: number): Box | null {
+    return screenCardRect(this.screen, index);
   }
 
   /** Ставит игру на паузу и снимает с неё. */
@@ -395,10 +459,18 @@ export class App {
     if (state.phase !== 'upgrade') this.offer = [];
 
     const model = screenModel(state, this.paused, this.offer);
+    // Модель нужна и для отрисовки, и для нажатий: без неё экран не рисуется
+    // и нажатие не попадает в кнопку.
+    this.screen = model;
     this.applyScreen(model);
   }
 
-  /** Переносит модель экрана в разметку. */
+  /**
+   * Переносит модель экрана в разметку.
+   *
+   * Экран рисуется на холсте пиксельными спрайтами, поэтому DOM-панель нужна
+   * только как запасной вариант для программ без холста — и она скрыта.
+   */
   private applyScreen(model: ScreenModel): void {
     const screen = this.overlay.querySelector('.screen') as HTMLElement;
     const title = this.overlay.querySelector('.screen-title') as HTMLElement;
@@ -406,7 +478,8 @@ export class App {
     const cards = this.overlay.querySelector('.cards') as HTMLElement;
     const button = this.overlay.querySelector('.screen-button') as HTMLButtonElement;
 
-    screen.hidden = !model.visible;
+    // Экран рисуется на холсте: DOM-панель не показывается.
+    screen.hidden = true;
     screen.className = `screen screen--${model.id}`;
     title.textContent = model.title;
     subtitle.textContent = model.subtitle;
