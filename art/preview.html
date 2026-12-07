@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GameCat — выбор стиля</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #f0ebe0;
+        --dim: #a9a396;
+        --line: #33302b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #1a1815;
+        color: var(--ink);
+        font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+        line-height: 1.5;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 26px;
+      }
+      p.lead {
+        margin: 0 0 28px;
+        color: var(--dim);
+        max-width: 760px;
+      }
+      h2 {
+        margin: 36px 0 12px;
+        font-size: 19px;
+        letter-spacing: 0.02em;
+      }
+      .grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        align-items: flex-start;
+      }
+      .card {
+        background: #221f1b;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 16px;
+      }
+      .card h3 {
+        margin: 0 0 2px;
+        font-size: 17px;
+      }
+      .card p.note {
+        margin: 0 0 12px;
+        font-size: 13px;
+        color: var(--dim);
+      }
+      img {
+        display: block;
+        image-rendering: pixelated;
+        border-radius: 6px;
+        background: #000;
+      }
+      .phone {
+        width: 390px;
+        max-width: 100%;
+      }
+      .zoom {
+        width: 720px;
+        max-width: 100%;
+      }
+      .wide {
+        width: 960px;
+        max-width: 100%;
+      }
+      .item {
+        width: 720px;
+        max-width: 100%;
+      }
+      .cols {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+      .cols figure {
+        margin: 0;
+      }
+      figcaption {
+        font-size: 12px;
+        color: var(--dim);
+        margin-top: 6px;
+      }
+      table {
+        border-collapse: collapse;
+        font-size: 14px;
+        margin-top: 8px;
+      }
+      td,
+      th {
+        border: 1px solid var(--line);
+        padding: 6px 10px;
+        text-align: left;
+      }
+      th {
+        color: var(--dim);
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>GameCat — два варианта стиля</h1>
+    <p class="lead">
+      Одна и та же сцена кухни сверху, одни позиции, один игровой момент: котёнок, обычная и
+      ядовитая мыши, мышь-разгон, таракан, спрятанный предмет рядом с обманками и HUD с полосками
+      здоровья, сытости и опыта. Сетка игрового слоя 270×480 (×2 к логическому полю 540×960),
+      предмет 26 px, зона нажатия прежняя — 30 px. Подписи к вариантам вынесены за пределы
+      кадра.
+    </p>
+
+    <h2>1. Игровой кадр целиком</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Вариант А — тёплый, уютный</h3>
+        <p class="note">Крупные цветовые пятна, контур в тон объекта, спокойный фон.</p>
+        <img class="wide" src="out/final-A-frame.png" alt="Вариант А" />
+      </div>
+      <div class="card">
+        <h3>Вариант Б — контрастный, аркадный</h3>
+        <p class="note">Чёткие тёмные контуры, насыщенные цвета, холодный фон.</p>
+        <img class="wide" src="out/final-B-frame.png" alt="Вариант Б" />
+      </div>
+    </div>
+
+    <h2>2. В размере телефона 390×844</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Вариант А</h3>
+        <p class="note">Так кадр выглядит на телефоне.</p>
+        <img class="phone" src="out/final-A-phone.png" alt="Вариант А, телефон" />
+      </div>
+      <div class="card">
+        <h3>Вариант Б</h3>
+        <p class="note">Так кадр выглядит на телефоне.</p>
+        <img class="phone" src="out/final-B-phone.png" alt="Вариант Б, телефон" />
+      </div>
+    </div>
+
+    <h2>3. В увеличении ближайшим соседом</h2>
+    <div class="cols">
+      <figure>
+        <img class="zoom" src="out/final-A-zoom-cat.png" alt="Кот, вариант А" />
+        <figcaption>А: котёнок, ×4</figcaption>
+      </figure>
+      <figure>
+        <img class="zoom" src="out/final-B-zoom-cat.png" alt="Кот, вариант Б" />
+        <figcaption>Б: котёнок, ×4</figcaption>
+      </figure>
+    </div>
+
+    <h2>4. Обычная и ядовитая мыши</h2>
+    <div class="cols">
+      <figure>
+        <img class="wide" src="out/final-A-zoom-foes.png" alt="Враги, вариант А" />
+        <figcaption>А: цвет</figcaption>
+      </figure>
+      <figure>
+        <img class="wide" src="out/final-A-zoom-foes-gray.png" alt="Враги, вариант А, серый" />
+        <figcaption>А: оттенки серого — читаемость по силуэту и знаку</figcaption>
+      </figure>
+      <figure>
+        <img class="wide" src="out/final-B-zoom-foes-gray.png" alt="Враги, вариант Б, серый" />
+        <figcaption>Б: оттенки серого</figcaption>
+      </figure>
+    </div>
+
+    <h2>4а. Мышь-разгон и таракан</h2>
+    <div class="cols">
+      <figure>
+        <img class="wide" src="out/final-A-zoom-foes2.png" alt="Разгон и таракан, вариант А" />
+        <figcaption>А: цвет</figcaption>
+      </figure>
+      <figure>
+        <img class="wide" src="out/final-A-zoom-foes2-gray.png" alt="Разгон и таракан, вариант А, серый" />
+        <figcaption>А: оттенки серого</figcaption>
+      </figure>
+      <figure>
+        <img class="wide" src="out/final-B-zoom-foes2-gray.png" alt="Разгон и таракан, вариант Б, серый" />
+        <figcaption>Б: оттенки серого</figcaption>
+      </figure>
+    </div>
+
+    <h2>5. Спрятанный предмет и обманки</h2>
+    <div class="cols">
+      <figure>
+        <img class="item" src="out/final-A-zoom-item.png" alt="Предмет, вариант А" />
+        <figcaption>А: предмет без контура, рядом обманки; блик смещён от центра</figcaption>
+      </figure>
+      <figure>
+        <img class="item" src="out/final-B-zoom-item.png" alt="Предмет, вариант Б" />
+        <figcaption>Б: то же</figcaption>
+      </figure>
+    </div>
+
+    <h2>6. Сводка проверок</h2>
+    <table>
+      <tr>
+        <th>Проверка</th>
+        <th>А</th>
+        <th>Б</th>
+      </tr>
+      <tr>
+        <td>Кадр ровно 540×960</td>
+        <td>да</td>
+        <td>да</td>
+      </tr>
+      <tr>
+        <td>Обычный / ядовитый / разгон в сером</td>
+        <td>по силуэту и знаку</td>
+        <td>по силуэту и знаку</td>
+      </tr>
+      <tr>
+        <td>Фон спокойнее объектов</td>
+        <td>да</td>
+        <td>фон контрастнее, швы спорят с мелкими врагами</td>
+      </tr>
+      <tr>
+        <td>Предмет остаётся находкой</td>
+        <td>да</td>
+        <td>заметнее на тёмном фоне</td>
+      </tr>
+      <tr>
+        <td>Сетка 270×480, предмет 26 px</td>
+        <td colspan="2">принято пользователем 12.12.2026</td>
+      </tr>
+      <tr>
+        <td>Кот узнаётся в 4 возрастах</td>
+        <td>да</td>
+        <td>да</td>
+      </tr>
+    </table>
+  </body>
+</html>
