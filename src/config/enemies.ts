@@ -120,7 +120,8 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
     steal: null,
     eat: { hunger: 4, xp: 30 },
     poison: null,
-    buff: { kind: 'doubleXp', duration: 10, strength: 1 },
+    // Дизайн 6.3: бафф «Опыт ×2» — опыт удваивается.
+    buff: { kind: 'doubleXp', duration: 10, strength: 2 },
   },
   rat: {
     name: 'Крыса',

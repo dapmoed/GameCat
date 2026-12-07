@@ -10,6 +10,7 @@ import { ENEMIES } from '../config/enemies';
 import { CAT } from '../config/cat';
 import { SCREEN } from '../config/screen';
 import { killEnemy } from './enemies';
+import { eatEnemy } from './eating';
 
 /** Насколько близко кот должен подойти к врагу, чтобы укусить, px. */
 const BITE_REACH = 8;
@@ -47,7 +48,10 @@ export function effectiveLungeSpeed(state: GameState): number {
 /** Наносит врагу одно попадание. Враг с последним попаданием исчезает. */
 export function hitEnemy(state: GameState, enemy: EnemyState): void {
   enemy.hp -= 1;
-  if (enemy.hp <= 0) killEnemy(state, enemy);
+  if (enemy.hp <= 0) {
+    eatEnemy(state, enemy);
+    killEnemy(state, enemy);
+  }
 }
 
 /** Обновляет бросок: движение к цели, укус и возврат. */

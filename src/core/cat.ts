@@ -6,6 +6,7 @@
  */
 import type { GameState } from './state';
 import { CAT } from '../config/cat';
+import { hungerDrain } from './eating';
 
 /** Добавляет здоровье, не выше запаса. */
 export function healCat(state: GameState, amount: number): void {
@@ -40,7 +41,7 @@ export function isPoisoned(state: GameState): boolean {
  * быстрее. При пустой сытости кот теряет `CAT.starveDamage` в секунду.
  */
 export function updateCat(state: GameState, dt: number): void {
-  const drain = CAT.hungerDrain * (isPoisoned(state) ? CAT.poisonHungerMultiplier : 1);
+  const drain = hungerDrain(state);
   state.cat.hunger = Math.max(0, state.cat.hunger - drain * dt);
 
   if (state.cat.hunger <= 0) {
