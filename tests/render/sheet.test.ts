@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { drawSheet, SHEET, fitSheet, sheetItemLayout } from '../../src/sheet';
 import { createRecorder } from '../helpers/recorder';
+import { rgb } from '../helpers/colors';
 import { ITEMS } from '../../src/config/items';
 import { ROOM_IDS } from '../../src/config/rooms';
 import { PALETTE } from '../../src/config/palette';
@@ -23,7 +24,7 @@ describe('лист образцов', () => {
     const withGlint = createRecorder();
     drawSheet(withGlint.ctx, SCREEN.itemGlintEvery + 0.15);
     expect(withGlint.hasNaN).toBe(false);
-    expect(withGlint.fills).toContain(PALETTE.items.glint);
+    expect(withGlint.fills).toContain(rgb(PALETTE.items.glint));
   });
 
   it('до блика цвета блика на листе нет', () => {

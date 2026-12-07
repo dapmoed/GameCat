@@ -11,6 +11,7 @@ import { ROOM_IDS } from '../../src/config/rooms';
 import { SCREEN } from '../../src/config/screen';
 import { PALETTE } from '../../src/config/palette';
 import { createRecorder } from '../helpers/recorder';
+import { rgb } from '../helpers/colors';
 
 describe('комнаты', () => {
   for (const room of ROOM_IDS) {
@@ -42,7 +43,7 @@ describe('комнаты', () => {
 
     it(`${room}: обманки нарисованы цветами пола`, () => {
       const pal = PALETTE.rooms[room];
-      const floorColors = [pal.floor, pal.floorAlt, pal.line];
+      const floorColors = [pal.decoy, pal.decoyDark].map(rgb);
       for (let variant = 0; variant < DECOY_VARIANTS[room]; variant++) {
         const r = createRecorder();
         drawDecoy(r.ctx, room, variant);
