@@ -3,15 +3,23 @@
  *
  * Модуль чистый: рисует переданное состояние и ничего не знает о DOM. Ядро при
  * этом не меняется — отрисовка только читает состояние партии.
+ *
+ * Вся картинка — пиксельные спрайты из `src/art/`. Спрайты лежат на сетке
+ * 270×480 и выводятся в логическое поле 540×960 ровно в два раза больше, поэтому
+ * на экране нет ни сглаживания, ни полупрозрачных краёв.
  */
 import type { DrawCtx } from '../render/draw';
-import { drawRoom } from '../render/rooms';
+import { drawRoom, drawDecoy, DECOY_VARIANTS } from '../render/rooms';
+import { roomNoise } from '../art/rooms';
 import { drawEnemy } from '../render/enemies';
+import type { EnemyDir } from '../render/enemies';
 import { drawItem } from '../render/items';
 import { drawCat } from '../render/cat';
 import type { CatPose } from '../render/cat';
+import { drawSprite, drawSpriteAnchored } from '../render/pixels';
 import type { GameState } from '../core/state';
 import type { EnemyState } from '../core/state';
+import type { RoomId } from '../config/rooms';
 import { SCREEN } from '../config/screen';
 import { ENEMIES } from '../config/enemies';
 import { ABILITIES } from '../config/abilities';
@@ -20,9 +28,27 @@ import { effectiveBallRange } from '../core/upgrades';
 import { PALETTE } from '../config/palette';
 import { hasEffect } from './effects';
 import type { EffectList } from './effects';
+import {
+  ballMarkSprite,
+  biteSprite,
+  hurtRingSprite,
+  laserBurstSprite,
+  missSprite,
+  poisonVeilSprite,
+  stunStarsSprite,
+  targetMarkSprite,
+  yellRingSprite,
+} from '../art/effects';
+import { yarnSpriteAnchored } from '../art/sprites';
 
-/** Радиус клубка, px. */
-const YARN_RADIUS = 8;
+/** Ширина луча лазера, логические пиксели. */
+const BEAM = 2;
+
+/** Сколько обманок лежит рядом со скрытым предметом. */
+const DECOY_COUNT = 3;
+
+/** Радиус, на котором обманки лежат вокруг предмета, логические пиксели. */
+const DECOY_RING = 30;
 
 /** Рисует весь кадр партии. */
 export function drawFrame(
@@ -32,6 +58,13 @@ export function drawFrame(
   effects: EffectList = [],
 ): void {
   drawRoom(ctx, state.wave.room, SCREEN.width, SCREEN.height);
+
+  // Обманки лежат вокруг скрытых предметов (дизайн 6.4): предмет должен
+  // теряться среди мусора на полу, а не стоять на чистом месте.
+  for (const item of state.items) {
+    if (item.taken || item.appearsAt > state.time) continue;
+    drawDecoysNear(ctx, state.wave.room, item.x, item.y, item.id);
+  }
 
   for (const item of state.items) {
     if (item.taken || item.appearsAt > state.time) continue;
@@ -56,7 +89,7 @@ export function drawFrame(
   }
 
   for (const projectile of state.projectiles) {
-    drawYarn(ctx, projectile.x, projectile.y, time);
+    drawYarn(ctx, projectile.x, projectile.y);
   }
 
   drawCatAt(ctx, state, time, effects);
@@ -66,18 +99,63 @@ export function drawFrame(
   drawEffects(ctx, state, time, effects);
 }
 
-/** Рисует врага в его точке, повёрнутого по направлению ползания. */
+/**
+ * Обманки вокруг скрытого предмета.
+ *
+ * Места обманок считаются от номера предмета через детерминированный шум:
+ * рисунок не должен дрожать от кадра к кадру, иначе предмет выдавал бы себя
+ * движением мусора вокруг.
+ *
+ * @param ctx холст
+ * @param room комната, от которой зависят цвета обманок
+ * @param x центр предмета
+ * @param y центр предмета
+ * @param id номер предмета: по нему места обманок всегда одни и те же
+ */
+function drawDecoysNear(
+  ctx: DrawCtx,
+  room: RoomId,
+  x: number,
+  y: number,
+  id: number,
+): void {
+  const count = DECOY_VARIANTS[room];
+  for (let i = 0; i < DECOY_COUNT; i++) {
+    const angle = roomNoise('decoyPlace', id * 4 + i) * Math.PI * 2;
+    const radius = DECOY_RING * (0.55 + roomNoise('decoyPlace', id * 4 + i + 64) * 0.75);
+    const variant = Math.floor(roomNoise('decoyPlace', id * 4 + i + 128) * count) % count;
+    ctx.save();
+    ctx.translate(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius * 0.7);
+    drawDecoy(ctx, room, variant);
+    ctx.restore();
+  }
+}
+
+/** Направление врага: четыре нарисованных направления, без поворота. */
+function enemyDir(enemy: EnemyState): EnemyDir {
+  if (Math.abs(enemy.dirX) >= Math.abs(enemy.dirY)) {
+    return enemy.dirX >= 0 ? 'right' : 'left';
+  }
+  return enemy.dirY >= 0 ? 'down' : 'up';
+}
+
+/** Рисует врага в его точке, направленным по ползущему. */
 function drawEnemyAt(
   ctx: DrawCtx,
   enemy: EnemyState,
   state: GameState,
   time: number,
 ): void {
+  const stunned = state.time < enemy.stunUntil;
   ctx.save();
   ctx.translate(enemy.x, enemy.y);
-  ctx.rotate(Math.atan2(enemy.dirY, enemy.dirX));
-  drawEnemy(ctx, enemy.kind, time, { stunned: state.time < enemy.stunUntil });
+  drawEnemy(ctx, enemy.kind, time, { stunned, dir: enemyDir(enemy) });
   ctx.restore();
+
+  if (stunned) {
+    const stars = stunStarsSprite();
+    drawSpriteCentered(ctx, stars, enemy.x, enemy.y - ENEMIES[enemy.kind].radius - 10);
+  }
 }
 
 /**
@@ -90,42 +168,17 @@ function drawBallMarkers(ctx: DrawCtx, state: GameState): void {
   if (!hasAbility(state, 'ball') || state.cat.ballCooldown > 0) return;
 
   const max = effectiveBallRange(state);
+  const mark = ballMarkSprite();
   for (const enemy of state.enemies) {
     const distance = Math.hypot(enemy.x - SCREEN.catX, enemy.y - SCREEN.catY);
     if (distance < ABILITIES.ball.minRange || distance > max) continue;
-
-    const radius = ENEMIES[enemy.kind].radius + 10;
-    for (const angle of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
-      const dx = Math.cos(angle);
-      const dy = Math.sin(angle);
-      const from = radius + 3;
-      const to = radius + 9;
-      strokeMark(ctx, enemy.x + dx * from, enemy.y + dy * from, enemy.x + dx * to, enemy.y + dy * to);
-    }
+    drawSpriteCentered(ctx, mark, enemy.x, enemy.y);
   }
 }
 
-/** Штрих прицела: тёмный под светлым, чтобы было видно на любом фоне. */
-function strokeMark(
-  ctx: DrawCtx,
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-): void {
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = 'rgba(36, 31, 28, 0.55)';
-  ctx.lineWidth = 3.5;
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(x2, y2);
-  ctx.stroke();
-  ctx.strokeStyle = PALETTE.effects.buff;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(x2, y2);
-  ctx.stroke();
+/** Рисует спрайт по центру. */
+function drawSpriteCentered(ctx: DrawCtx, sprite: ReturnType<typeof biteSprite>, cx: number, cy: number): void {
+  drawSpriteAnchored(ctx, sprite, { x: sprite.width / 2, y: sprite.height / 2 }, cx, cy);
 }
 
 /** Поза кота по состоянию партии и эффектам. */
@@ -139,73 +192,63 @@ export function catPose(state: GameState, effects: EffectList, now: number): Cat
   return 'sit';
 }
 
-/** Рисует кота в его точке, повёрнутого туда, куда он смотрит. */
+/** Рисует кота в его точке: зеркалится, если смотрит влево. */
 function drawCatAt(ctx: DrawCtx, state: GameState, time: number, effects: EffectList): void {
   const cat = state.cat;
-  const angle = catAngle(state);
+  const flip = catLooksLeft(state);
 
   ctx.save();
   ctx.translate(cat.x, cat.y);
-  if (angle !== 0) ctx.rotate(angle);
-  drawCat(ctx, cat.age, catPose(state, effects, state.time), time);
+  drawCat(ctx, cat.age, catPose(state, effects, state.time), time, { flip });
   ctx.restore();
 }
 
-/** Куда смотрит кот: на цель броска или вправо. */
-function catAngle(state: GameState): number {
-  if (state.cat.currentTarget === null) return 0;
-  const target = state.enemies.find((enemy) => enemy.id === state.cat.currentTarget);
-  if (!target) return 0;
-  return Math.atan2(target.y - state.cat.y, target.x - state.cat.x);
+/** Смотрит ли кот влево: на цель броска или на цель прыжка. */
+function catLooksLeft(state: GameState): boolean {
+  const target = state.cat.currentTarget;
+  if (target === null) return false;
+  const enemy = state.enemies.find((one) => one.id === target);
+  if (!enemy) return false;
+  return enemy.x < state.cat.x;
 }
 
 /**
- * Подсказка первой волны: пульсирующее кольцо вокруг каждого врага.
+ * Подсказка первой волны: метка вокруг каждого врага.
  *
- * Игрок должен понять, что врагов можно нажимать. Кольцо показывает это явно
+ * Игрок должен понять, что врагов можно нажимать. Метка показывает это явно
  * и исчезает после первой съеденной мыши — дальше подсказка не нужна.
  */
 function drawTargetHints(ctx: DrawCtx, state: GameState, time: number): void {
   if (state.stats.kills > 0 || state.wave.number !== 1) return;
 
-  const pulse = 0.5 + 0.5 * Math.sin(time * 4);
+  const pulse = 0.55 + 0.45 * Math.sin(time * 4);
+  const mark = targetMarkSprite();
+  const base = ctx.globalAlpha;
   for (const enemy of state.enemies) {
-    const radius = ENEMIES[enemy.kind].radius + 9 + pulse * 4;
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(36, 31, 28, 0.45)';
-    ctx.beginPath();
-    ctx.arc(enemy.x, enemy.y, radius + 1.5, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-    ctx.beginPath();
-    ctx.arc(enemy.x, enemy.y, radius, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.globalAlpha = base * pulse;
+    drawSpriteCentered(ctx, mark, enemy.x, enemy.y);
   }
+  ctx.globalAlpha = base;
 }
 
 /** Рисует летящий клубок. */
-function drawYarn(ctx: DrawCtx, x: number, y: number, time: number): void {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(time * 6);
-  ctx.fillStyle = PALETTE.cat.belly;
-  ctx.beginPath();
-  ctx.arc(0, 0, YARN_RADIUS, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = PALETTE.cat.fur;
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-  ctx.strokeStyle = PALETTE.cat.stripe;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.arc(0, 0, YARN_RADIUS * 0.55, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(-YARN_RADIUS, 0);
-  ctx.lineTo(YARN_RADIUS, 0);
-  ctx.stroke();
-  ctx.restore();
+function drawYarn(ctx: DrawCtx, x: number, y: number): void {
+  const yarn = yarnSpriteAnchored();
+  drawSpriteAnchored(ctx, yarn.sprite, yarn.anchor, x, y);
+}
+
+/** Рисует луч лазера: ступенчатая линия по пиксельной сетке. */
+function drawBeam(ctx: DrawCtx, x1: number, y1: number, x2: number, y2: number): void {
+  const base = ctx.globalAlpha;
+  const steps = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / BEAM));
+  ctx.fillStyle = PALETTE.enemies.gold;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const x = Math.round(x1 + (x2 - x1) * t);
+    const y = Math.round(y1 + (y2 - y1) * t);
+    ctx.fillRect(x, y, BEAM, BEAM);
+  }
+  ctx.globalAlpha = base;
 }
 
 /** Рисует эффекты поверх картинки. */
@@ -216,29 +259,19 @@ function drawEffects(ctx: DrawCtx, state: GameState, time: number, effects: Effe
     if (effect.kind === 'bite') {
       const alpha = (effect.until - time) / 0.25;
       ctx.globalAlpha = Math.min(1, alpha);
-      ctx.fillStyle = PALETTE.effects.bite;
-      ctx.beginPath();
-      ctx.arc(effect.x, effect.y, 14, 0, Math.PI * 2);
-      ctx.fill();
+      drawSpriteCentered(ctx, biteSprite(), effect.x, effect.y);
       ctx.globalAlpha = 1;
     }
 
     if (effect.kind === 'miss') {
       const left = effect.until - time;
-      ctx.strokeStyle = PALETTE.effects.miss;
-      ctx.lineWidth = 2;
       ctx.globalAlpha = Math.min(1, left / 0.4);
-      ctx.beginPath();
-      ctx.arc(effect.x, effect.y, 8 + (0.4 - left) * 30, 0, Math.PI * 2);
-      ctx.stroke();
+      drawSpriteCentered(ctx, missSprite(), effect.x, effect.y);
       ctx.globalAlpha = 1;
     }
 
     if (effect.kind === 'poison') {
-      ctx.fillStyle = PALETTE.effects.poison;
-      ctx.globalAlpha = 0.16;
-      ctx.fillRect(0, 0, SCREEN.width, SCREEN.height);
-      ctx.globalAlpha = 1;
+      drawSprite(ctx, poisonVeilSprite(), 0, 0);
     }
 
     if (effect.kind === 'age' || effect.kind === 'room') {
@@ -252,14 +285,16 @@ function drawEffects(ctx: DrawCtx, state: GameState, time: number, effects: Effe
       ctx.globalAlpha = 1;
     }
 
+    if (effect.kind === 'yell') {
+      ctx.globalAlpha = Math.min(1, (effect.until - time) / 0.6);
+      drawSpriteCentered(ctx, yellRingSprite(), state.cat.x, state.cat.y);
+      ctx.globalAlpha = 1;
+    }
+
     if (effect.kind === 'laser') {
-      ctx.strokeStyle = PALETTE.enemies.gold;
-      ctx.lineWidth = 3;
       ctx.globalAlpha = Math.min(1, effect.until - time);
-      ctx.beginPath();
-      ctx.moveTo(state.cat.x, state.cat.y);
-      ctx.lineTo(effect.x, effect.y);
-      ctx.stroke();
+      drawBeam(ctx, state.cat.x, state.cat.y, effect.x, effect.y);
+      drawSpriteCentered(ctx, laserBurstSprite(), effect.x, effect.y);
       ctx.globalAlpha = 1;
     }
 
@@ -268,12 +303,8 @@ function drawEffects(ctx: DrawCtx, state: GameState, time: number, effects: Effe
     // кто кусает.
     if (effect.kind === 'hurt') {
       const left = effect.until - time;
-      ctx.strokeStyle = PALETTE.effects.bite;
-      ctx.lineWidth = 3;
       ctx.globalAlpha = Math.min(1, left / 0.4);
-      ctx.beginPath();
-      ctx.arc(state.cat.x, state.cat.y, 34 + (0.4 - left) * 26, 0, Math.PI * 2);
-      ctx.stroke();
+      drawSpriteCentered(ctx, hurtRingSprite(), state.cat.x, state.cat.y);
       ctx.globalAlpha = 1;
     }
   }

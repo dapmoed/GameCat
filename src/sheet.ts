@@ -42,6 +42,8 @@ import { STAGE_ORDER } from './config/cat';
 import type { CatAge } from './config/cat';
 import { PALETTE } from './config/palette';
 import { SCREEN } from './config/screen';
+import { drawSprite } from './render/pixels';
+import { panelSprite, abilityIconSprite } from './art/ui';
 
 /** Размер листа в логических пикселях. */
 export const SHEET = { width: 1080, height: 1900 } as const;
@@ -75,6 +77,30 @@ const CAT_GRID_TOP = 156;
 const CAT_COL_W = 132;
 const CAT_ROW_H = 92;
 const CAT_SCALE = 0.72;
+
+/**
+ * Рамки секций листа: пиксельные панели вокруг каждой секции.
+ *
+ * Панель того же цвета, что и лист, поэтому видны только её тёмный контур и
+ * нижняя кромка. Рамки заданы явно, чтобы секции не наезжали друг на друга.
+ */
+const SECTION_FRAMES = [
+  { x: 16, y: 90, w: 1048, h: 452 },
+  { x: 16, y: 548, w: 1048, h: 272 },
+  { x: 16, y: 830, w: 1048, h: 558 },
+  { x: 16, y: 1394, w: 1048, h: 476 },
+] as const;
+
+/**
+ * Позы кота, у которых есть своя способность: рядом с подписью стоит иконка.
+ *
+ * Иконка показывает, какая именно способность за позой: мяу — это крик,
+ * лазер — это лазерный взгляд.
+ */
+const POSE_ABILITIES: Partial<Record<CatPose, 'yell' | 'laser'>> = {
+  yell: 'yell',
+  laser: 'laser',
+};
 
 /** Раскладка секции «Враги». */
 const ENEMY_GRID_X = 30;
@@ -256,6 +282,12 @@ function drawCatSection(ctx: DrawCtx, t: number): void {
   CAT_POSES.forEach((pose, index) => {
     const center = CAT_GRID_X + index * CAT_COL_W + CAT_COL_W / 2;
     text(ctx, POSE_NAMES[pose], center, 140, 16, { align: 'center' });
+
+    // Иконка способности — рядом с подписью позы, не вместо неё.
+    const ability = POSE_ABILITIES[pose];
+    if (!ability) return;
+    const icon = abilityIconSprite(ability);
+    drawSprite(ctx, icon, (center + 30) / 2, 58);
   });
 
   STAGE_ORDER.forEach((age, row) => {
@@ -275,7 +307,7 @@ function drawCatSection(ctx: DrawCtx, t: number): void {
 
 /** Секция «Враги»: восемь типов и их оглушённый вид. */
 function drawEnemySection(ctx: DrawCtx, t: number): void {
-  sectionTitle(ctx, 'Враги: восемь типов и их оглушённый вид', 566);
+  sectionTitle(ctx, 'Враги: восемь типов и их оглушённый вид', 570);
 
   ENEMY_KINDS.forEach((kind, index) => {
     const row = Math.floor(index / 4);
@@ -305,7 +337,7 @@ function drawEnemySection(ctx: DrawCtx, t: number): void {
 
 /** Секция «Комнаты»: три комнаты такими, какими их видит игрок. */
 function drawRoomSection(ctx: DrawCtx, t: number): void {
-  sectionTitle(ctx, 'Комнаты: как видно в игре, кот в середине', 845);
+  sectionTitle(ctx, 'Комнаты: как видно в игре, кот в середине', 852);
 
   ROOM_IDS.forEach((room, index) => {
     const x = ROOM_XS[index];
@@ -333,8 +365,8 @@ function drawRoomSection(ctx: DrawCtx, t: number): void {
 function drawItemSection(ctx: DrawCtx, t: number): void {
   // Заголовок и его пояснение — на разных строках, иначе они читаются как
   // одна фраза.
-  sectionTitle(ctx, 'Предметы и обманки', 1408);
-  text(ctx, 'предметы вперемешку с обманками — видно ли, где предмет?', 30, 1436, 15);
+  sectionTitle(ctx, 'Предметы и обманки', 1420);
+  text(ctx, 'предметы вперемешку с обманками — видно ли, где предмет?', 30, 1446, 15);
 
   for (const band of ITEM_BANDS) {
     const stripY = ITEM_ROOM_ORIGIN_Y + band.cropY;
@@ -379,6 +411,11 @@ function drawItemSection(ctx: DrawCtx, t: number): void {
 export function drawSheet(ctx: DrawCtx, t: number): void {
   ctx.fillStyle = PALETTE.hud.panel;
   ctx.fillRect(0, 0, SHEET.width, SHEET.height);
+
+  // Рамки секций — под содержимым, поэтому рисунок остаётся поверх них.
+  for (const frame of SECTION_FRAMES) {
+    drawSprite(ctx, panelSprite(frame.w, frame.h), frame.x / 2, frame.y / 2);
+  }
 
   text(ctx, 'Лист образцов GameCat', 30, 48, 28, { weight: 600 });
   text(

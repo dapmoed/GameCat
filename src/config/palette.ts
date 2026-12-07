@@ -1,7 +1,16 @@
-/** Цвета игры. Раздел дизайна 6.3, 6.5, 10. */
+/**
+ * Цвета игры. Раздел дизайна 6.3, 6.5, 10.
+ *
+ * Палитра выбранного стиля: контрастный аркадный (решение пользователя,
+ * 2026-12-12). Чёрный контур в один пиксель сетки, насыщенные цвета
+ * персонажей, холодный тёмный фон комнат.
+ *
+ * Правило: насыщенный цвет — только у объекта, который игрок должен ткнуть.
+ * Пол, мебель и декор держатся в двух-трёх низких тонах.
+ */
 import type { RoomId } from './rooms';
 
-/** Цвета одной комнаты: пол, клетка узора, линии и стена. */
+/** Цвета одной комнаты: пол, узор, линии, стена и обстановка. */
 export interface RoomPalette {
   /** Основной цвет пола. */
   floor: string;
@@ -9,57 +18,127 @@ export interface RoomPalette {
   floorAlt: string;
   /** Линии узора и плинтус. */
   line: string;
+  /** Стыки плиток и досок. */
+  grout: string;
   /** Стена и обстановка по краям. */
   wall: string;
+  /** Тень стены. */
+  wallShade: string;
+  /** Мебель. */
+  furniture: string;
+  /** Тень мебели. */
+  furnitureShade: string;
+  /** Светлая кромка мебели. */
+  furnitureLight: string;
+  /** Металл: раковина, бочка. */
+  metal: string;
+  /** Техника и банки. */
+  appliance: string;
+  /** Тень техники. */
+  applianceShade: string;
+  /** Обманки: пятна, крошки, тени. */
+  decoy: string;
+  /** Тень обманки. */
+  decoyDark: string;
+  /** Светлая часть предмета. */
+  itemLight: string;
+  /** Основной цвет предmeта. */
+  itemMid: string;
+  /** Тень предмета. */
+  itemDark: string;
+  /** Затемнение по краям комнаты. */
+  shadow: string;
 }
 
 export const PALETTE = {
   /** Кот: рыжий в полоску. */
   cat: {
-    fur: '#e08b4c',
-    stripe: '#b9642f',
-    belly: '#f6e3c6',
+    fur: '#ff9a3c',
+    stripe: '#c4501a',
+    belly: '#ffe0b0',
     /** Серая морда пожилого кота. */
-    muzzle: '#a39c94',
-    nose: '#e58f9a',
-    eye: '#48a05a',
-    pupil: '#241f1c',
+    muzzle: '#9aa3ad',
+    nose: '#ff6b7d',
+    eye: '#5ce07a',
+    pupil: '#0f1319',
   },
   /** Враги: серый и рыжий съедобные, зелёные ядовитые, светящиеся с баффом. */
   enemies: {
-    mouse: '#9aa3ad',
-    cockroach: '#a0552a',
-    poison: '#4c9a45',
-    boost: '#e8b93a',
-    full: '#3f7fd4',
-    gold: '#e0a92e',
-    rat: '#4a4550',
+    mouse: '#c2ccd8',
+    cockroach: '#b45a24',
+    poison: '#62d13c',
+    boost: '#ffd23a',
+    full: '#3f8fff',
+    gold: '#ffc93c',
+    rat: '#5a5464',
   },
   /** Значки поверх врага: череп, молния, свечение. */
   badges: {
-    skull: '#f5f2e8',
-    bolt: '#ffd83d',
+    skull: '#ffffff',
+    bolt: '#ffd23a',
     glow: '#9ad8ff',
   },
-  /** Комнаты: кухня светлая, кладовая деревянная, чердак серый. */
+  /** Комнаты: кухня холодная, кладовая тёплая, чердак серый. */
   rooms: {
     kitchen: {
-      floor: '#e3d7bd',
-      floorAlt: '#d4c5a4',
-      line: '#bfae8b',
-      wall: '#a08e6f',
+      floor: '#3d4757',
+      floorAlt: '#333d4c',
+      line: '#262f3c',
+      grout: '#262f3c',
+      wall: '#2a3240',
+      wallShade: '#1e2531',
+      furniture: '#7b8a9c',
+      furnitureShade: '#4b5766',
+      furnitureLight: '#a3b3c6',
+      metal: '#8fa0b3',
+      appliance: '#c3ccd8',
+      applianceShade: '#7d8798',
+      decoy: '#4a5464',
+      decoyDark: '#39424f',
+      itemLight: '#6d7a8c',
+      itemMid: '#4a5568',
+      itemDark: '#2a323f',
+      shadow: '#000000',
     },
     pantry: {
-      floor: '#8f6a48',
-      floorAlt: '#7c5b3e',
-      line: '#5f4630',
-      wall: '#4b3826',
+      floor: '#6b5540',
+      floorAlt: '#5e4a37',
+      line: '#463626',
+      grout: '#463626',
+      wall: '#4a3826',
+      wallShade: '#38291b',
+      furniture: '#9a7448',
+      furnitureShade: '#6b4d2c',
+      furnitureLight: '#bd9463',
+      metal: '#8f8a7d',
+      appliance: '#b9b3a4',
+      applianceShade: '#7d7768',
+      decoy: '#5d4c3a',
+      decoyDark: '#463729',
+      itemLight: '#8d7350',
+      itemMid: '#57432d',
+      itemDark: '#38291b',
+      shadow: '#000000',
     },
     attic: {
-      floor: '#6e6a78',
-      floorAlt: '#615d6b',
-      line: '#4c4956',
-      wall: '#3b3945',
+      floor: '#4a4654',
+      floorAlt: '#403c4a',
+      line: '#2f2c38',
+      grout: '#2f2c38',
+      wall: '#33303c',
+      wallShade: '#26232e',
+      furniture: '#6d5a48',
+      furnitureShade: '#4a3c2f',
+      furnitureLight: '#8f7a62',
+      metal: '#7d7a83',
+      appliance: '#a6a3ac',
+      applianceShade: '#706d77',
+      decoy: '#4a4552',
+      decoyDark: '#38343f',
+      itemLight: '#5f5a68',
+      itemMid: '#423e4a',
+      itemDark: '#2b2833',
+      shadow: '#000000',
     },
   } satisfies Record<RoomId, RoomPalette>,
   /** Блик скрытого предмета. */
@@ -68,17 +147,17 @@ export const PALETTE = {
   },
   /** Интерфейс: полоски состояний, подпись и панель. */
   hud: {
-    health: '#d9453d',
-    hunger: '#e08b3c',
-    xp: '#7b61e0',
-    text: '#2f2a26',
-    panel: '#f7f2e8',
+    health: '#ff4d4d',
+    hunger: '#ffb03a',
+    xp: '#a06bff',
+    text: '#1c222c',
+    panel: '#f2f5fa',
   },
   /** Эффекты: укус, яд, бафф, промах. */
   effects: {
-    bite: '#d63b30',
-    poison: '#7bb23c',
-    buff: '#ffd24a',
+    bite: '#ff4d4d',
+    poison: '#62d13c',
+    buff: '#ffd23a',
     miss: '#8c939c',
   },
 } as const;
