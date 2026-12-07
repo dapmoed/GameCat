@@ -1,0 +1,116 @@
+import { describe, it, expect } from 'vitest';
+import { drawItem, ITEM_BOX } from '../../src/render/items';
+import { ITEMS } from '../../src/config/items';
+import { SCREEN } from '../../src/config/screen';
+import { PALETTE } from '../../src/config/palette';
+import { createRecorder } from '../helpers/recorder';
+
+const GLINT_TIME = SCREEN.itemGlintEvery + 0.1;
+
+describe('скрытые предметы', () => {
+  for (const item of ITEMS) {
+    for (const room of item.rooms) {
+      it(`${item.kind} / ${room}: помещается в ±${ITEM_BOX} px и без блика, и с бликом`, () => {
+        for (const t of [0, GLINT_TIME]) {
+          const r = createRecorder();
+          drawItem(r.ctx, item.kind, room, t);
+          const b = r.bounds();
+          expect(r.hasNaN).toBe(false);
+          expect(b).not.toBeNull();
+          expect(b!.minX).toBeGreaterThanOrEqual(-ITEM_BOX);
+          expect(b!.maxX).toBeLessThanOrEqual(ITEM_BOX);
+          expect(b!.minY).toBeGreaterThanOrEqual(-ITEM_BOX);
+          expect(b!.maxY).toBeLessThanOrEqual(ITEM_BOX);
+        }
+      });
+
+      it(`${item.kind} / ${room}: вне блика цвет блика не используется`, () => {
+        const r = createRecorder();
+        drawItem(r.ctx, item.kind, room, 0);
+        expect(r.fills).not.toContain(PALETTE.items.glint);
+      });
+
+      it(`${item.kind} / ${room}: в момент блика цвет блика используется`, () => {
+        const r = createRecorder();
+        drawItem(r.ctx, item.kind, room, GLINT_TIME);
+        expect(r.fills).toContain(PALETTE.items.glint);
+      });
+    }
+  }
+
+  it('предмет что-то рисует', () => {
+    for (const item of ITEMS) {
+      for (const room of item.rooms) {
+        const r = createRecorder();
+        drawItem(r.ctx, item.kind, room, 0);
+        // Предмет обязан что-то рисовать: иначе проверки ниже проходили бы
+        // вхолостую.
+        expect(r.fills.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('вне блика предмет нарисован цветами комнаты', () => {
+    for (const item of ITEMS) {
+      for (const room of item.rooms) {
+        const pal = PALETTE.rooms[room];
+        const roomColors = [pal.floor, pal.floorAlt, pal.line, pal.wall];
+        const r = createRecorder();
+        drawItem(r.ctx, item.kind, room, 0);
+        for (const color of r.fills) {
+          expect(roomColors).toContain(color);
+        }
+      }
+    }
+  });
+
+  it('необычное время не ломает рисунок', () => {
+    const times = [0, -1, 0.5, -0.2, 1e9, NaN, Infinity, -Infinity];
+    for (const item of ITEMS) {
+      for (const room of item.rooms) {
+        for (const t of times) {
+          const r = createRecorder();
+          drawItem(r.ctx, item.kind, room, t);
+          const b = r.bounds();
+          expect(r.hasNaN).toBe(false);
+          expect(b).not.toBeNull();
+          expect(b!.minX).toBeGreaterThanOrEqual(-ITEM_BOX);
+          expect(b!.maxX).toBeLessThanOrEqual(ITEM_BOX);
+          expect(b!.minY).toBeGreaterThanOrEqual(-ITEM_BOX);
+          expect(b!.maxY).toBeLessThanOrEqual(ITEM_BOX);
+        }
+      }
+    }
+  });
+
+  it('блик длится 0,3 с и начинается каждые 3 с', () => {
+    const withGlint = [3, 3.2, 3.29, 6, 6.1, 9.1];
+    const withoutGlint = [0, 0.2, 2.9, 3.31, 3.9, 5.9, 9.5];
+    for (const item of ITEMS) {
+      for (const room of item.rooms) {
+        for (const t of withGlint) {
+          const r = createRecorder();
+          drawItem(r.ctx, item.kind, room, t);
+          expect(r.fills).toContain(PALETTE.items.glint);
+        }
+        for (const t of withoutGlint) {
+          const r = createRecorder();
+          drawItem(r.ctx, item.kind, room, t);
+          expect(r.fills).not.toContain(PALETTE.items.glint);
+        }
+      }
+    }
+  });
+
+  it('предмет рисуется одинаково от кадра к кадру', () => {
+    for (const item of ITEMS) {
+      for (const room of item.rooms) {
+        const r = createRecorder();
+        drawItem(r.ctx, item.kind, room, 3.1);
+        const fills = [...r.fills];
+        drawItem(r.ctx, item.kind, room, 3.1);
+        expect(r.fills.slice(fills.length)).toEqual(fills);
+      }
+    }
+  });
+});
