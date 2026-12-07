@@ -63,6 +63,50 @@ export function createRng(seed: number): Rng {
   };
 }
 
+/**
+ * Генератор, состояние которого лежит в самой партии: после каждого числа
+ * состояние записывается обратно, поэтому партия повторяется по зерну.
+ */
+export function createBoundRng(
+  read: () => RngState,
+  write: (next: RngState) => void,
+): Rng {
+  const rng = createRng(read());
+  const save = (): void => write(rng.state());
+  return {
+    next: () => {
+      const value = rng.next();
+      save();
+      return value;
+    },
+    range: (min: number, max: number) => {
+      const value = rng.range(min, max);
+      save();
+      return value;
+    },
+    int: (min: number, max: number) => {
+      const value = rng.int(min, max);
+      save();
+      return value;
+    },
+    pick: <T>(items: readonly T[]): T => {
+      const value = rng.pick(items);
+      save();
+      return value;
+    },
+    chance: (p: number) => {
+      const value = rng.chance(p);
+      save();
+      return value;
+    },
+    state: rng.state,
+    setState: (next: RngState) => {
+      rng.setState(next);
+      save();
+    },
+  };
+}
+
 /** Приводит число к беззнаковому 32-битному виду. */
 function toUint32(value: number): number {
   if (!Number.isFinite(value)) return 0;

@@ -9,7 +9,8 @@ import type { ItemKind } from '../config/items';
 import type { RoomId } from '../config/rooms';
 import { CAT, STAGE_ORDER } from '../config/cat';
 import { SCREEN } from '../config/screen';
-import type { RngState } from './rng';
+import type { Rng, RngState } from './rng';
+import { createBoundRng } from './rng';
 
 /** Точка на экране. */
 export interface Vec {
@@ -124,6 +125,8 @@ export interface WaveState {
   nextSpawnIn: number;
   /** Время до начала волны. */
   introTimer: number;
+  /** Состав волны: виды врагов в порядке появления. */
+  composition: EnemyKind[];
 }
 
 /** Статистика партии. */
@@ -164,6 +167,16 @@ export interface GameState {
   stats: GameStats;
 }
 
+/** Генератор партии: его состояние хранится в самой партии. */
+export function gameRng(state: GameState): Rng {
+  return createBoundRng(
+    () => state.rng,
+    (next) => {
+      state.rng = next;
+    },
+  );
+}
+
 /** Создаёт начальное состояние партии. */
 export function createGameState(seed: number): GameState {
   return {
@@ -201,6 +214,7 @@ export function createGameState(seed: number): GameState {
       bossSpawned: false,
       nextSpawnIn: 0,
       introTimer: 0,
+      composition: [],
     },
     upgrades: {},
     nextEnemyId: 1,

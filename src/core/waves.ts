@@ -1,0 +1,155 @@
+/**
+ * Волны: расписание, конец волны, смена комнаты. Раздел дизайна 6.5, 6.8.
+ *
+ * Всего 15 волн: кухня (1–5), кладовая (6–10), чердак (11–15). Число врагов
+ * в волне — 6 + 3n, интервал появления падает с 2,4 с до 0,8 с, скорость
+ * растёт на 5 % за волну. Волна закончена, когда все её враги появились и
+ * съедены, убиты или убежали.
+ */
+import type { GameState } from './state';
+import type { EnemyKind } from '../config/enemies';
+import { gameRng } from './state';
+import { WAVES } from '../config/waves';
+import type { RoomId } from '../config/rooms';
+import { ROOM_NAMES } from '../config/rooms';
+import { SCREEN } from '../config/screen';
+import { spawnEnemy } from './enemies';
+import { spawnItemsForWave } from './items';
+
+/** Комната волны: кухня, потом кладовая, потом чердак. */
+export function waveRoom(wave: number): RoomId {
+  for (const room of WAVES.rooms) {
+    if (wave >= room.from && wave <= room.to) return room.id;
+  }
+  return WAVES.rooms[WAVES.rooms.length - 1].id;
+}
+
+/** Название комнаты волны. */
+export function waveRoomName(wave: number): string {
+  return ROOM_NAMES[waveRoom(wave)];
+}
+
+/** Сколько врагов в волне. */
+export function waveEnemyCount(wave: number): number {
+  return WAVES.enemyCount(wave);
+}
+
+/** Состав волны: список видов врагов. */
+export function waveComposition(state: GameState, wave: number): EnemyKind[] {
+  const room = waveRoom(wave);
+  const mix = WAVES.mix[room];
+  const total = WAVES.enemyCount(wave);
+  const rng = gameRng(state);
+
+  const poisonShare = wave >= WAVES.poisonFromWave ? mix.poison : 0;
+  const buffShare = wave >= WAVES.buffFromWave ? effectiveBuffShare(state) : 0;
+
+  const poisonCount = Math.round((total * poisonShare) / 100);
+  const rest = total - poisonCount;
+
+  // Ядовитые делятся между мышью и тараканом в тех же долях, что и обычные.
+  const mouseShare = mix.mouse / (mix.mouse + mix.cockroach);
+  const mouseCount = Math.round(rest * mouseShare);
+  const cockroachCount = rest - mouseCount;
+
+  // Враги с баффами заменяют обычных: мышь-разгон и золотая мышь — мышь,
+  // таракан-сытость — таракана.
+  const buffCount = Math.round(total * buffShare);
+  const cockroachShare = cockroachCount / (mouseCount + cockroachCount);
+  const buffCockroach = Math.min(cockroachCount, Math.round(buffCount * cockroachShare));
+  const buffMouse = Math.min(mouseCount, buffCount - buffCockroach);
+
+  const kinds: EnemyKind[] = [];
+  for (let i = 0; i < mouseCount - buffMouse; i++) kinds.push('mouse');
+  for (let i = 0; i < cockroachCount - buffCockroach; i++) kinds.push('cockroach');
+  for (let i = 0; i < buffMouse; i++) {
+    kinds.push(rng.chance(0.5) ? 'boostMouse' : 'goldMouse');
+  }
+  for (let i = 0; i < buffCockroach; i++) kinds.push('fullCockroach');
+
+  const poisonMouse = Math.round(poisonCount * mouseShare);
+  for (let i = 0; i < poisonMouse; i++) kinds.push('poisonMouse');
+  for (let i = 0; i < poisonCount - poisonMouse; i++) kinds.push('poisonCockroach');
+
+  // Перемешиваем состав: порядок появления случаен.
+  for (let i = kinds.length - 1; i > 0; i--) {
+    const j = rng.int(0, i);
+    const swap = kinds[i];
+    kinds[i] = kinds[j];
+    kinds[j] = swap;
+  }
+  return kinds;
+}
+
+/** Доля врагов с баффами с учётом улучшения «Удача». */
+export function effectiveBuffShare(state: GameState): number {
+  const luck = state.upgrades.luck ?? 0;
+  return WAVES.buffShare + luck * 0.25;
+}
+
+/** Начинает волну: объявление, потом бой. */
+export function startWave(state: GameState, wave: number): void {
+  state.wave = {
+    number: wave,
+    room: waveRoom(wave),
+    spawned: 0,
+    eaten: 0,
+    total: WAVES.enemyCount(wave),
+    bossSpawned: false,
+    nextSpawnIn: WAVES.spawnInterval(wave),
+    introTimer: WAVES.introTime,
+    composition: waveComposition(state, wave),
+  };
+  state.phase = 'intro';
+}
+
+/** Волна закончена: все враги появились и съедены, убиты или убежали. */
+export function waveFinished(state: GameState): boolean {
+  return state.wave.spawned >= state.wave.total && state.wave.eaten >= state.wave.total;
+}
+
+/** Обновляет волну: объявление, появление врагов, конец волны. */
+export function updateWaves(state: GameState, dt: number): void {
+  if (state.phase === 'intro') {
+    state.wave.introTimer -= dt;
+    if (state.wave.introTimer <= 0) {
+      state.phase = 'fight';
+      // Первый враг появляется сразу, дальше — через интервал волны.
+      state.wave.nextSpawnIn = 0;
+      spawnItemsForWave(state, state.wave.number);
+    }
+    return;
+  }
+
+  if (state.phase !== 'fight') return;
+
+  state.wave.nextSpawnIn -= dt;
+  if (state.wave.nextSpawnIn <= 0 && state.wave.spawned < state.wave.total) {
+    spawnWaveEnemy(state);
+    state.wave.nextSpawnIn = WAVES.spawnInterval(state.wave.number);
+  }
+
+  if (waveFinished(state)) {
+    state.phase = state.wave.number >= WAVES.total ? 'won' : 'upgrade';
+  }
+}
+
+/** Появляется следующий враг волны: на краю экрана, вид по составу. */
+function spawnWaveEnemy(state: GameState): void {
+  const kinds = state.wave.composition;
+  if (kinds.length === 0) return;
+  const kind = kinds[state.wave.spawned % kinds.length];
+  const rng = gameRng(state);
+  const place = randomEdgePoint(rng);
+  spawnEnemy(state, kind, place.x, place.y);
+  state.wave.spawned += 1;
+}
+
+/** Случайная точка на краю экрана. */
+function randomEdgePoint(rng: ReturnType<typeof gameRng>): { x: number; y: number } {
+  const side = rng.int(0, 3);
+  if (side === 0) return { x: rng.range(0, SCREEN.width), y: 0 };
+  if (side === 1) return { x: SCREEN.width, y: rng.range(0, SCREEN.height) };
+  if (side === 2) return { x: rng.range(0, SCREEN.width), y: SCREEN.height };
+  return { x: 0, y: rng.range(0, SCREEN.height) };
+}

@@ -11,7 +11,7 @@ import { ITEMS } from '../config/items';
 import { FURNITURE } from '../config/rooms';
 import { SCREEN } from '../config/screen';
 import { WAVES } from '../config/waves';
-import { createRng, type RngState } from './rng';
+import { gameRng } from './state';
 import { addBuff } from './eating';
 import { feedCat, healCat } from './cat';
 
@@ -36,7 +36,7 @@ export function itemsPerWave(state: GameState): number {
 export function spawnItemsForWave(state: GameState, wave: number): void {
   const room = state.wave.room;
   const count = itemsPerWave(state);
-  const rng = createRng(itemSeed(state, wave));
+  const rng = gameRng(state);
   const waveLength = waveLengthSeconds(wave);
 
   for (let i = 0; i < count; i++) {
@@ -94,13 +94,8 @@ export function waveLengthSeconds(wave: number): number {
   return WAVES.enemyCount(wave) * WAVES.spawnInterval(wave);
 }
 
-/** Зерно для предметов волны: своё у каждой волны. */
-function itemSeed(state: GameState, wave: number): RngState {
-  return (state.seed + wave * 7919) >>> 0;
-}
-
 /** Вид предмета для комнаты: из её списка, без повторов. */
-function pickItemKind(state: GameState, room: string, rng: ReturnType<typeof createRng>): ItemKind | null {
+function pickItemKind(state: GameState, room: string, rng: ReturnType<typeof gameRng>): ItemKind | null {
   const kinds = ITEMS.filter((item) => item.rooms.includes(room as never)).map((item) => item.kind);
   if (kinds.length === 0) return null;
   const used = state.items.filter((item) => item.room === room).map((item) => item.kind);
@@ -112,7 +107,7 @@ function pickItemKind(state: GameState, room: string, rng: ReturnType<typeof cre
 /** Ищет свободное место: не на мебели и не у самого кота. */
 function findFreePlace(
   room: string,
-  rng: ReturnType<typeof createRng>,
+  rng: ReturnType<typeof gameRng>,
 ): { x: number; y: number } | null {
   const furniture = FURNITURE[room as keyof typeof FURNITURE];
 

@@ -9,6 +9,7 @@ import type { GameState } from './state';
 import { updateCat } from './cat';
 import { updateEnemies } from './enemies';
 import { updateLunge } from './lunge';
+import { updateWaves } from './waves';
 
 /** Длительность шага симуляции, с. */
 export const STEP = 1 / 60;
@@ -23,6 +24,7 @@ export function step(state: GameState, dt: number): void {
   updateCat(state, dt);
   updateEnemies(state, dt);
   updateLunge(state, dt);
+  updateWaves(state, dt);
 }
 
 /**
