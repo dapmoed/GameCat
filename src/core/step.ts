@@ -6,16 +6,18 @@
  * сначала время, затем кот, враги, волны.
  */
 import type { GameState } from './state';
+import { updateCat } from './cat';
 
 /** Длительность шага симуляции, с. */
 export const STEP = 1 / 60;
 
 /**
  * Один шаг: время идёт вперёд, правила обновляют состояние.
- * Пока правил нет — обновляется только время.
+ * Сейчас обновляется кот; остальные правила подключаются по мере готовности.
  */
 export function step(state: GameState, dt: number): void {
   state.time += dt;
+  updateCat(state, dt);
 }
 
 /**
