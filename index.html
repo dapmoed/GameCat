@@ -62,6 +62,11 @@
       .screen[hidden] {
         display: none;
       }
+      /* Объявление волны уходит вниз: кот и поле остаются видны. */
+      .screen--wave {
+        align-self: flex-end;
+        margin-bottom: 6vh;
+      }
       .screen-title {
         margin: 0 0 6px;
         font-size: 30px;
@@ -104,10 +109,10 @@
         opacity: 0.6;
       }
       .screen-button {
-        min-height: 46px;
-        padding: 10px 22px;
+        min-height: 56px;
+        padding: 12px 26px;
         font: inherit;
-        font-size: 18px;
+        font-size: 20px;
         color: var(--ink);
         background: #e0b45a;
         border: none;

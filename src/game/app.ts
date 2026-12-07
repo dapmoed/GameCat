@@ -179,33 +179,28 @@ export class App {
   }
 
   /**
-   * Справка о новых врагах: показывается в объявлении волны.
+   * Справка о новых врагах: карточка появляется в начале волны.
    *
-   * Пока висит карточка, объявление волны продолжается: врагов на поле ещё
-   * нет, и справку можно спокойно прочитать, ничего не теряя.
+   * Справка не останавливает бой и не задерживает волну: карточка просто
+   * висит поверх поля, пока её читают. Раньше объявление волны продлевалось
+   * до конца справки, и после нажатия «Играть» поле было пустым несколько
+   * секунд — игра выглядела мёртвой.
    */
   private updateHelp(state: GameState): void {
-    if (state.phase !== 'intro') return;
+    if (state.wave.number !== this.helpWave) {
+      this.helpWave = state.wave.number;
+      this.helpQueue = this.newEnemiesOfWave(state);
+    }
 
     if (this.helpCard && state.time >= this.helpUntil) this.helpCard = null;
 
     if (!this.helpCard) {
-      if (this.helpWave !== state.wave.number) {
-        this.helpWave = state.wave.number;
-        this.helpQueue = this.newEnemiesOfWave(state);
-      }
       const kind = this.helpQueue.shift();
       if (kind) {
         this.helpCard = helpCard(kind);
         this.helpUntil = state.time + HELP_TIME;
         this.seenEnemies.add(kind);
       }
-    }
-
-    // Пока справка на экране или ждёт своей очереди, объявление волны не
-    // заканчивается.
-    if (this.helpCard || this.helpQueue.length > 0) {
-      state.wave.introTimer = Math.max(state.wave.introTimer, 0.4);
     }
   }
 
@@ -412,6 +407,7 @@ export class App {
     const button = this.overlay.querySelector('.screen-button') as HTMLButtonElement;
 
     screen.hidden = !model.visible;
+    screen.className = `screen screen--${model.id}`;
     title.textContent = model.title;
     subtitle.textContent = model.subtitle;
 
@@ -445,6 +441,15 @@ export class App {
       if (model.id === 'menu') this.newGame();
       else if (model.id === 'pause') this.paused = false;
       else if (model.id === 'won' || model.id === 'lost') this.newGame();
+    };
+
+    // В меню партия начинается и по нажатию на панель: если нажатие на кнопку
+    // потерялось, игрок всё равно может начать игру.
+    screen.onclick = (event: MouseEvent): void => {
+      if (model.id !== 'menu') return;
+      const target = event.target as HTMLElement | null;
+      if (target && target.closest('.screen-button')) return;
+      this.newGame();
     };
   }
 }

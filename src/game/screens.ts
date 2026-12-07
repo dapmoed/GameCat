@@ -63,7 +63,7 @@ export function screenModel(
       return {
         id: 'menu',
         title: 'GameCat',
-        subtitle: 'Кот ест тех, кто ползёт к нему',
+        subtitle: 'Кот ест тех, кто ползёт к нему. Нажимай на врагов!',
         cards: [],
         button: 'Играть',
         visible: true,

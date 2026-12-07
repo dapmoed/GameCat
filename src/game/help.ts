@@ -12,7 +12,7 @@ import { ENEMIES } from '../config/enemies';
 import { PALETTE } from '../config/palette';
 
 /** Сколько показывается карточка, с. */
-export const HELP_TIME = 2.6;
+export const HELP_TIME = 3.2;
 
 /** Что показать в карточке. */
 export interface HelpCard {
