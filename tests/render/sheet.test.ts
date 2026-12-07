@@ -1,13 +1,17 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { drawSheet, SHEET, fitSheet, sheetItemLayout } from '../../src/sheet';
 import { createRecorder } from '../helpers/recorder';
-import { rgb } from '../helpers/colors';
 import { ITEMS } from '../../src/config/items';
 import { ROOM_IDS } from '../../src/config/rooms';
-import { PALETTE } from '../../src/config/palette';
 import { SCREEN } from '../../src/config/screen';
+import { EXTRAS } from '../../src/redesign/manifest';
+import { stubArt } from '../helpers/art';
 
 describe('лист образцов', () => {
+  beforeEach(() => {
+    stubArt();
+  });
+
   it('рисуется без ошибок и не выходит за пределы листа', () => {
     const r = createRecorder();
     drawSheet(r.ctx, 0.5);
@@ -20,17 +24,17 @@ describe('лист образцов', () => {
     expect(b!.maxY).toBeLessThanOrEqual(SHEET.height);
   });
 
-  it('в момент блика на предметах появляется цвет блика', () => {
+  it('в момент блика на предметах появляется блик', () => {
     const withGlint = createRecorder();
     drawSheet(withGlint.ctx, SCREEN.itemGlintEvery + 0.15);
     expect(withGlint.hasNaN).toBe(false);
-    expect(withGlint.fills).toContain(rgb(PALETTE.items.glint));
+    expect(withGlint.images.map((image) => image.path)).toContain(EXTRAS.glint);
   });
 
-  it('до блика цвета блика на листе нет', () => {
+  it('до блика блика на листе нет', () => {
     const withoutGlint = createRecorder();
     drawSheet(withoutGlint.ctx, 0);
-    expect(withoutGlint.fills).not.toContain(PALETTE.items.glint);
+    expect(withoutGlint.images.map((image) => image.path)).not.toContain(EXTRAS.glint);
   });
 });
 

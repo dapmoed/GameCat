@@ -14,6 +14,7 @@ import { fitCanvas } from './render/canvas';
 import { createPlayer } from './audio/player';
 import { SOUND_IDS } from './audio/sounds';
 import type { SoundId } from './audio/sounds';
+import { loadRedesignAssets } from './redesign/loader';
 
 /** Русские названия звуков для кнопок. */
 const SOUND_NAMES: Record<SoundId, string> = {
@@ -178,9 +179,11 @@ class SheetPage {
 }
 
 /** Собирает страницу: кнопки звуков и лист. */
-function start(): void {
+async function start(): Promise<void> {
   addSoundButtons(findSounds());
+  // Лист показывает тот же арт, что и игра: сначала грузятся картинки пакета.
+  await loadRedesignAssets();
   new SheetPage(findCanvas()).start();
 }
 
-start();
+void start();

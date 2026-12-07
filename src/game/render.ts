@@ -35,11 +35,12 @@ import {
   laserBurstSprite,
   missSprite,
   poisonVeilSprite,
-  stunStarsSprite,
   targetMarkSprite,
   yellRingSprite,
 } from '../art/effects';
-import { yarnSpriteAnchored } from '../art/sprites';
+import { EXTRAS } from '../redesign/manifest';
+import { getTexture } from '../redesign/textures';
+import { drawTexture } from '../redesign/draw';
 
 /** Ширина луча лазера, логические пиксели. */
 const BEAM = 2;
@@ -153,8 +154,15 @@ function drawEnemyAt(
   ctx.restore();
 
   if (stunned) {
-    const stars = stunStarsSprite();
-    drawSpriteCentered(ctx, stars, enemy.x, enemy.y - ENEMIES[enemy.kind].radius - 10);
+    const stars = getTexture(EXTRAS.stunStars);
+    if (stars) {
+      drawTexture(
+        ctx,
+        stars,
+        enemy.x,
+        enemy.y - ENEMIES[enemy.kind].radius - 10,
+      );
+    }
   }
 }
 
@@ -233,8 +241,9 @@ function drawTargetHints(ctx: DrawCtx, state: GameState, time: number): void {
 
 /** Рисует летящий клубок. */
 function drawYarn(ctx: DrawCtx, x: number, y: number): void {
-  const yarn = yarnSpriteAnchored();
-  drawSpriteAnchored(ctx, yarn.sprite, yarn.anchor, x, y);
+  const yarn = getTexture(EXTRAS.yarn);
+  if (!yarn) return;
+  drawTexture(ctx, yarn, x, y);
 }
 
 /** Рисует луч лазера: ступенчатая линия по пиксельной сетке. */

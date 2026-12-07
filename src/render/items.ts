@@ -1,26 +1,24 @@
 /**
  * Скрытые предметы: девять видов из таблицы дизайна 6.4.
  *
- * Предмет рисуется пиксельным спрайтом из `src/art/sprites.ts` в локальных
- * координатах, центр в (0, 0), цветами той комнаты, где он лежит. Контура
- * нет: предмет должен теряться среди обманок, которые рисуются теми же
- * цветами пола, и выдавать себя только формой и плотностью заливки.
+ * Предмет приходит готовой картинкой из пакета редизайна `art/redesign/` в
+ * локальных координатах, центр в (0, 0). У каждого предмета есть вариант под
+ * свою комнату: он подкрашен в цвета пола, поэтому предмет теряется среди
+ * обманок и выдаёт себя формой, а не цветом.
  *
  * Раз в `SCREEN.itemGlintEvery` секунд на предмете проскакивает слабый блик:
- * маленький светлый крестик `PALETTE.items.glint`. Блик длится
+ * маленький светлый крестик `sprites/extras/item-glint.png`. Блик длится
  * `SCREEN.itemGlintDuration` секунд и начинается в моменты `SCREEN.itemGlintEvery`,
  * `2 × SCREEN.itemGlintEvery` и так далее.
- *
- * Прозрачность вызывающего кода модуль не меняет на входе и восстанавливает
- * на выходе: его альфы — это альфа вызывающего кода, умноженная на множитель
- * модуля.
  */
 import type { DrawCtx } from './draw';
 import type { ItemKind } from '../config/items';
 import type { RoomId } from '../config/rooms';
 import { SCREEN } from '../config/screen';
-import { glintSpriteAnchored, itemSpriteAnchored } from '../art/sprites';
-import { drawSpriteAnchored } from './pixels';
+import { EXTRAS, itemPath } from '../redesign/manifest';
+import { getTexture } from '../redesign/textures';
+import { drawTexture } from '../redesign/draw';
+import { GRID_SCALE } from './pixels';
 
 /** Полуразмер области, в которую помещается любой предмет, px. */
 export const ITEM_BOX = 20;
@@ -52,20 +50,17 @@ function hasGlint(t: number): boolean {
  * @param t время: по нему мигает блик
  */
 export function drawItem(ctx: DrawCtx, kind: ItemKind, room: RoomId, t: number): void {
-  const base = ctx.globalAlpha;
-  const built = itemSpriteAnchored(kind, room);
-  drawSpriteAnchored(ctx, built.sprite, built.anchor, 0, 0);
+  const texture = getTexture(itemPath(kind, room));
+  if (texture) drawTexture(ctx, texture, 0, 0);
 
   if (hasGlint(t)) {
-    const glint = glintSpriteAnchored();
-    drawSpriteAnchored(
+    const glint = getTexture(EXTRAS.glint);
+    if (!glint) return;
+    drawTexture(
       ctx,
-      glint.sprite,
-      glint.anchor,
-      GLINT_OFFSET.x * 2,
-      GLINT_OFFSET.y * 2,
+      glint,
+      GLINT_OFFSET.x * GRID_SCALE,
+      GLINT_OFFSET.y * GRID_SCALE,
     );
   }
-
-  ctx.globalAlpha = base;
 }

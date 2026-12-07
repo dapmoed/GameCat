@@ -184,23 +184,32 @@ function drawWavePanel(ctx: DrawCtx, model: HudModel): void {
 /**
  * Строка «комната · возраст» под шкалами.
  *
- * Под строкой нет панели, поэтому текст светлый: он лежит прямо на полу
- * комнаты. Справа от подписи — иконка лазера, когда кот уже умеет им смотреть.
+ * Под строкой тёмная подложка: пол в новых комнатах светлый и пёстрый, и
+ * светлый текст на нём не читался бы. Справа от подписи — иконка лазера,
+ * когда кот уже умеет им смотреть.
  */
 function drawRoomLine(ctx: DrawCtx, model: HudModel): void {
   const line = `${model.room} · ${model.xpText}`;
   const y = HUD.xp.y + HUD.xp.h + 13;
 
   ctx.font = '15px system-ui, sans-serif';
-  ctx.fillStyle = PALETTE.hud.panel;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
+  const width = ctx.measureText(line).width;
+
+  // Подложка: тёмная плашка, на которой светлый текст виден на любом фоне.
+  const base = ctx.globalAlpha;
+  ctx.globalAlpha = base * 0.5;
+  ctx.fillStyle = '#2a1f18';
+  ctx.fillRect(HUD.health.x - 4, y - 11, width + 8, 22);
+  ctx.globalAlpha = base;
+
+  ctx.fillStyle = PALETTE.hud.panel;
   ctx.fillText(line, HUD.health.x, y);
 
   if (!model.laserUnlocked) return;
 
   // Иконка встаёт в промежуток между шкалой опыта и панелью счёта волны.
-  const width = ctx.measureText(line).width;
   const x = Math.round((HUD.health.x + width + 10) / 2) * 2;
   drawSprite(ctx, abilityIconSprite('laser'), x / 2, (HUD.xp.y + HUD.xp.h) / 2);
 }

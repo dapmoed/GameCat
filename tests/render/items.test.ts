@@ -1,142 +1,64 @@
-import { describe, it, expect } from 'vitest';
+/**
+ * Скрытые предметы: девять видов из таблицы дизайна 6.4.
+ *
+ * Предмет рисуется картинкой из пакета редизайна: у каждого предмета есть
+ * вариант под комнату, и именно он попадает на пол. Блик появляется в те же
+ * моменты, что и раньше.
+ */
+import { describe, it, expect, beforeEach } from 'vitest';
 import { drawItem, ITEM_BOX } from '../../src/render/items';
 import { ITEMS } from '../../src/config/items';
 import { ROOM_IDS } from '../../src/config/rooms';
 import { SCREEN } from '../../src/config/screen';
-import { PALETTE } from '../../src/config/palette';
+import { EXTRAS, itemPath } from '../../src/redesign/manifest';
 import { createRecorder } from '../helpers/recorder';
-import { colorDistance, rgb } from '../helpers/colors';
+import { contentRect, stubArt } from '../helpers/art';
 
 const GLINT_TIME = SCREEN.itemGlintEvery + 0.1;
 
-/** Порог различия цвета пола и корпуса предмета. */
-const VISIBLE_DIFF = 20;
-
-/** Порог различия корпуса предмета и его деталей. */
-const DETAIL_DIFF = 15;
-
 describe('скрытые предметы', () => {
+  beforeEach(() => {
+    stubArt();
+  });
+
   for (const item of ITEMS) {
     for (const room of item.rooms) {
-      it(`${item.kind} / ${room}: помещается в ±${ITEM_BOX} px и без блика, и с бликом`, () => {
-        for (const t of [0, GLINT_TIME]) {
-          const r = createRecorder();
-          drawItem(r.ctx, item.kind, room, t);
-          const b = r.bounds();
-          expect(r.hasNaN).toBe(false);
-          expect(b).not.toBeNull();
-          expect(b!.minX).toBeGreaterThanOrEqual(-ITEM_BOX);
-          expect(b!.maxX).toBeLessThanOrEqual(ITEM_BOX);
-          expect(b!.minY).toBeGreaterThanOrEqual(-ITEM_BOX);
-          expect(b!.maxY).toBeLessThanOrEqual(ITEM_BOX);
-        }
-      });
-
-      it(`${item.kind} / ${room}: вне блика цвет блика не используется`, () => {
+      it(`${item.kind} / ${room}: рисует вариант своей комнаты`, () => {
         const r = createRecorder();
         drawItem(r.ctx, item.kind, room, 0);
-        expect(r.fills).not.toContain(rgb(PALETTE.items.glint));
+        expect(r.hasNaN).toBe(false);
+        expect(r.images).toHaveLength(1);
+        expect(r.images[0].path).toBe(itemPath(item.kind, room)!);
       });
 
-      it(`${item.kind} / ${room}: в момент блика цвет блика используется`, () => {
+      it(`${item.kind} / ${room}: видимая часть помещается в ±${ITEM_BOX} px`, () => {
+        const box = contentRect(itemPath(item.kind, room)!);
+        expect(box.x).toBeGreaterThanOrEqual(-ITEM_BOX);
+        expect(box.x + box.w).toBeLessThanOrEqual(ITEM_BOX);
+        expect(box.y).toBeGreaterThanOrEqual(-ITEM_BOX);
+        expect(box.y + box.h).toBeLessThanOrEqual(ITEM_BOX);
+      });
+
+      it(`${item.kind} / ${room}: вне блика блика нет`, () => {
+        const r = createRecorder();
+        drawItem(r.ctx, item.kind, room, 0);
+        expect(r.images.map((image) => image.path)).not.toContain(EXTRAS.glint);
+      });
+
+      it(`${item.kind} / ${room}: в момент блика блик есть`, () => {
         const r = createRecorder();
         drawItem(r.ctx, item.kind, room, GLINT_TIME);
-        expect(r.fills).toContain(rgb(PALETTE.items.glint));
+        expect(r.images.map((image) => image.path)).toContain(EXTRAS.glint);
       });
     }
   }
 
-  it('предмет что-то рисует', () => {
-    for (const item of ITEMS) {
-      for (const room of item.rooms) {
-        const r = createRecorder();
-        drawItem(r.ctx, item.kind, room, 0);
-        // Предмет обязан что-то рисовать: иначе проверки ниже проходили бы
-        // вхолостую.
-        expect(r.fills.length).toBeGreaterThan(0);
-      }
-    }
-  });
-
-  it('вне блика предмет нарисован цветами комнаты', () => {
-    for (const item of ITEMS) {
-      for (const room of item.rooms) {
-        const pal = PALETTE.rooms[room];
-        // Предмет — находка: он должен сливаться с комнатой, поэтому берёт её
-        // собственные оттенки, а не яркие цвета.
-        const roomColors = [pal.itemLight, pal.itemMid, pal.itemDark].map(rgb);
-        const r = createRecorder();
-        drawItem(r.ctx, item.kind, room, 0);
-        for (const color of r.fills) {
-          expect(roomColors).toContain(color);
-        }
-      }
-    }
-  });
-
-  it('предмет не нарисован цветом клетки пола', () => {
-    for (const item of ITEMS) {
-      for (const room of item.rooms) {
-        const pal = PALETTE.rooms[room];
-        const r = createRecorder();
-        drawItem(r.ctx, item.kind, room, 0);
-        // На кухне `floorAlt` — это цвет целой тёмной плитки: часть предмета
-        // такого цвета на ней пропадает. Поэтому предмет этот цвет не берёт.
-        expect(r.fills).not.toContain(rgb(pal.floor));
-        expect(r.fills).not.toContain(rgb(pal.floorAlt));
-      }
-    }
-  });
-
-  it('предмет отличается от обманок своей комнаты', () => {
-    for (const room of ROOM_IDS) {
-      const pal = PALETTE.rooms[room];
-      // Предмет и обманка должны отличаться друг от друга: иначе предмет
-      // спрятался бы настолько хорошо, что его не найти вовсе.
-      const itemColors = [pal.itemLight, pal.itemMid, pal.itemDark];
-      const decoyColors = [pal.decoy, pal.decoyDark];
-      for (const item of itemColors) {
-        for (const decoy of decoyColors) {
-          expect(item).not.toBe(decoy);
-        }
-      }
-    }
-  });
-
-  it('корпус предмета виден и на светлой, и на тёмной плитке', () => {
-    for (const item of ITEMS) {
-      for (const room of item.rooms) {
-        const pal = PALETTE.rooms[room];
-        const r = createRecorder();
-        drawItem(r.ctx, item.kind, room, 0);
-        const colors = r.fills.filter((color) => color !== rgb(PALETTE.items.glint));
-        // Часть предмета должна отличаться от обоих цветов пола: иначе на
-        // половине кухонной плитки предмет не виден вовсе.
-        const visible = colors.some(
-          (color) =>
-            colorDistance(color, rgb(pal.floor)) >= VISIBLE_DIFF &&
-            colorDistance(color, rgb(pal.floorAlt)) >= VISIBLE_DIFF,
-        );
-        expect(visible).toBe(true);
-      }
-    }
-  });
-
-  it('детали предмета не пропадают в корпусе', () => {
-    for (const item of ITEMS) {
-      for (const room of item.rooms) {
-        const pal = PALETTE.rooms[room];
-        const r = createRecorder();
-        drawItem(r.ctx, item.kind, room, 0);
-        // Светлая часть и тень отличаются от середины: иначе предмет — пятно.
-        expect(colorDistance(rgb(pal.itemLight), rgb(pal.itemMid))).toBeGreaterThanOrEqual(
-          DETAIL_DIFF,
-        );
-        expect(colorDistance(rgb(pal.itemDark), rgb(pal.itemMid))).toBeGreaterThanOrEqual(
-          DETAIL_DIFF,
-        );
-      }
-    }
+  it('у предметов разных комнат разные файлы', () => {
+    // Предмет в кухне и в чердаке не должен выглядеть одинаково: иначе
+    // подсказка «цвет комнаты» ничего не значит.
+    const kitchen = itemPath('catnip', 'kitchen')!;
+    const attic = itemPath('catnip', 'attic')!;
+    expect(kitchen).not.toBe(attic);
   });
 
   it('необычное время не ломает рисунок', () => {
@@ -146,13 +68,8 @@ describe('скрытые предметы', () => {
         for (const t of times) {
           const r = createRecorder();
           drawItem(r.ctx, item.kind, room, t);
-          const b = r.bounds();
           expect(r.hasNaN).toBe(false);
-          expect(b).not.toBeNull();
-          expect(b!.minX).toBeGreaterThanOrEqual(-ITEM_BOX);
-          expect(b!.maxX).toBeLessThanOrEqual(ITEM_BOX);
-          expect(b!.minY).toBeGreaterThanOrEqual(-ITEM_BOX);
-          expect(b!.maxY).toBeLessThanOrEqual(ITEM_BOX);
+          expect(r.images.length).toBeGreaterThan(0);
         }
       }
     }
@@ -161,8 +78,6 @@ describe('скрытые предметы', () => {
   it('блик длится как в SCREEN и начинается каждые itemGlintEvery с', () => {
     const every = SCREEN.itemGlintEvery;
     const duration = SCREEN.itemGlintDuration;
-    // Конец окна блика ведёт себя одинаково во всех циклах: float не должен решать
-    // иначе в зависимости от номера цикла.
     const withGlint = [
       every,
       every + 0.1,
@@ -189,12 +104,12 @@ describe('скрытые предметы', () => {
         for (const t of withGlint) {
           const r = createRecorder();
           drawItem(r.ctx, item.kind, room, t);
-          expect(r.fills).toContain(rgb(PALETTE.items.glint));
+          expect(r.images.map((image) => image.path)).toContain(EXTRAS.glint);
         }
         for (const t of withoutGlint) {
           const r = createRecorder();
           drawItem(r.ctx, item.kind, room, t);
-          expect(r.fills).not.toContain(rgb(PALETTE.items.glint));
+          expect(r.images.map((image) => image.path)).not.toContain(EXTRAS.glint);
         }
       }
     }
@@ -205,10 +120,17 @@ describe('скрытые предметы', () => {
       for (const room of item.rooms) {
         const r = createRecorder();
         drawItem(r.ctx, item.kind, room, 3.1);
-        const fills = [...r.fills];
+        const images = [...r.images];
         drawItem(r.ctx, item.kind, room, 3.1);
-        expect(r.fills.slice(fills.length)).toEqual(fills);
+        expect(r.images.slice(images.length)).toEqual(images);
       }
+    }
+  });
+
+  it('у каждой комнаты есть предметы', () => {
+    for (const room of ROOM_IDS) {
+      const kinds = ITEMS.filter((item) => item.rooms.includes(room));
+      expect(kinds.length).toBeGreaterThan(0);
     }
   });
 });

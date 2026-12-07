@@ -22,10 +22,26 @@ export interface Recorder {
    * с суммой `fills` и `strokes`, но в общем порядке вызовов.
    */
   alphas: number[];
+  /** Картинки, нарисованные на холсте, в порядке вызовов. */
+  images: DrawnImage[];
   /** Самая большая прозрачность среди заливок и обводок; 0, если ничего не нарисовано. */
   maxAlpha(): number;
   /** True, если в координатах встретился NaN. */
   hasNaN: boolean;
+}
+
+/** Картинка, нарисованная на холсте: путь к файлу и место на экране. */
+export interface DrawnImage {
+  /** Путь к файлу пакета: по нему видно, что именно нарисовано. */
+  path: string;
+  /** Левый край, экранные координаты. */
+  x: number;
+  /** Верхний край, экранные координаты. */
+  y: number;
+  /** Ширина, экранные координаты. */
+  w: number;
+  /** Высота, экранные координаты. */
+  h: number;
 }
 
 /** Аффинное преобразование: x' = a·x + c·y + e, y' = b·x + d·y + f. */
@@ -66,6 +82,7 @@ class RecordingContext implements DrawCtx {
   shadowBlur = 0;
   shadowOffsetX = 0;
   shadowOffsetY = 0;
+  imageSmoothingEnabled = false;
 
   /** Цвета заливок в порядке вызовов fill, fillRect и fillText. */
   readonly fills: string[] = [];
@@ -75,6 +92,9 @@ class RecordingContext implements DrawCtx {
 
   /** Прозрачность каждой заливки и обводки в порядке вызовов. */
   readonly alphas: number[] = [];
+
+  /** Картинки, нарисованные на холсте, в порядке вызовов. */
+  readonly images: DrawnImage[] = [];
 
   private matrix: Matrix = { ...IDENTITY };
   private readonly stack: State[] = [];
@@ -229,6 +249,28 @@ class RecordingContext implements DrawCtx {
     this.box(x, y, w, h);
   }
 
+  /**
+   * Рисует картинку.
+   *
+   * Запоминается путь к файлу и прямоугольник на экране: так видно, какую
+   * картинку выбрал рендер и куда её поставил.
+   */
+  drawImage(image: CanvasImageSource, dx: number, dy: number, dw: number, dh: number): void {
+    const path = (image as { path?: string }).path ?? '';
+    const corners = [
+      this.apply(dx, dy),
+      this.apply(dx + dw, dy),
+      this.apply(dx + dw, dy + dh),
+      this.apply(dx, dy + dh),
+    ];
+    const xs = corners.map((corner) => corner.x);
+    const ys = corners.map((corner) => corner.y);
+    const x = Math.min(...xs);
+    const y = Math.min(...ys);
+    this.images.push({ path, x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y });
+    for (const corner of corners) this.include(corner.x, corner.y);
+  }
+
   strokeRect(x: number, y: number, w: number, h: number): void {
     this.strokes.push(this.strokeStyle);
     this.alphas.push(this.globalAlpha);
@@ -352,6 +394,7 @@ export function createRecorder(): Recorder {
     fills: ctx.fills,
     strokes: ctx.strokes,
     alphas: ctx.alphas,
+    images: ctx.images,
     maxAlpha: () => ctx.maxAlpha(),
     get hasNaN() {
       return ctx.hasNaN;

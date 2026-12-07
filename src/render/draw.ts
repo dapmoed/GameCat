@@ -1,5 +1,5 @@
 /** Минимальный контекст рисования: всё, что нужно спрайтам. Раздел дизайна 9. */
-export type DrawCtx = Pick<
+type CanvasBase = Pick<
   CanvasRenderingContext2D,
   | 'save'
   | 'restore'
@@ -42,6 +42,19 @@ export type DrawCtx = Pick<
   | 'shadowOffsetX'
   | 'shadowOffsetY'
 >;
+
+/**
+ * Контекст рисования игры.
+ *
+ * Помимо примитивов холста умеет рисовать картинку целиком: этого требует
+ * новый арт, где объекты приходят готовыми PNG, а не набором пикселей.
+ */
+export interface DrawCtx extends CanvasBase {
+  /** Рисует картинку в прямоугольник. */
+  drawImage(image: CanvasImageSource, dx: number, dy: number, dw: number, dh: number): void;
+  /** Сглаживание: у пиксель-арта оно всегда выключено. */
+  imageSmoothingEnabled: boolean;
+}
 
 /** Полный оборот в радианах. */
 export const TAU = Math.PI * 2;

@@ -1,4 +1,10 @@
-import { describe, it, expect } from 'vitest';
+/**
+ * Комнаты и обманки: фон комнаты и детали пола. Раздел дизайна 6.4, 6.5.
+ *
+ * Комната приходит готовой картинкой 270×480 и выводится на всё поле
+ * 540×960 ровно вдвое. Обманка — своя картинка у каждой комнаты.
+ */
+import { describe, it, expect, beforeEach } from 'vitest';
 import {
   drawRoom,
   drawDecoy,
@@ -9,21 +15,38 @@ import {
 } from '../../src/render/rooms';
 import { ROOM_IDS } from '../../src/config/rooms';
 import { SCREEN } from '../../src/config/screen';
-import { PALETTE } from '../../src/config/palette';
+import { decoyPath, roomPath, assetSize } from '../../src/redesign/manifest';
+import { GRID_SCALE } from '../../src/render/pixels';
 import { createRecorder } from '../helpers/recorder';
-import { rgb } from '../helpers/colors';
+import { contentRect, stubArt } from '../helpers/art';
 
 describe('комнаты', () => {
+  beforeEach(() => {
+    stubArt();
+  });
+
   for (const room of ROOM_IDS) {
     it(`${room}: закрывает весь экран`, () => {
       const r = createRecorder();
       drawRoom(r.ctx, room, SCREEN.width, SCREEN.height);
       const b = r.bounds();
       expect(r.hasNaN).toBe(false);
+      expect(r.images).toHaveLength(1);
+      expect(r.images[0].path).toBe(roomPath(room)!);
       expect(b!.minX).toBeLessThanOrEqual(0);
       expect(b!.minY).toBeLessThanOrEqual(0);
       expect(b!.maxX).toBeGreaterThanOrEqual(SCREEN.width);
       expect(b!.maxY).toBeGreaterThanOrEqual(SCREEN.height);
+    });
+
+    it(`${room}: фон выводится целым кратным, пиксели сетки не разъезжаются`, () => {
+      const [width, height] = assetSize(roomPath(room)!);
+      const r = createRecorder();
+      drawRoom(r.ctx, room, SCREEN.width, SCREEN.height);
+      expect(r.images[0].w).toBe(width * GRID_SCALE);
+      expect(r.images[0].h).toBe(height * GRID_SCALE);
+      expect(r.images[0].x).toBe(0);
+      expect(r.images[0].y).toBe(0);
     });
 
     it(`${room}: три вида обманок в пределах ±${DECOY_BOX} px`, () => {
@@ -34,24 +57,26 @@ describe('комнаты', () => {
         const b = r.bounds();
         expect(r.hasNaN).toBe(false);
         expect(b).not.toBeNull();
-        expect(b!.minX).toBeGreaterThanOrEqual(-DECOY_BOX);
-        expect(b!.maxX).toBeLessThanOrEqual(DECOY_BOX);
-        expect(b!.minY).toBeGreaterThanOrEqual(-DECOY_BOX);
-        expect(b!.maxY).toBeLessThanOrEqual(DECOY_BOX);
+        expect(r.images[0].path).toBe(decoyPath(room, variant)!);
+        const box = contentRect(decoyPath(room, variant)!);
+        expect(box.x).toBeGreaterThanOrEqual(-DECOY_BOX);
+        expect(box.x + box.w).toBeLessThanOrEqual(DECOY_BOX);
+        expect(box.y).toBeGreaterThanOrEqual(-DECOY_BOX);
+        expect(box.y + box.h).toBeLessThanOrEqual(DECOY_BOX);
       }
     });
 
-    it(`${room}: обманки нарисованы цветами пола`, () => {
-      const pal = PALETTE.rooms[room];
-      const floorColors = [pal.decoy, pal.decoyDark].map(rgb);
-      for (let variant = 0; variant < DECOY_VARIANTS[room]; variant++) {
-        const r = createRecorder();
-        drawDecoy(r.ctx, room, variant);
-        // Обманка обязана что-то рисовать: иначе проверка цветов прошла бы
-        // вхолостую.
-        expect(r.fills.length + r.strokes.length).toBeGreaterThan(0);
-        for (const color of [...r.fills, ...r.strokes]) {
-          expect(floorColors).toContain(color);
+    it(`${room}: обманки комнаты отличаются от обманок другой комнаты`, () => {
+      const here = DECOY_VARIANTS[room];
+      for (const other of ROOM_IDS) {
+        if (other === room) continue;
+        const mine = Array.from({ length: here }, (_, index) => decoyPath(room, index)!);
+        const theirs = Array.from(
+          { length: DECOY_VARIANTS[other] },
+          (_, index) => decoyPath(other, index)!,
+        );
+        for (const path of mine) {
+          expect(theirs).not.toContain(path);
         }
       }
     });
@@ -82,11 +107,9 @@ describe('комнаты', () => {
     it(`${room}: пол рисуется одинаково от кадра к кадру`, () => {
       const r = createRecorder();
       drawRoom(r.ctx, room, SCREEN.width, SCREEN.height);
-      const fills = [...r.fills];
-      const strokes = [...r.strokes];
+      const images = [...r.images];
       drawRoom(r.ctx, room, SCREEN.width, SCREEN.height);
-      expect(r.fills.slice(fills.length)).toEqual(fills);
-      expect(r.strokes.slice(strokes.length)).toEqual(strokes);
+      expect(r.images.slice(images.length)).toEqual(images);
     });
 
     it(`${room}: оба входа оставляют одинаковое состояние контекста`, () => {
@@ -98,8 +121,6 @@ describe('комнаты', () => {
       expect(roomCtx.ctx.lineCap).toBe(decoyCtx.ctx.lineCap);
       expect(roomCtx.ctx.lineJoin).toBe(decoyCtx.ctx.lineJoin);
       // Внутренние рисователи состояние не молча меняют.
-      expect(roomCtx.ctx.lineCap).toBe('round');
-      expect(roomCtx.ctx.lineJoin).toBe('round');
       expect(roomCtx.ctx.globalAlpha).toBe(1);
       expect(decoyCtx.ctx.globalAlpha).toBe(1);
     });

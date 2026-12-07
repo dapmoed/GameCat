@@ -48,7 +48,7 @@ function toRgba(hex: string): Rgba {
 
 /** Готовые цвета интерфейса и материалов. */
 const C = {
-  outline: toRgba(MATERIALS.o),
+  outline: toRgba(HUD_COLORS.outline),
   text: toRgba(HUD_COLORS.text),
   panel: toRgba(HUD_COLORS.panel),
   panelShade: toRgba(HUD_COLORS.panelShade),

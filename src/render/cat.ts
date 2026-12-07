@@ -1,28 +1,31 @@
 /**
- * Спрайты кота: четыре возраста и семь поз. Раздел дизайна 6.6, 8.
+ * Кот: четыре возраста и семь поз. Раздел дизайна 6.6, 8.
  *
- * Кот рисуется пиксельным спрайтом из `src/art/sprites.ts`: один раз
- * собирается буфер на сетке 270×480 и выводится на экран целыми пикселями.
- * Поэтому в игре нет ни сглаживания, ни полупрозрачных краёв — только честные
- * пиксели с чёрным контуром в один пиксель сетки.
+ * Кот приходит готовой картинкой из пакета редизайна `art/redesign/`: по
+ * возрасту и позе выбирается файл, он выводится на экран целыми пикселями
+ * сетки. Поэтому в игре нет ни сглаживания, ни полупрозрачных краёв.
  *
- * Прозрачность вызывающего кода модуль не меняет на входе и восстанавливает
- * на выходе: его альфы — это альфа вызывающего кода, умноженная на множитель
- * модуля.
+ * Все позы смотрят вправо-вниз. «Влево» получается зеркалом: кот никогда не
+ * поворачивается на угол, поэтому картинка всегда остаётся на сетке.
  */
 import type { DrawCtx } from './draw';
 import type { CatAge } from '../config/cat';
-import { CAT_POSES, catSpriteAnchored } from '../art/sprites';
+import { CAT_POSES } from '../art/sprites';
 import type { CatPose } from '../art/sprites';
-import { drawSpriteAnchored } from './pixels';
+import { catFramePath } from '../redesign/manifest';
+import { getTexture } from '../redesign/textures';
+import { drawTexture } from '../redesign/draw';
 
 export type { CatPose };
 
 /** Все позы: в этом порядке кот показан на листе образцов. */
 export { CAT_POSES };
 
-/** Полуразмер области, в которую помещается любой спрайт кота, px. */
-export const CAT_BOX = 70;
+/**
+ * Полуразмер области кота, px: половина ширины самого крупного силуэта
+ * (пожилой кот в прыжке) с запасом на контур.
+ */
+export const CAT_BOX = 64;
 
 /** Пропорции кота: полуширина тела и отношение радиуса головы к телу. */
 export const CAT_SHAPE: Record<CatAge, { body: number; headRatio: number }> = {
@@ -31,9 +34,6 @@ export const CAT_SHAPE: Record<CatAge, { body: number; headRatio: number }> = {
   adult: { body: 34, headRatio: 0.6 },
   senior: { body: 34, headRatio: 0.62 },
 };
-
-/** Сколько раз в секунду хвост переходит из одного положения в другое. */
-const TAIL_RATE = 2;
 
 /**
  * Рисует кота в локальных координатах с центром тела в (0, 0).
@@ -44,7 +44,8 @@ const TAIL_RATE = 2;
  * @param ctx холст
  * @param age возраст кота
  * @param pose поза
- * @param t время: по нему качается хвост
+ * @param t время партии: в новом арте у кота один кадр на позу, поэтому
+ *   на картинку оно не влияет
  * @param opts `flip` — зеркалить спрайт, кот смотрит влево
  */
 export function drawCat(
@@ -54,9 +55,8 @@ export function drawCat(
   t: number,
   opts?: { flip?: boolean },
 ): void {
-  const base = ctx.globalAlpha;
-  const frame = Math.floor(Math.max(0, t) * TAIL_RATE) % 2;
-  const built = catSpriteAnchored(age, pose, frame, opts?.flip === true);
-  drawSpriteAnchored(ctx, built.sprite, built.anchor, 0, 0);
-  ctx.globalAlpha = base;
+  void t;
+  const texture = getTexture(catFramePath(age, pose));
+  if (!texture) return;
+  drawTexture(ctx, texture, 0, 0, { flip: opts?.flip === true });
 }
