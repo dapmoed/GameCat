@@ -1,0 +1,205 @@
+/**
+ * Состояние партии. Раздел дизайна 6.8: игра — это состояние, которое
+ * меняется по шагам. Здесь только данные; правила живут в `src/core/`.
+ */
+import type { CatAge } from '../config/cat';
+import type { EnemyKind } from '../config/enemies';
+import type { BuffKind } from '../config/enemies';
+import type { ItemKind } from '../config/items';
+import type { RoomId } from '../config/rooms';
+import { CAT, STAGE_ORDER } from '../config/cat';
+import { SCREEN } from '../config/screen';
+import type { RngState } from './rng';
+
+/** Точка на экране. */
+export interface Vec {
+  x: number;
+  y: number;
+}
+
+/** Фаза партии. */
+export type Phase = 'menu' | 'intro' | 'fight' | 'upgrade' | 'won' | 'lost';
+
+/** Активный бафф: вид, множитель и время окончания. */
+export interface BuffState {
+  /** Вид баффа. */
+  kind: BuffKind;
+  /** Множитель эффекта. */
+  strength: number;
+  /** Игровое время, когда бафф заканчивается. */
+  until: number;
+}
+
+/** Состояние кота. */
+export interface CatState {
+  /** Позиция кота. */
+  x: number;
+  y: number;
+  /** Возраст кота. */
+  age: CatAge;
+  /** Здоровье. */
+  health: number;
+  /** Запас здоровья. */
+  maxHealth: number;
+  /** Сытость. */
+  hunger: number;
+  /** Запас сытости. */
+  maxHunger: number;
+  /** Накопленный опыт. */
+  xp: number;
+  /** До какого времени действует отравление. */
+  poisonUntil: number;
+  /** Активные баффы. */
+  buffs: BuffState[];
+  /** Очередь целей броска. */
+  targetQueue: number[];
+  /** Текущая цель броска. */
+  currentTarget: number | null;
+  /** Фаза броска. */
+  lungePhase: 'idle' | 'toTarget' | 'bite' | 'return';
+  /** Сколько длится текущий бросок. */
+  lungeTimer: number;
+  /** Сколько длится укус. */
+  biteTimer: number;
+  /** Перезарядка крика. */
+  yellCooldown: number;
+  /** Перезарядка лазера. */
+  laserCooldown: number;
+}
+
+/** Состояние врага. */
+export interface EnemyState {
+  /** Номер врага в партии. */
+  id: number;
+  /** Вид врага. */
+  kind: EnemyKind;
+  /** Позиция. */
+  x: number;
+  y: number;
+  /** Сколько попаданий осталось. */
+  hp: number;
+  /** Таймер до следующего укуса. */
+  biteTimer: number;
+  /** Таймер до следующего воровства. */
+  stealTimer: number;
+  /** Фаза зигзага. */
+  zigzagPhase: number;
+}
+
+/** Состояние скрытого предмета. */
+export interface ItemState {
+  /** Номер предмета в партии. */
+  id: number;
+  /** Вид предмета. */
+  kind: ItemKind;
+  /** Комната, где предмет лежит. */
+  room: RoomId;
+  /** Позиция. */
+  x: number;
+  y: number;
+  /** Предмет уже взят. */
+  taken: boolean;
+}
+
+/** Состояние волны. */
+export interface WaveState {
+  /** Номер волны, с единицы. */
+  number: number;
+  /** Комната волны. */
+  room: RoomId;
+  /** Сколько врагов появилось. */
+  spawned: number;
+  /** Сколько врагов съедено. */
+  eaten: number;
+  /** Сколько врагов в волне, без босса. */
+  total: number;
+  /** Крыса уже появилась. */
+  bossSpawned: boolean;
+  /** Время до следующего врага. */
+  nextSpawnIn: number;
+  /** Время до начала волны. */
+  introTimer: number;
+}
+
+/** Статистика партии. */
+export interface GameStats {
+  /** Сколько врагов съедено. */
+  kills: number;
+  /** Сколько предметов взято. */
+  itemsUsed: number;
+  /** Сколько здоровья потеряно. */
+  damageTaken: number;
+}
+
+/** Состояние партии целиком. */
+export interface GameState {
+  /** Зерно генератора. */
+  seed: number;
+  /** Состояние генератора: сохраняется, чтобы партию можно было повторить. */
+  rng: RngState;
+  /** Игровое время, с. */
+  time: number;
+  /** Фаза партии. */
+  phase: Phase;
+  /** Кот. */
+  cat: CatState;
+  /** Враги. */
+  enemies: EnemyState[];
+  /** Предметы. */
+  items: ItemState[];
+  /** Волна. */
+  wave: WaveState;
+  /** Уровни улучшений по идентификатору. */
+  upgrades: Record<string, number>;
+  /** Следующий номер врага. */
+  nextEnemyId: number;
+  /** Следующий номер предмета. */
+  nextItemId: number;
+  /** Статистика. */
+  stats: GameStats;
+}
+
+/** Создаёт начальное состояние партии. */
+export function createGameState(seed: number): GameState {
+  return {
+    seed,
+    rng: seed >>> 0,
+    time: 0,
+    phase: 'menu',
+    cat: {
+      x: SCREEN.catX,
+      y: SCREEN.catY,
+      age: STAGE_ORDER[0],
+      health: CAT.maxHealth,
+      maxHealth: CAT.maxHealth,
+      hunger: CAT.maxHunger,
+      maxHunger: CAT.maxHunger,
+      xp: 0,
+      poisonUntil: 0,
+      buffs: [],
+      targetQueue: [],
+      currentTarget: null,
+      lungePhase: 'idle',
+      lungeTimer: 0,
+      biteTimer: 0,
+      yellCooldown: 0,
+      laserCooldown: 0,
+    },
+    enemies: [],
+    items: [],
+    wave: {
+      number: 1,
+      room: 'kitchen',
+      spawned: 0,
+      eaten: 0,
+      total: 0,
+      bossSpawned: false,
+      nextSpawnIn: 0,
+      introTimer: 0,
+    },
+    upgrades: {},
+    nextEnemyId: 1,
+    nextItemId: 1,
+    stats: { kills: 0, itemsUsed: 0, damageTaken: 0 },
+  };
+}
