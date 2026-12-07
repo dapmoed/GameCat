@@ -8,7 +8,7 @@
  *
  * 1. «Кот» — четыре возраста и семь поз.
  * 2. «Враги» — восемь типов и их оглушённый вид.
- * 3. «Комнаты» — три комнаты целиком, кот в середине каждой.
+ * 3. «Комнаты» — три комнаты такими, какими их видит игрок, кот в середине.
  * 4. «Предметы и обманки» — предметы комнаты вперемешку с её обманками.
  *
  * Числа раскладки — размеры листа, а не числа игры: числа игры лежат в
@@ -35,6 +35,7 @@ import { drawRoom } from './render/rooms';
 import { drawDecoy } from './render/rooms';
 import { drawItem } from './render/items';
 import { ITEMS } from './config/items';
+import type { ItemKind } from './config/items';
 import { ROOM_IDS } from './config/rooms';
 import { ROOM_NAMES } from './config/rooms';
 import type { RoomId } from './config/rooms';
@@ -116,11 +117,10 @@ const ITEM_BANDS: readonly { room: RoomId; cropY: number }[] = [
 ];
 
 /**
- * Места предметов и обманок в логических координатах комнаты: предметы и
- * обманки чередуются, чтобы их нельзя было отличить по порядку. Места
- * подобраны так, чтобы под ними был свободный пол, а не мебель.
+ * Места слотов полосы в логических координатах комнаты: под ними свободный
+ * пол, а не мебель. У каждой комнаты свои места и своё число слотов в ряду.
  */
-const ITEM_SLOTS: Record<RoomId, readonly { x: number; y: number }[]> = {
+const ITEM_POSITIONS: Record<RoomId, readonly { x: number; y: number }[]> = {
   kitchen: [
     { x: 130, y: 585 },
     { x: 240, y: 585 },
@@ -129,13 +129,11 @@ const ITEM_SLOTS: Record<RoomId, readonly { x: number; y: number }[]> = {
     { x: 130, y: 645 },
     { x: 240, y: 645 },
     { x: 350, y: 645 },
-    { x: 460, y: 645 },
   ],
   pantry: [
     { x: 150, y: 725 },
     { x: 250, y: 725 },
     { x: 350, y: 725 },
-    { x: 450, y: 725 },
     { x: 150, y: 785 },
     { x: 250, y: 785 },
     { x: 350, y: 785 },
@@ -149,9 +147,67 @@ const ITEM_SLOTS: Record<RoomId, readonly { x: number; y: number }[]> = {
     { x: 190, y: 915 },
     { x: 290, y: 915 },
     { x: 390, y: 915 },
-    { x: 480, y: 915 },
   ],
 };
+
+/**
+ * Порядок типов в полосе: предмет или обманка. Для каждой комнаты свой
+ * порядок, и ни в одном нет правила, по которому тип читается по позиции:
+ * не чередование, не «предметы в начале», и предметов не столько же, сколько
+ * обманок. Порядок зашит в текст, поэтому он одинаковый от запуска к запуску.
+ */
+const ITEM_ORDER: Record<RoomId, readonly SheetSlotKind[]> = {
+  kitchen: ['item', 'decoy', 'item', 'decoy', 'decoy', 'item', 'item'],
+  pantry: ['decoy', 'item', 'decoy', 'item', 'item', 'decoy', 'item'],
+  attic: ['item', 'item', 'decoy', 'decoy', 'item', 'decoy', 'item'],
+};
+
+/** Что стоит в слоте полосы предметов. */
+export type SheetSlotKind = 'item' | 'decoy';
+
+/** Слот полосы предметов: что в нём нарисовано и где. */
+export interface SheetSlot {
+  /** Что стоит в слоте: предмет или обманка. */
+  kind: SheetSlotKind;
+  /** Предмет, если в слоте предмет. */
+  item?: ItemKind;
+  /** Номер вида обманки, если в слоте обманка. */
+  decoy?: number;
+  /** Место слота в логических координатах комнаты. */
+  x: number;
+  /** Место слота по вертикали в логических координатах комнаты. */
+  y: number;
+}
+
+/**
+ * Раскладка полосы предметов и обманок для комнаты: что стоит в каждом слоте
+ * и где. Функция чистая и детерминированная: один и тот же результат при
+ * любом числе вызовов.
+ *
+ * В полосе показан каждый предмет комнаты — все виды из `ITEMS`, у которых
+ * комната стоит в поле `rooms`, — и три обманки. Порядок нерегулярный, поэтому
+ * по позиции нельзя догадаться, где предмет.
+ */
+export function sheetItemLayout(room: RoomId): readonly SheetSlot[] {
+  const positions = ITEM_POSITIONS[room];
+  const order = ITEM_ORDER[room];
+  const kinds = ITEMS.filter((item) => item.rooms.includes(room)).map(
+    (item) => item.kind,
+  );
+
+  let itemIndex = 0;
+  let decoyIndex = 0;
+  return positions.map((position, index): SheetSlot => {
+    if (order[index] === 'item') {
+      const item = kinds[itemIndex % kinds.length];
+      itemIndex += 1;
+      return { kind: 'item', item, x: position.x, y: position.y };
+    }
+    const decoy = decoyIndex % 3;
+    decoyIndex += 1;
+    return { kind: 'decoy', decoy, x: position.x, y: position.y };
+  });
+}
 
 /** Чем замощён пол комнаты: подписью к полосе предметов. */
 const ROOM_FLOOR_NAMES: Record<RoomId, string> = {
@@ -229,7 +285,9 @@ function drawEnemySection(ctx: DrawCtx, t: number): void {
     const spriteY = cellY + (row === 0 ? ENEMY_SPRITE_DY : ENEMY_SPRITE_DY_ROW2);
 
     text(ctx, ENEMIES[kind].name, center, cellY + 16, 17, { align: 'center' });
-    text(ctx, 'оглушён', center, cellY + 34, 13, { align: 'center' });
+    // Подписи под самими спрайтами: слева обычный, справа оглушённый.
+    text(ctx, 'обычный', center - 55, cellY + 34, 12, { align: 'center' });
+    text(ctx, 'оглушён', center + 55, cellY + 34, 12, { align: 'center' });
 
     ctx.save();
     ctx.translate(center - 55, spriteY);
@@ -245,9 +303,9 @@ function drawEnemySection(ctx: DrawCtx, t: number): void {
   });
 }
 
-/** Секция «Комнаты»: три комнаты целиком, кот в середине. */
+/** Секция «Комнаты»: три комнаты такими, какими их видит игрок. */
 function drawRoomSection(ctx: DrawCtx, t: number): void {
-  sectionTitle(ctx, 'Комнаты: вид целиком, кот в середине', 845);
+  sectionTitle(ctx, 'Комнаты: как видно в игре, кот в середине', 845);
 
   ROOM_IDS.forEach((room, index) => {
     const x = ROOM_XS[index];
@@ -277,9 +335,6 @@ function drawItemSection(ctx: DrawCtx, t: number): void {
   text(ctx, 'предметы вперемешку с обманками — видно ли, где предмет?', 300, 1412, 15);
 
   for (const band of ITEM_BANDS) {
-    const kinds = ITEMS.filter((item) => item.rooms.includes(band.room)).map(
-      (item) => item.kind,
-    );
     const stripY = ITEM_ROOM_ORIGIN_Y + band.cropY;
 
     ctx.save();
@@ -290,20 +345,16 @@ function drawItemSection(ctx: DrawCtx, t: number): void {
     ctx.translate(ITEM_STRIP_X, ITEM_ROOM_ORIGIN_Y);
     drawRoom(ctx, band.room, ROOM_W, ROOM_H);
 
-    let itemIndex = 0;
-    let decoyIndex = 0;
-    ITEM_SLOTS[band.room].forEach((slot, slotIndex) => {
+    for (const slot of sheetItemLayout(band.room)) {
       ctx.save();
       ctx.translate(slot.x, slot.y);
-      if (slotIndex % 2 === 0) {
-        drawItem(ctx, kinds[itemIndex % kinds.length], band.room, t);
-        itemIndex += 1;
+      if (slot.kind === 'item' && slot.item) {
+        drawItem(ctx, slot.item, band.room, t);
       } else {
-        drawDecoy(ctx, band.room, decoyIndex % 3);
-        decoyIndex += 1;
+        drawDecoy(ctx, band.room, slot.decoy ?? 0);
       }
       ctx.restore();
-    });
+    }
     ctx.restore();
 
     // Рамка полосы поверх рисунка — видно, где кончился пол.
