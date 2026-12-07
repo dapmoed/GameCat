@@ -82,6 +82,9 @@ export interface EnemyState {
   biteTimer: number;
   /** Таймер до следующего воровства. */
   stealTimer: number;
+  /** Направление движения. */
+  dirX: number;
+  dirY: number;
   /** Фаза зигзага. */
   zigzagPhase: number;
 }

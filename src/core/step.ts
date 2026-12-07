@@ -7,17 +7,20 @@
  */
 import type { GameState } from './state';
 import { updateCat } from './cat';
+import { updateEnemies } from './enemies';
 
 /** Длительность шага симуляции, с. */
 export const STEP = 1 / 60;
 
 /**
  * Один шаг: время идёт вперёд, правила обновляют состояние.
- * Сейчас обновляется кот; остальные правила подключаются по мере готовности.
+ * Сейчас обновляются кот и враги; остальные правила подключаются по мере
+ * готовности.
  */
 export function step(state: GameState, dt: number): void {
   state.time += dt;
   updateCat(state, dt);
+  updateEnemies(state, dt);
 }
 
 /**
