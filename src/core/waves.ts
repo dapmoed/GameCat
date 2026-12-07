@@ -12,10 +12,11 @@ import { gameRng } from './state';
 import { WAVES } from '../config/waves';
 import type { RoomId } from '../config/rooms';
 import { ROOM_NAMES } from '../config/rooms';
-import { SCREEN } from '../config/screen';
 import { spawnEnemy } from './enemies';
 import { spawnItemsForWave } from './items';
 import { effectiveBuffShare as buffShare } from './upgrades';
+import { bossAlive, shouldSpawnBoss, spawnBoss } from './boss';
+import { randomEdgePoint } from './placement';
 
 /** Комната волны: кухня, потом кладовая, потом чердак. */
 export function waveRoom(wave: number): RoomId {
@@ -110,7 +111,10 @@ export function startNextWave(state: GameState): void {
 
 /** Волна закончена: все враги появились и съедены, убиты или убежали. */
 export function waveFinished(state: GameState): boolean {
-  return state.wave.spawned >= state.wave.total && state.wave.eaten >= state.wave.total;
+  if (state.wave.spawned < state.wave.total) return false;
+  if (state.wave.eaten < state.wave.total) return false;
+  // Крыса не входит в счёт врагов волны, но зачистить её тоже нужно.
+  return !bossAlive(state);
 }
 
 /** Обновляет волну: объявление, появление врагов, конец волны. */
@@ -134,6 +138,8 @@ export function updateWaves(state: GameState, dt: number): void {
     state.wave.nextSpawnIn = WAVES.spawnInterval(state.wave.number);
   }
 
+  if (shouldSpawnBoss(state)) spawnBoss(state);
+
   if (waveFinished(state)) {
     state.phase = state.wave.number >= WAVES.total ? 'won' : 'upgrade';
   }
@@ -148,13 +154,4 @@ function spawnWaveEnemy(state: GameState): void {
   const place = randomEdgePoint(rng);
   spawnEnemy(state, kind, place.x, place.y);
   state.wave.spawned += 1;
-}
-
-/** Случайная точка на краю экрана. */
-function randomEdgePoint(rng: ReturnType<typeof gameRng>): { x: number; y: number } {
-  const side = rng.int(0, 3);
-  if (side === 0) return { x: rng.range(0, SCREEN.width), y: 0 };
-  if (side === 1) return { x: SCREEN.width, y: rng.range(0, SCREEN.height) };
-  if (side === 2) return { x: rng.range(0, SCREEN.width), y: SCREEN.height };
-  return { x: 0, y: rng.range(0, SCREEN.height) };
 }

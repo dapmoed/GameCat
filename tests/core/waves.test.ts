@@ -14,6 +14,8 @@ import {
 } from '../../src/core/waves';
 import { WAVES } from '../../src/config/waves';
 import type { EnemyKind } from '../../src/config/enemies';
+import { bossState } from '../../src/core/boss';
+import { hitEnemy } from '../../src/core/lunge';
 
 describe('комнаты волн', () => {
   it('волны 1–5 — кухня, 6–10 — кладовая, 11–15 — чердак', () => {
@@ -142,6 +144,11 @@ describe('ход волны', () => {
     state.phase = 'fight';
     state.wave.spawned = state.wave.total;
     state.wave.eaten = state.wave.total;
+    updateWaves(state, 1 / 60);
+    // В последней волне появляется крыса: пока она жива, партия не кончена.
+    const boss = bossState(state);
+    expect(boss).not.toBeNull();
+    for (let i = 0; i < 5; i++) hitEnemy(state, boss!);
     updateWaves(state, 1 / 60);
     expect(state.phase).toBe('won');
   });

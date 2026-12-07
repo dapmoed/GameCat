@@ -11,6 +11,7 @@ import { updateEnemies } from './enemies';
 import { updateLunge } from './lunge';
 import { updateWaves } from './waves';
 import { updateAbilities, updateAge } from './abilities';
+import { checkOutcome } from './boss';
 
 /** Длительность шага симуляции, с. */
 export const STEP = 1 / 60;
@@ -20,6 +21,9 @@ export const STEP = 1 / 60;
  * Обновляются кот, враги, броски, возраст со способностями и волны.
  */
 export function step(state: GameState, dt: number): void {
+  // Партия, которая кончилась, больше не живёт.
+  if (state.phase === 'won' || state.phase === 'lost') return;
+
   state.time += dt;
   updateCat(state, dt);
   updateEnemies(state, dt);
@@ -27,6 +31,7 @@ export function step(state: GameState, dt: number): void {
   updateAge(state);
   updateAbilities(state, dt);
   updateWaves(state, dt);
+  checkOutcome(state);
 }
 
 /**
