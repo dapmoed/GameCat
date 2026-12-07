@@ -27,6 +27,9 @@
 import type { DrawCtx } from './draw';
 import { TAU } from './draw';
 import type { RoomId } from '../config/rooms';
+import type { FurnitureRect } from '../config/rooms';
+import { FURNITURE as ROOM_FURNITURE, FLOOR_PATTERN } from '../config/rooms';
+import { SCREEN } from '../config/screen';
 import type { RoomPalette } from '../config/palette';
 import { PALETTE } from '../config/palette';
 
@@ -41,10 +44,10 @@ export const DECOY_VARIANTS: Record<RoomId, number> = {
 };
 
 /** Сторона плитки кухни, px. */
-const TILE = 45;
+const TILE = FLOOR_PATTERN.kitchen.tile;
 
 /** Ширина доски пола чердака, px. */
-const BOARD = 46;
+const BOARD = FLOOR_PATTERN.attic.tile;
 
 /**
  * Пространства шума: по одному на элемент рисунка. Разные пространства дают
@@ -304,57 +307,62 @@ function drawBoardFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number, ba
  * Кухня: тумба с раковиной и полка с банками вдоль верхнего края, плита у
  * правого края и холодильник в левом нижнем углу. Всё срезано краем экрана —
  * так видно, что мебель стоит у стен.
+ *
+ * Прямоугольники мебели лежат в `src/config/rooms.ts`: ядру нужно знать, где
+ * пол свободен. Здесь они переводятся в размер комнаты.
  */
 function drawKitchenFurniture(ctx: DrawCtx, pal: RoomPalette, w: number, h: number, base: number): void {
+  const [counter, shelf, stove, fridge] = ROOM_FURNITURE.kitchen.map((rect) => scaled(rect, w, h));
+
   // Тумба вдоль верхнего края.
-  fillRect(ctx, -24, -34, 330, 112, pal.wall);
-  fillRect(ctx, -24, 70, 330, 8, pal.line);
+  fillRect(ctx, counter.x, counter.y, counter.w, counter.h, pal.wall);
+  fillRect(ctx, counter.x, counter.y + counter.h - 8, counter.w, 8, pal.line);
   // Мойка.
-  fillRect(ctx, 44, 18, 80, 40, pal.floorAlt);
+  fillRect(ctx, pxX(44, w), pxY(18, h), pxX(80, w), pxY(40, h), pal.floorAlt);
   ctx.strokeStyle = pal.line;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(44, 18, 80, 40, 5);
+  ctx.roundRect(pxX(44, w), pxY(18, h), pxX(80, w), pxY(40, h), 5);
   ctx.stroke();
   strokePolyline(
     ctx,
     [
-      { x: 84, y: 4 },
-      { x: 84, y: 16 },
+      { x: pxX(84, w), y: pxY(4, h) },
+      { x: pxX(84, w), y: pxY(16, h) },
     ],
     pal.line,
     3,
   );
 
   // Полка с банками у правого верхнего угла.
-  fillRect(ctx, w - 166, -18, 182, 58, pal.wall);
-  fillRect(ctx, w - 166, 40, 182, 6, pal.line);
-  fillRect(ctx, w - 140, 2, 26, 36, pal.floorAlt);
-  fillRect(ctx, w - 96, 6, 22, 32, pal.floorAlt);
+  fillRect(ctx, shelf.x, shelf.y, shelf.w, shelf.h, pal.wall);
+  fillRect(ctx, shelf.x, shelf.y + shelf.h - 6, shelf.w, 6, pal.line);
+  fillRect(ctx, pxX(400, w), pxY(2, h), pxX(26, w), pxY(36, h), pal.floorAlt);
+  fillRect(ctx, pxX(444, w), pxY(6, h), pxX(22, w), pxY(32, h), pal.floorAlt);
 
   // Плита у правого края.
-  fillRect(ctx, w - 78, 250, 100, 156, pal.wall);
+  fillRect(ctx, stove.x, stove.y, stove.w, stove.h, pal.wall);
   ctx.globalAlpha = base * 0.75;
-  fillCircle(ctx, w - 44, 296, 16, pal.line);
-  fillCircle(ctx, w - 44, 358, 16, pal.line);
+  fillCircle(ctx, pxX(496, w), pxY(296, h), pxX(16, w), pal.line);
+  fillCircle(ctx, pxX(496, w), pxY(358, h), pxX(16, w), pal.line);
   ctx.globalAlpha = base;
   strokePolyline(
     ctx,
     [
-      { x: w - 78, y: 330 },
-      { x: w - 78 + 100, y: 330 },
+      { x: stove.x, y: pxY(330, h) },
+      { x: stove.x + stove.w, y: pxY(330, h) },
     ],
     pal.line,
     3,
   );
 
   // Холодильник в левом нижнем углу.
-  fillRect(ctx, -20, h - 170, 110, 190, pal.wall);
+  fillRect(ctx, fridge.x, fridge.y, fridge.w, fridge.h, pal.wall);
   strokePolyline(
     ctx,
     [
-      { x: 74, y: h - 148 },
-      { x: 74, y: h - 108 },
+      { x: pxX(74, w), y: pxY(812, h) },
+      { x: pxX(74, w), y: pxY(852, h) },
     ],
     pal.line,
     4,
@@ -366,50 +374,55 @@ function drawKitchenFurniture(ctx: DrawCtx, pal: RoomPalette, w: number, h: numb
  * бочка у правого края.
  */
 function drawPantryFurniture(ctx: DrawCtx, pal: RoomPalette, w: number, h: number, base: number): void {
+  const [shelf, crates, barrel] = ROOM_FURNITURE.pantry.map((rect) => scaled(rect, w, h));
+
   // Полка под верхним краем.
-  fillRect(ctx, -20, -20, w + 40, 86, pal.wall);
+  fillRect(ctx, shelf.x, shelf.y, shelf.w, shelf.h, pal.wall);
   strokePolyline(
     ctx,
     [
-      { x: 0, y: 66 },
-      { x: w, y: 66 },
+      { x: 0, y: pxY(66, h) },
+      { x: w, y: pxY(66, h) },
     ],
     pal.line,
     3,
   );
   // Банки на полке.
   for (let k = 0; k < 5; k++) {
-    const x = 30 + k * 96;
-    fillRect(ctx, x, 12, 36, 44, pal.line);
-    fillRect(ctx, x + 5, 4, 26, 10, pal.floorAlt);
+    const x = pxX(30 + k * 96, w);
+    fillRect(ctx, x, pxY(12, h), pxX(36, w), pxY(44, h), pal.line);
+    fillRect(ctx, x + pxX(5, w), pxY(4, h), pxX(26, w), pxY(10, h), pal.floorAlt);
   }
 
   // Ящики в левом нижнем углу.
-  fillRect(ctx, -16, h - 150, 112, 150, pal.wall);
+  fillRect(ctx, crates.x, crates.y, crates.w, crates.h, pal.wall);
   strokePolyline(
     ctx,
     [
-      { x: 0, y: h - 76 },
-      { x: 96, y: h - 76 },
+      { x: 0, y: pxY(884, h) },
+      { x: pxX(96, w), y: pxY(884, h) },
     ],
     pal.line,
     3,
   );
 
   // Бочка у правого края.
-  fillCircle(ctx, w - 26, 620, 46, pal.wall);
+  const cx = barrel.x + barrel.w / 2;
+  const cy = barrel.y + barrel.h / 2;
+  const r = barrel.w / 2;
+  fillCircle(ctx, cx, cy, r, pal.wall);
   ctx.fillStyle = pal.floorAlt;
   ctx.beginPath();
-  ctx.ellipse(w - 26, 620, 30, 30, 0, 0, TAU);
+  ctx.ellipse(cx, cy, (r / 46) * 30, (r / 46) * 30, 0, 0, TAU);
   ctx.fill();
   ctx.strokeStyle = pal.line;
   ctx.lineWidth = 3;
   ctx.globalAlpha = base * 0.8;
   ctx.beginPath();
-  ctx.arc(w - 26, 620, 46, -0.6, 0.6);
+  ctx.arc(cx, cy, r, -0.6, 0.6);
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(w - 26, 620, 46, Math.PI - 0.6, Math.PI + 0.6);
+  ctx.arc(cx, cy, r, Math.PI - 0.6, Math.PI + 0.6);
   ctx.stroke();
   ctx.globalAlpha = base;
 }
@@ -419,28 +432,57 @@ function drawPantryFurniture(ctx: DrawCtx, pal: RoomPalette, w: number, h: numbe
  * в левом нижнем углу.
  */
 function drawAtticFurniture(ctx: DrawCtx, pal: RoomPalette, w: number, h: number): void {
+  const [chest, boxesTop, boxesSide, planks] = ROOM_FURNITURE.attic.map((rect) => scaled(rect, w, h));
+
   // Сундук в левом верхнем углу.
-  fillRect(ctx, -18, -18, 176, 96, pal.wall);
-  fillRect(ctx, -18, -18, 176, 12, pal.line);
-  fillRect(ctx, 60, 32, 24, 20, pal.line);
+  fillRect(ctx, chest.x, chest.y, chest.w, chest.h, pal.wall);
+  fillRect(ctx, chest.x, chest.y, chest.w, 12, pal.line);
+  fillRect(ctx, pxX(60, w), pxY(32, h), pxX(24, w), pxY(20, h), pal.line);
 
   // Коробки у правого края.
-  fillRect(ctx, w - 116, -16, 132, 74, pal.wall);
-  fillRect(ctx, w - 96, 58, 112, 66, pal.wall);
+  fillRect(ctx, boxesTop.x, boxesTop.y, boxesTop.w, boxesTop.h, pal.wall);
+  fillRect(ctx, boxesSide.x, boxesSide.y, boxesSide.w, boxesSide.h, pal.wall);
   strokePolyline(
     ctx,
     [
-      { x: w - 116, y: 22 },
-      { x: w, y: 22 },
+      { x: boxesTop.x, y: pxY(22, h) },
+      { x: w, y: pxY(22, h) },
     ],
     pal.line,
     3,
   );
 
-  // Доски в левом нижнем углу.
+  // Доски в левом нижнем углу: стопка лежит на прямоугольнике из конфига.
   for (let k = 0; k < 4; k++) {
-    fillRect(ctx, -12 + k * 5, h - 36 - k * 10, 130 - k * 9, 9, pal.wall);
+    fillRect(
+      ctx,
+      planks.x + pxX(5 * k, w),
+      planks.y + pxY(30 - 10 * k, h),
+      planks.w - pxX(6 + 9 * k, w),
+      pxY(9, h),
+      pal.wall,
+    );
   }
+}
+
+/** Прямоугольник мебели, переведённый в размер комнаты. */
+function scaled(rect: FurnitureRect, w: number, h: number): FurnitureRect {
+  return {
+    x: (rect.x * w) / SCREEN.width,
+    y: (rect.y * h) / SCREEN.height,
+    w: (rect.w * w) / SCREEN.width,
+    h: (rect.h * h) / SCREEN.height,
+  };
+}
+
+/** Точка стандартного экрана по горизонтали. */
+function pxX(value: number, w: number): number {
+  return (value * w) / SCREEN.width;
+}
+
+/** Точка стандартного экрана по вертикали. */
+function pxY(value: number, h: number): number {
+  return (value * h) / SCREEN.height;
 }
 
 /**

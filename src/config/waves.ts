@@ -23,6 +23,12 @@ export interface WavesDef {
   readonly buffShare: number;
   /** Босс. */
   readonly boss: { readonly wave: number; readonly afterShare: number; readonly kind: EnemyKind };
+  /** Сколько скрытых предметов появляется за волну. */
+  readonly itemsPerWave: { readonly min: number; readonly max: number };
+  /** Сколько длится объявление волны перед её началом, с. */
+  readonly introTime: number;
+  /** Какой обычный враг заменяется врагом с баффом. */
+  readonly buffReplaces: Readonly<Record<EnemyKind, EnemyKind>>;
 }
 
 const TOTAL_WAVES = 15;
@@ -63,4 +69,19 @@ export const WAVES: WavesDef = {
   buffFromWave: 2,
   buffShare: 0.08,
   boss: { wave: 15, afterShare: 0.6, kind: 'rat' },
+  // Дизайн 6.4: в каждой волне появляется 1–2 предмета.
+  itemsPerWave: { min: 1, max: 2 },
+  // Дизайн 6.8: перед волной идёт «Волна N» — 1,5 с.
+  introTime: 1.5,
+  // Дизайн 6.5: враги с баффами заменяют обычных.
+  buffReplaces: {
+    mouse: 'boostMouse',
+    cockroach: 'fullCockroach',
+    poisonMouse: 'poisonMouse',
+    poisonCockroach: 'poisonCockroach',
+    boostMouse: 'boostMouse',
+    fullCockroach: 'fullCockroach',
+    goldMouse: 'goldMouse',
+    rat: 'rat',
+  },
 };

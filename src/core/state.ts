@@ -100,6 +100,8 @@ export interface ItemState {
   /** Позиция. */
   x: number;
   y: number;
+  /** Игровое время, когда предмет появляется. */
+  appearsAt: number;
   /** Предмет уже взят. */
   taken: boolean;
 }
