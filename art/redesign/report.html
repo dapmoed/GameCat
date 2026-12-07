@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>GameCat · Отчёт по пиксель-арту</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --paper: #161419;
+      --panel: #211e25;
+      --surface: #2b2630;
+      --line: #453b49;
+      --text: #fff3e0;
+      --muted: #c5b6be;
+      --mint: #a4d5be;
+      --gold: #f0bf79;
+    }
+
+    * { box-sizing: border-box }
+    html { scroll-padding-top: 20px }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--text);
+      font: 16px/1.53 system-ui, sans-serif;
+    }
+    a { color: var(--mint); text-underline-offset: .24em }
+    a:hover, button:hover { color: var(--text) }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px }
+    img { display: block; image-rendering: pixelated; max-width: 100% }
+    h1, h2, h3, p { margin: 0 }
+    h1, h2 { font-family: Georgia, serif; font-weight: normal; line-height: 1.06 }
+    h1 { font-size: clamp(2.8rem, 8vw, 6.8rem); letter-spacing: -.06em }
+    h2 { font-size: clamp(2.1rem, 4vw, 3.8rem); letter-spacing: -.037em }
+    h3 { font-size: 1.18rem }
+    main { width: min(94%, 1180px); margin-inline: auto; padding-bottom: 3rem }
+    header {
+      padding-block: clamp(2.5rem, 7vw, 6rem) 2rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .eyebrow, .size { font-size: .79rem; letter-spacing: .08em; color: var(--gold) }
+    .eyebrow { margin-bottom: .65rem }
+    .lede { color: var(--muted); max-width: 63ch; margin-top: 1rem }
+    .header-content { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem }
+    .header-cat { width: clamp(70px, 17vw, 180px); height: auto; flex-shrink: 0 }
+    nav { display: flex; flex-wrap: wrap; gap: .6rem 1.5rem; margin-top: 1.6rem }
+    nav a { font-size: .92rem }
+    section { padding-block-start: 3.6rem }
+    .section-heading {
+      display: flex; flex-wrap: wrap; align-items: end; gap: .75rem 1.4rem;
+      margin-bottom: 1.2rem;
+    }
+    .section-heading p { color: var(--muted); max-width: 55ch }
+    .room-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem }
+    .room-card, .cat-card, .enemy-card, .object-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      overflow: hidden;
+    }
+    .room-head { padding: .8rem 1rem; display: flex; justify-content: space-between; gap: 8px; align-items: center }
+    .room-head small { color: var(--muted); white-space: nowrap }
+    .room-image {
+      padding: .65rem 0;
+      background: #100e12;
+      display: grid;
+      justify-items: center;
+    }
+    .room-image img { width: min(100%, 270px); height: auto; aspect-ratio: 9 / 16; object-fit: contain }
+    .room-copy { padding: .85rem 1rem 1rem; color: var(--muted) }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem }
+    .room-card .actions { padding: 0 1rem .7rem }
+    .actions a, .tile small { font-size: .79rem }
+    button {
+      padding: .35rem .62rem;
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--line);
+      font: inherit;
+      font-size: .79rem;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"] { border-color: var(--mint); color: var(--mint) }
+    .cat-list { display: grid; gap: .9rem }
+    .cat-card, .enemy-card, .object-card { padding: .85rem .95rem }
+    .cat-title { display: flex; gap: .4rem 1rem; flex-wrap: wrap; align-items: baseline; margin-bottom: .6rem }
+    .cat-title p, .enemy-card p { color: var(--muted); font-size: .9rem }
+    .cat-title a { margin-left: auto; font-size: .82rem }
+    .tile-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      gap: .55rem;
+    }
+    .tile {
+      min-width: 0;
+      position: relative;
+      display: grid;
+      grid-template-rows: 1fr auto;
+      gap: 3px;
+      padding: .3rem;
+      border-radius: 4px;
+      background: #302836;
+      color: var(--text);
+      text-align: center;
+      text-decoration: none;
+    }
+    .tile:hover { background: #403245 }
+    .tile-picture { display: flex; height: 128px; align-items: center; justify-content: center; min-width: 0 }
+    .tile img { width: auto; height: auto; max-width: 100% }
+    .tile small { min-height: 2.4em; display: grid; align-content: center; color: inherit; line-height: 1.16 }
+    .tile.compact .tile-picture { height: 70px }
+    .enemy-grid, .object-grid, .decoy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(216px, 1fr));
+      gap: .85rem;
+    }
+    .enemy-card p { margin: .25rem 0 .55rem }
+    .enemy-card .tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .enemy-card .tile-picture { height: 100px }
+    .object-card .tile-grid { margin-top: .52rem; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)) }
+    .object-card .size { display: block; margin-top: .6rem }
+    .extras { grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)) }
+    .files { display: flex; flex-wrap: wrap; gap: .6rem 1.45rem; margin-top: 1rem }
+    .notes { color: var(--muted); max-width: 78ch; margin-top: 1.1rem }
+    @media (max-width: 845px) {
+      .room-grid { grid-template-columns: 1fr }
+      .room-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start }
+      .room-head, .room-card .actions { grid-column: 1 / -1 }
+      .room-image img { width: min(100%, 270px) }
+    }
+    @media (max-width: 440px) {
+      .header-cat { width: 68px }
+      .room-card { grid-template-columns: 1fr }
+      .room-copy { font-size: .92rem }
+      .tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+      .cat-title a { margin-left: 0 }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="header-content">
+        <div>
+          <p class="eyebrow">GameCat / Отчёт по графике</p>
+          <h1>От кухни до чердака</h1>
+          <p class="lede">Новый пиксель-арт для трёх комнат, четырёх возрастов кота и восьми противников. Оригинальные PNG можно открыть из карточек.</p>
+        </div>
+        <img class="header-cat" width="64" height="64" src="sprites/cats/adult-sit.png" alt="">
+      </div>
+      <nav aria-label="Разделы отчёта">
+        <a href="#rooms">Локации</a>
+        <a href="#cats">Кот</a>
+        <a href="#enemies">Враги</a>
+        <a href="#items">Находки</a>
+        <a href="#files">Файлы и проверка</a>
+      </nav>
+    </header>
+    <section id="rooms">
+      <div class="section-heading">
+        <h2>Локации</h2>
+        <p>Откройте сцену с персонажами, чтобы оценить их размер и читаемость на фоне комнаты.</p>
+      </div>
+      <div class="room-grid"></div>
+    </section>
+    <section id="cats">
+      <div class="section-heading">
+        <h2>Четыре возраста кота</h2>
+        <p>Рыжие полосы и бирюзовый платок связывают все возрасты. У каждого по семь поз на сетке 64 × 64.</p>
+      </div>
+      <div class="cat-list"></div>
+    </section>
+    <section id="enemies">
+      <div class="section-heading">
+        <h2>Противники</h2>
+        <p>Восемь силуэтов, от обычной мыши до крысы-босса. Показаны активное состояние и оглушение.</p>
+      </div>
+      <div class="enemy-grid"></div>
+    </section>
+    <section id="items">
+      <div class="section-heading">
+        <h2>Скрытые предметы</h2>
+        <p>У девяти находок есть базовый цвет и оттенки для тех комнат, в которых они встречаются.</p>
+      </div>
+      <div class="object-grid"></div>
+    </section>
+    <section id="decoys">
+      <div class="section-heading"><h2>Обманки на полу</h2></div>
+      <div class="decoy-grid"></div>
+    </section>
+    <section id="extras">
+      <div class="section-heading"><h2>Клубок и метки</h2></div>
+      <div class="tile-grid extras"></div>
+    </section>
+    <section id="files">
+      <div class="section-heading"><h2>Файлы и проверка</h2></div>
+      <div class="files">
+        <a href="manifest.json">Манифест PNG и опорных точек</a>
+        <a href="sheets/enemies.png">Атлас противников</a>
+        <a href="sheets/items.png">Атлас предметов</a>
+        <a href="prompts.md">Исходные изображения и промпты</a>
+        <a href="verification.json">Результаты технической проверки</a>
+      </div>
+      <p class="notes" id="format-summary"></p>
+      <p class="notes">Комплект оформлен как отдельный арт-пак. Фоны собраны в цельные сцены, позы экспортированы как статические кадры. Сцены с персонажами показывают композицию и масштаб в постановочном превью.</p>
+    </section>
+  </main>
+  <script>
+    const art = {"name": "GameCat — новое художественное оформление", "logicalSize": [270, 480], "filter": "nearest", "provenance": "Сгенерировано встроенным OpenAI ImageGen для GameCat. Подготовка кадров и обманок выполнена локально. Сторонние спрайты и готовые наборы не использовались.", "cats": [{"id": "kitten", "name": "Котёнок", "description": "Большие глаза, короткий хвост и маленький платок.", "frames": [{"png": "sprites/cats/kitten-sit.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [15, 21, 50, 60], "source": "source/characters.png", "technical_checks_passed": true, "id": "sit", "name": "Покой", "atlas": {"png": "sheets/cat-kitten.png", "rect": [0, 0, 64, 64]}}, {"png": "sprites/cats/kitten-pounce.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [11, 29, 54, 60], "source": "source/kittenPoses.png", "technical_checks_passed": true, "id": "pounce", "name": "Бросок", "atlas": {"png": "sheets/cat-kitten.png", "rect": [64, 0, 64, 64]}}, {"png": "sprites/cats/kitten-bite.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [11, 32, 54, 60], "source": "source/kittenPoses.png", "technical_checks_passed": true, "id": "bite", "name": "Укус", "atlas": {"png": "sheets/cat-kitten.png", "rect": [128, 0, 64, 64]}}, {"png": "sprites/cats/kitten-yell.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [15, 21, 50, 60], "source": "source/kittenPoses.png", "technical_checks_passed": true, "id": "yell", "name": "Мяу", "atlas": {"png": "sheets/cat-kitten.png", "rect": [192, 0, 64, 64]}}, {"png": "sprites/cats/kitten-laser.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [15, 21, 50, 60], "source": "source/kittenPoses.png", "technical_checks_passed": true, "id": "laser", "name": "Лазерный взгляд", "atlas": {"png": "sheets/cat-kitten.png", "rect": [256, 0, 64, 64]}}, {"png": "sprites/cats/kitten-hurt.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [14, 21, 50, 60], "source": "source/kittenPoses.png", "technical_checks_passed": true, "id": "hurt", "name": "Отдача от удара", "atlas": {"png": "sheets/cat-kitten.png", "rect": [320, 0, 64, 64]}}, {"png": "sprites/cats/kitten-sad.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [13, 25, 52, 60], "source": "source/kittenPoses.png", "technical_checks_passed": true, "id": "sad", "name": "Поражение", "atlas": {"png": "sheets/cat-kitten.png", "rect": [384, 0, 64, 64]}}]}, {"id": "teen", "name": "Подросток", "description": "Длинные лапы, кольцом поднятый хвост и треугольный платок.", "frames": [{"png": "sprites/cats/teen-sit.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [12, 13, 52, 60], "source": "source/characters.png", "technical_checks_passed": true, "id": "sit", "name": "Покой", "atlas": {"png": "sheets/cat-teen.png", "rect": [0, 0, 64, 64]}}, {"png": "sprites/cats/teen-pounce.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [7, 28, 58, 60], "source": "source/teenPoses.png", "technical_checks_passed": true, "id": "pounce", "name": "Бросок", "atlas": {"png": "sheets/cat-teen.png", "rect": [64, 0, 64, 64]}}, {"png": "sprites/cats/teen-bite.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [8, 20, 57, 60], "source": "source/teenPoses.png", "technical_checks_passed": true, "id": "bite", "name": "Укус", "atlas": {"png": "sheets/cat-teen.png", "rect": [128, 0, 64, 64]}}, {"png": "sprites/cats/teen-yell.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [14, 13, 51, 60], "source": "source/teenPoses.png", "technical_checks_passed": true, "id": "yell", "name": "Мяу", "atlas": {"png": "sheets/cat-teen.png", "rect": [192, 0, 64, 64]}}, {"png": "sprites/cats/teen-laser.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [14, 13, 51, 60], "source": "source/teenPoses.png", "technical_checks_passed": true, "id": "laser", "name": "Лазерный взгляд", "atlas": {"png": "sheets/cat-teen.png", "rect": [256, 0, 64, 64]}}, {"png": "sprites/cats/teen-hurt.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [10, 17, 55, 60], "source": "source/teenPoses.png", "technical_checks_passed": true, "id": "hurt", "name": "Отдача от удара", "atlas": {"png": "sheets/cat-teen.png", "rect": [320, 0, 64, 64]}}, {"png": "sprites/cats/teen-sad.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [9, 22, 56, 60], "source": "source/teenPoses.png", "technical_checks_passed": true, "id": "sad", "name": "Поражение", "atlas": {"png": "sheets/cat-teen.png", "rect": [384, 0, 64, 64]}}]}, {"id": "adult", "name": "Взрослый кот", "description": "Широкая грудь, крупные полосы и латунная брошь.", "frames": [{"png": "sprites/cats/adult-sit.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [10, 7, 55, 60], "source": "source/characters.png", "technical_checks_passed": true, "id": "sit", "name": "Покой", "atlas": {"png": "sheets/cat-adult.png", "rect": [0, 0, 64, 64]}}, {"png": "sprites/cats/adult-pounce.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [4, 24, 61, 60], "source": "source/adultPoses.png", "technical_checks_passed": true, "id": "pounce", "name": "Бросок", "atlas": {"png": "sheets/cat-adult.png", "rect": [64, 0, 64, 64]}}, {"png": "sprites/cats/adult-bite.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [4, 24, 61, 60], "source": "source/adultPoses.png", "technical_checks_passed": true, "id": "bite", "name": "Укус", "atlas": {"png": "sheets/cat-adult.png", "rect": [128, 0, 64, 64]}}, {"png": "sprites/cats/adult-yell.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [12, 7, 52, 60], "source": "source/adultPoses.png", "technical_checks_passed": true, "id": "yell", "name": "Мяу", "atlas": {"png": "sheets/cat-adult.png", "rect": [192, 0, 64, 64]}}, {"png": "sprites/cats/adult-laser.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [11, 7, 54, 60], "source": "source/adultPoses.png", "technical_checks_passed": true, "id": "laser", "name": "Лазерный взгляд", "atlas": {"png": "sheets/cat-adult.png", "rect": [256, 0, 64, 64]}}, {"png": "sprites/cats/adult-hurt.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [6, 7, 58, 60], "source": "source/adultPoses.png", "technical_checks_passed": true, "id": "hurt", "name": "Отдача от удара", "atlas": {"png": "sheets/cat-adult.png", "rect": [320, 0, 64, 64]}}, {"png": "sprites/cats/adult-sad.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [6, 16, 59, 60], "source": "source/adultPoses.png", "technical_checks_passed": true, "id": "sad", "name": "Поражение", "atlas": {"png": "sheets/cat-adult.png", "rect": [384, 0, 64, 64]}}]}, {"id": "senior", "name": "Пожилой кот", "description": "Седая морда, длинные усы и плетёный платок.", "frames": [{"png": "sprites/cats/senior-sit.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [5, 4, 60, 60], "source": "source/characters.png", "technical_checks_passed": true, "id": "sit", "name": "Покой", "atlas": {"png": "sheets/cat-senior.png", "rect": [0, 0, 64, 64]}}, {"png": "sprites/cats/senior-pounce.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [2, 26, 62, 60], "source": "source/seniorPoses.png", "technical_checks_passed": true, "id": "pounce", "name": "Бросок", "atlas": {"png": "sheets/cat-senior.png", "rect": [64, 0, 64, 64]}}, {"png": "sprites/cats/senior-bite.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [2, 22, 62, 60], "source": "source/seniorPoses.png", "technical_checks_passed": true, "id": "bite", "name": "Укус", "atlas": {"png": "sheets/cat-senior.png", "rect": [128, 0, 64, 64]}}, {"png": "sprites/cats/senior-yell.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [6, 4, 59, 60], "source": "source/seniorPoses.png", "technical_checks_passed": true, "id": "yell", "name": "Мяу", "atlas": {"png": "sheets/cat-senior.png", "rect": [192, 0, 64, 64]}}, {"png": "sprites/cats/senior-laser.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [6, 4, 59, 60], "source": "source/seniorPoses.png", "technical_checks_passed": true, "id": "laser", "name": "Лазерный взгляд", "atlas": {"png": "sheets/cat-senior.png", "rect": [256, 0, 64, 64]}}, {"png": "sprites/cats/senior-hurt.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [5, 4, 60, 60], "source": "source/seniorPoses.png", "technical_checks_passed": true, "id": "hurt", "name": "Отдача от удара", "atlas": {"png": "sheets/cat-senior.png", "rect": [320, 0, 64, 64]}}, {"png": "sprites/cats/senior-sad.png", "size": [64, 64], "pivot": [32, 60], "contentBox": [4, 14, 60, 60], "source": "source/seniorPoses.png", "technical_checks_passed": true, "id": "sad", "name": "Поражение", "atlas": {"png": "sheets/cat-senior.png", "rect": [384, 0, 64, 64]}}]}], "enemies": [{"id": "mouse", "name": "Мышь", "description": "Серая шерсть, розовые уши и тонкий хвост.", "frames": [{"png": "sprites/enemies/mouse-active.png", "size": [36, 32], "pivot": [18, 16], "contentBox": [8, 8, 29, 25], "source": "source/characters.png", "technical_checks_passed": true, "id": "active", "name": "Активен", "atlas": {"png": "sheets/enemies.png", "rect": [10, 10, 36, 32]}}, {"png": "sprites/enemies/mouse-stunned.png", "size": [36, 32], "pivot": [18, 16], "contentBox": [7, 7, 30, 26], "source": "source/stun.png", "technical_checks_passed": true, "id": "stunned", "name": "Оглушён", "atlas": {"png": "sheets/enemies.png", "rect": [66, 10, 36, 32]}}]}, {"id": "cockroach", "name": "Таракан", "description": "Медный панцирь, длинные усы и шесть лап.", "frames": [{"png": "sprites/enemies/cockroach-active.png", "size": [36, 32], "pivot": [18, 16], "contentBox": [5, 8, 32, 24], "source": "source/characters.png", "technical_checks_passed": true, "id": "active", "name": "Активен", "atlas": {"png": "sheets/enemies.png", "rect": [10, 62, 36, 32]}}, {"png": "sprites/enemies/cockroach-stunned.png", "size": [36, 32], "pivot": [18, 16], "contentBox": [5, 7, 32, 25], "source": "source/stun.png", "technical_checks_passed": true, "id": "stunned", "name": "Оглушён", "atlas": {"png": "sheets/enemies.png", "rect": [66, 62, 36, 32]}}]}, {"id": "poisonMouse", "name": "Ядовитая мышь", "description": "Горбатый силуэт, лаймовые глаза и светлый череп.", "frames": [{"png": "sprites/enemies/poisonMouse-active.png", "size": [36, 32], "pivot": [18, 16], "contentBox": [7, 6, 30, 26], "source": "source/characters.png", "technical_checks_passed": true, "id": "active", "name": "Активен", "atlas": {"png": "sheets/enemies.png", "rect": [10, 114, 36, 32]}}, {"png": "sprites/enemies/poisonMouse-stunned.png", "size": [36, 32], "pivot": [18, 16], "contentBox": [6, 6, 31, 27], "source": "source/stun.png", "technical_checks_passed": true, "id": "stunned", "name": "Оглушён", "atlas": {"png": "sheets/enemies.png", "rect": [66, 114, 36, 32]}}]}, {"id": "poisonCockroach", "name": "Ядовитый таракан", "description": "Тёмно-зелёные крылья и череп на панцире.", "frames": [{"png": "sprites/enemies/poisonCockroach-active.png", "size": [36, 32], "pivot": [18, 16], "contentBox": [4, 7, 32, 25], "source": "source/characters.png", "technical_checks_passed": true, "id": "active", "name": "Активен", "atlas": {"png": "sheets/enemies.png", "rect": [10, 166, 36, 32]}}, {"png": "sprites/enemies/poisonCockroach-stunned.png", "size": [36, 32], "pivot": [18, 16], "contentBox": [4, 7, 32, 26], "source": "source/stun.png", "technical_checks_passed": true, "id": "stunned", "name": "Оглушён", "atlas": {"png": "sheets/enemies.png", "rect": [66, 166, 36, 32]}}]}, {"id": "boostMouse", "name": "Мышь-разгон", "description": "Вытянутый силуэт в рывке, прижатые уши и молния.", "frames": [{"png": "sprites/enemies/boostMouse-active.png", "size": [36, 32], "pivot": [18, 16], "contentBox": [6, 8, 31, 25], "source": "source/characters.png", "technical_checks_passed": true, "id": "active", "name": "Активен", "atlas": {"png": "sheets/enemies.png", "rect": [10, 218, 36, 32]}}, {"png": "sprites/enemies/boostMouse-stunned.png", "size": [36, 32], "pivot": [18, 16], "contentBox": [5, 5, 31, 27], "source": "source/stun.png", "technical_checks_passed": true, "id": "stunned", "name": "Оглушён", "atlas": {"png": "sheets/enemies.png", "rect": [66, 218, 36, 32]}}]}, {"id": "fullCockroach", "name": "Таракан-сытость", "description": "Синий панцирь с тремя голубыми полосами.", "frames": [{"png": "sprites/enemies/fullCockroach-active.png", "size": [36, 32], "pivot": [18, 16], "contentBox": [4, 7, 32, 26], "source": "source/characters.png", "technical_checks_passed": true, "id": "active", "name": "Активен", "atlas": {"png": "sheets/enemies.png", "rect": [10, 270, 36, 32]}}, {"png": "sprites/enemies/fullCockroach-stunned.png", "size": [36, 32], "pivot": [18, 16], "contentBox": [4, 7, 32, 26], "source": "source/stun.png", "technical_checks_passed": true, "id": "stunned", "name": "Оглушён", "atlas": {"png": "sheets/enemies.png", "rect": [66, 270, 36, 32]}}]}, {"id": "goldMouse", "name": "Золотая мышь", "description": "Латунная шерсть, круглые уши и ромбовидные искры.", "frames": [{"png": "sprites/enemies/goldMouse-active.png", "size": [36, 32], "pivot": [18, 16], "contentBox": [6, 5, 31, 27], "source": "source/characters.png", "technical_checks_passed": true, "id": "active", "name": "Активен", "atlas": {"png": "sheets/enemies.png", "rect": [10, 322, 36, 32]}}, {"png": "sprites/enemies/goldMouse-stunned.png", "size": [36, 32], "pivot": [18, 16], "contentBox": [5, 5, 32, 28], "source": "source/stun.png", "technical_checks_passed": true, "id": "stunned", "name": "Оглушён", "atlas": {"png": "sheets/enemies.png", "rect": [66, 322, 36, 32]}}]}, {"id": "rat", "name": "Крыса-босс", "description": "Дымчато-сливовая шерсть, шрам, рваное ухо и тяжёлый хвост.", "frames": [{"png": "sprites/enemies/rat-active.png", "size": [56, 52], "pivot": [28, 26], "contentBox": [5, 6, 52, 47], "source": "source/characters.png", "technical_checks_passed": true, "id": "active", "name": "Активен", "atlas": {"png": "sheets/enemies.png", "rect": [0, 364, 56, 52]}}, {"png": "sprites/enemies/rat-stunned.png", "size": [56, 52], "pivot": [28, 26], "contentBox": [4, 5, 53, 47], "source": "source/stun.png", "technical_checks_passed": true, "id": "stunned", "name": "Оглушён", "atlas": {"png": "sheets/enemies.png", "rect": [56, 364, 56, 52]}}]}], "items": [{"png": "sprites/items/fish.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [3, 8, 21, 17], "source": "source/items.png", "technical_checks_passed": true, "id": "fish", "name": "Рыбка", "variants": [{"png": "sprites/items/fish-kitchen.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [3, 8, 21, 17], "source": "sprites/items/fish.png", "technical_checks_passed": true, "id": "kitchen", "name": "Кухня"}], "atlas": {"png": "sheets/items.png", "rect": [0, 0, 24, 24]}}, {"png": "sprites/items/milk.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [8, 3, 17, 21], "source": "source/items.png", "technical_checks_passed": true, "id": "milk", "name": "Молоко", "variants": [{"png": "sprites/items/milk-kitchen.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [8, 3, 17, 21], "source": "sprites/items/milk.png", "technical_checks_passed": true, "id": "kitchen", "name": "Кухня"}], "atlas": {"png": "sheets/items.png", "rect": [24, 0, 24, 24]}}, {"png": "sprites/items/catnip.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [3, 3, 21, 21], "source": "source/items.png", "technical_checks_passed": true, "id": "catnip", "name": "Кошачья мята", "variants": [{"png": "sprites/items/catnip-kitchen.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [3, 3, 21, 21], "source": "sprites/items/catnip.png", "technical_checks_passed": true, "id": "kitchen", "name": "Кухня"}, {"png": "sprites/items/catnip-attic.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [3, 3, 21, 21], "source": "sprites/items/catnip.png", "technical_checks_passed": true, "id": "attic", "name": "Чердак"}], "atlas": {"png": "sheets/items.png", "rect": [48, 0, 24, 24]}}, {"png": "sprites/items/vitamin.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [3, 3, 21, 21], "source": "source/items.png", "technical_checks_passed": true, "id": "vitamin", "name": "Витаминка", "variants": [{"png": "sprites/items/vitamin-kitchen.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [3, 3, 21, 21], "source": "sprites/items/vitamin.png", "technical_checks_passed": true, "id": "kitchen", "name": "Кухня"}, {"png": "sprites/items/vitamin-pantry.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [3, 3, 21, 21], "source": "sprites/items/vitamin.png", "technical_checks_passed": true, "id": "pantry", "name": "Кладовая"}], "atlas": {"png": "sheets/items.png", "rect": [0, 24, 24, 24]}}, {"png": "sprites/items/cheese.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [3, 4, 21, 20], "source": "source/items.png", "technical_checks_passed": true, "id": "cheese", "name": "Сыр", "variants": [{"png": "sprites/items/cheese-pantry.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [3, 4, 21, 20], "source": "sprites/items/cheese.png", "technical_checks_passed": true, "id": "pantry", "name": "Кладовая"}], "atlas": {"png": "sheets/items.png", "rect": [24, 24, 24, 24]}}, {"png": "sprites/items/driedFish.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [3, 9, 21, 16], "source": "source/items.png", "technical_checks_passed": true, "id": "driedFish", "name": "Сушёная рыбка", "variants": [{"png": "sprites/items/driedFish-pantry.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [3, 9, 21, 16], "source": "sprites/items/driedFish.png", "technical_checks_passed": true, "id": "pantry", "name": "Кладовая"}], "atlas": {"png": "sheets/items.png", "rect": [48, 24, 24, 24]}}, {"png": "sprites/items/valerian.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [8, 3, 16, 21], "source": "source/items.png", "technical_checks_passed": true, "id": "valerian", "name": "Валерьянка", "variants": [{"png": "sprites/items/valerian-pantry.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [8, 3, 16, 21], "source": "sprites/items/valerian.png", "technical_checks_passed": true, "id": "pantry", "name": "Кладовая"}, {"png": "sprites/items/valerian-attic.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [8, 3, 16, 21], "source": "sprites/items/valerian.png", "technical_checks_passed": true, "id": "attic", "name": "Чердак"}], "atlas": {"png": "sheets/items.png", "rect": [0, 48, 24, 24]}}, {"png": "sprites/items/sausage.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [3, 7, 21, 18], "source": "source/items.png", "technical_checks_passed": true, "id": "sausage", "name": "Колбаса", "variants": [{"png": "sprites/items/sausage-attic.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [3, 7, 21, 18], "source": "sprites/items/sausage.png", "technical_checks_passed": true, "id": "attic", "name": "Чердак"}], "atlas": {"png": "sheets/items.png", "rect": [24, 48, 24, 24]}}, {"png": "sprites/items/sourCream.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [4, 3, 20, 21], "source": "source/items.png", "technical_checks_passed": true, "id": "sourCream", "name": "Сметана", "variants": [{"png": "sprites/items/sourCream-attic.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [4, 3, 20, 21], "source": "sprites/items/sourCream.png", "technical_checks_passed": true, "id": "attic", "name": "Чердак"}], "atlas": {"png": "sheets/items.png", "rect": [48, 48, 24, 24]}}], "extras": [{"png": "sprites/extras/yarn.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [3, 5, 21, 19], "source": "source/items.png", "technical_checks_passed": true, "name": "Клубок"}, {"png": "sprites/extras/skull.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [3, 3, 21, 21], "source": "source/items.png", "technical_checks_passed": true, "name": "Знак яда"}, {"png": "sprites/extras/bolt.png", "size": [24, 24], "pivot": [12, 12], "contentBox": [6, 3, 18, 21], "source": "source/items.png", "technical_checks_passed": true, "name": "Знак разгона"}, {"png": "sprites/extras/stun-stars.png", "size": [16, 16], "pivot": [8, 8], "contentBox": [2, 6, 13, 10], "source": "build.py", "technical_checks_passed": true, "name": "Звёзды оглушения"}, {"png": "sprites/extras/item-glint.png", "size": [16, 16], "pivot": [8, 8], "contentBox": [5, 5, 10, 10], "source": "build.py", "technical_checks_passed": true, "name": "Блик находки"}], "rooms": [{"png": "rooms/kitchen.png", "size": [270, 480], "pivot": [0, 0], "contentBox": [0, 0, 270, 480], "source": "source/kitchen.png", "technical_checks_passed": true, "id": "kitchen", "name": "Кухня", "waves": "Волны 1–5", "description": "Утренний свет и приглушённый нефритовый пол. По краям раковина с посудой, плита с чайником, холодильник, специи, зелень и корзины.", "scene": "preview/kitchen-scene.png", "decoys": [{"png": "sprites/decoys/kitchen-stain.png", "size": [16, 16], "pivot": [8, 8], "contentBox": [4, 5, 12, 10], "source": "build.py", "technical_checks_passed": true, "name": "Пятно"}, {"png": "sprites/decoys/kitchen-crumbs.png", "size": [16, 16], "pivot": [8, 8], "contentBox": [5, 6, 12, 10], "source": "build.py", "technical_checks_passed": true, "name": "Крошки"}, {"png": "sprites/decoys/kitchen-shadow.png", "size": [16, 16], "pivot": [8, 8], "contentBox": [4, 5, 12, 10], "source": "build.py", "technical_checks_passed": true, "name": "Тень"}]}, {"png": "rooms/pantry.png", "size": [270, 480], "pivot": [0, 0], "contentBox": [0, 0, 270, 480], "source": "source/pantry.png", "technical_checks_passed": true, "id": "pantry", "name": "Кладовая", "waves": "Волны 6–10", "description": "Серо-синий каменный пол и медовые деревянные полки. Банки, мешки, ящики, бочки и хозяйственные мелочи собираются в углах и у стен.", "scene": "preview/pantry-scene.png", "decoys": [{"png": "sprites/decoys/pantry-crack.png", "size": [16, 16], "pivot": [8, 8], "contentBox": [4, 5, 12, 11], "source": "build.py", "technical_checks_passed": true, "name": "Трещина"}, {"png": "sprites/decoys/pantry-pebbles.png", "size": [16, 16], "pivot": [8, 8], "contentBox": [5, 6, 11, 10], "source": "build.py", "technical_checks_passed": true, "name": "Камешки"}, {"png": "sprites/decoys/pantry-dust.png", "size": [16, 16], "pivot": [8, 8], "contentBox": [5, 5, 11, 10], "source": "build.py", "technical_checks_passed": true, "name": "Пыль"}]}, {"png": "rooms/attic.png", "size": [270, 480], "pivot": [0, 0], "contentBox": [0, 0, 270, 480], "source": "source/attic.png", "technical_checks_passed": true, "id": "attic", "name": "Чердак", "waves": "Волны 11–15", "description": "Старая доска в сливовых тенях. В лунном свете видны сундук, письма, коробки, ткани, игрушки и швейные принадлежности.", "scene": "preview/attic-scene.png", "decoys": [{"png": "sprites/decoys/attic-knot.png", "size": [16, 16], "pivot": [8, 8], "contentBox": [4, 5, 11, 10], "source": "build.py", "technical_checks_passed": true, "name": "Сучок"}, {"png": "sprites/decoys/attic-stain.png", "size": [16, 16], "pivot": [8, 8], "contentBox": [4, 5, 12, 10], "source": "build.py", "technical_checks_passed": true, "name": "Старое пятно"}, {"png": "sprites/decoys/attic-dust.png", "size": [16, 16], "pivot": [8, 8], "contentBox": [5, 5, 12, 10], "source": "build.py", "technical_checks_passed": true, "name": "Пыль"}]}], "sources": [{"png": "source/adultPoses.png", "sha256": "c04ea27b54252eba3f7012305d7f906a2bdf8c1c51a5746c7105ccc671a1ea2f"}, {"png": "source/attic.png", "sha256": "b947867bad5d1f371b81f801c83f956e0ff7cd5cc746eaeab9f3e0b8d3fc5401"}, {"png": "source/characters.png", "sha256": "3cd129e62c54cbda805e7b44fb5cf0c92c188b7f0fc7594d0860b41bd3db37c5"}, {"png": "source/items.png", "sha256": "f433dfd27aeab2a7f77c9c985a31e5d5bad2ef579eb54bfdb36588daec27c6fe"}, {"png": "source/kitchen.png", "sha256": "98b2037679c3b6a976ba807c62b302365af7d46e5597cccb808efb7aef66f89a"}, {"png": "source/kittenPoses.png", "sha256": "0fa44706fc37659b4d1df36c25c31a93bc7f9d71ffd1612a834dcb1626b04be5"}, {"png": "source/pantry.png", "sha256": "4318b38f1efe28604d8d2faea07fe5341851ccf720fa0ffed8bae543a8acf6b3"}, {"png": "source/seniorPoses.png", "sha256": "c9ed889fddb85819a2aa679c0deef41409932d61942994d8ec2bd55678bdaa01"}, {"png": "source/stun.png", "sha256": "2244e6c6f85caab2165d56ad4d016feba754687d60fce84c2ebc37c52a7caf11"}, {"png": "source/teenPoses.png", "sha256": "75b0477fd799a401992abe4030c547cb953b0400d43a52269e2db0ac99aed86c"}]};
+
+    function tiles(assets, compact = false) {
+      return assets.map(asset => {
+        const [width, height] = asset.size;
+        const zoom = compact ? 2 : width > 56 ? 2 : 3;
+        return `<a class="tile ${compact ? "compact" : ""}" href="${asset.png}" aria-label="${asset.name}, PNG ${width} на ${height}"><span class="tile-picture"><img width="${width}" height="${height}" src="${asset.png}" loading="lazy" alt="" style="width:${width * zoom}px;height:auto"></span><small>${asset.name}</small></a>`;
+      }).join("");
+    }
+
+    document.querySelector(".room-grid").innerHTML = art.rooms.map(room => `
+      <article class="room-card">
+        <div class="room-head"><h3>${room.name}</h3><small>${room.waves}</small></div>
+        <div class="actions">
+          <button type="button" aria-pressed="false" data-room="${room.id}">С персонажами</button>
+          <a href="${room.png}">Фон PNG</a>
+        </div>
+        <a class="room-image" href="${room.png}"><img width="270" height="480" src="${room.png}" alt="${room.name}, пиксельная локация"></a>
+        <div class="room-copy">
+          <p>${room.description}</p>
+        </div>
+      </article>`).join("");
+
+    for (const button of document.querySelectorAll("button[data-room]")) {
+      button.addEventListener("click", () => {
+        const room = art.rooms.find(entry => entry.id === button.dataset.room);
+        const active = button.getAttribute("aria-pressed") !== "true";
+        const link = button.closest("article").querySelector(".room-image");
+        link.href = active ? room.scene : room.png;
+        link.firstElementChild.src = link.href;
+        link.firstElementChild.alt = `${room.name}${active ? " с персонажами в игровом масштабе" : ", пиксельная локация"}`;
+        button.setAttribute("aria-pressed", active);
+      });
+    }
+
+    document.querySelector(".cat-list").innerHTML = art.cats.map(cat => `
+      <article class="cat-card">
+        <div class="cat-title"><h3>${cat.name}</h3><p>${cat.description}</p><a href="${cat.frames[0].atlas.png}">Лист поз</a></div>
+        <div class="tile-grid">${tiles(cat.frames)}</div>
+      </article>`).join("");
+
+    document.querySelector(".enemy-grid").innerHTML = art.enemies.map(enemy => `
+      <article class="enemy-card"><h3>${enemy.name}</h3><p>${enemy.description}</p>
+        <div class="tile-grid">${tiles(enemy.frames)}</div>
+      </article>`).join("");
+
+    document.querySelector(".object-grid").innerHTML = art.items.map(item => `
+      <article class="object-card"><h3>${item.name}</h3>
+        <div class="tile-grid">${tiles([{ ...item, name: "Базовый" }, ...item.variants], true)}</div>
+      </article>`).join("");
+
+    document.querySelector(".decoy-grid").innerHTML = art.rooms.map(room => `
+      <article class="object-card"><h3>${room.name}</h3>
+        <div class="tile-grid">${tiles(room.decoys, true)}</div>
+      </article>`).join("");
+
+    document.querySelector(".extras").innerHTML = tiles(art.extras, true);
+    const transparentCount = art.cats.flatMap(cat => cat.frames).length
+      + art.enemies.flatMap(enemy => enemy.frames).length + art.items.length
+      + art.items.flatMap(item => item.variants).length
+      + art.rooms.flatMap(room => room.decoys).length + art.extras.length;
+    document.querySelector("#format-summary").textContent =
+      `${transparentCount} отдельных PNG-спрайтов с прозрачным фоном и ${art.rooms.length} фона 270 × 480. На спрайтах края имеют альфу 0 или 255. Для увеличения используется ближайший сосед. ${art.provenance}`;
+  </script>
+</body>
+</html>

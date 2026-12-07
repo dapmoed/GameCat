@@ -1,0 +1,416 @@
+{
+  "assets": 82,
+  "characterFrames": 44,
+  "results": [
+    {
+      "png": "sprites/cats/kitten-sit.png",
+      "bytes": 2661,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/kitten-pounce.png",
+      "bytes": 2529,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/kitten-bite.png",
+      "bytes": 2680,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/kitten-yell.png",
+      "bytes": 2604,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/kitten-laser.png",
+      "bytes": 2602,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/kitten-hurt.png",
+      "bytes": 2905,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/kitten-sad.png",
+      "bytes": 2606,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/teen-sit.png",
+      "bytes": 3258,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/teen-pounce.png",
+      "bytes": 2497,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/teen-bite.png",
+      "bytes": 3379,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/teen-yell.png",
+      "bytes": 2991,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/teen-laser.png",
+      "bytes": 3171,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/teen-hurt.png",
+      "bytes": 3377,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/teen-sad.png",
+      "bytes": 2696,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/adult-sit.png",
+      "bytes": 4521,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/adult-pounce.png",
+      "bytes": 3767,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/adult-bite.png",
+      "bytes": 4279,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/adult-yell.png",
+      "bytes": 3930,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/adult-laser.png",
+      "bytes": 4261,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/adult-hurt.png",
+      "bytes": 4994,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/adult-sad.png",
+      "bytes": 4076,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/senior-sit.png",
+      "bytes": 5757,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/senior-pounce.png",
+      "bytes": 3836,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/senior-bite.png",
+      "bytes": 4469,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/senior-yell.png",
+      "bytes": 5102,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/senior-laser.png",
+      "bytes": 5459,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/senior-hurt.png",
+      "bytes": 5348,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/cats/senior-sad.png",
+      "bytes": 4774,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/enemies/mouse-active.png",
+      "bytes": 837,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/enemies/mouse-stunned.png",
+      "bytes": 1135,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/enemies/cockroach-active.png",
+      "bytes": 949,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/enemies/cockroach-stunned.png",
+      "bytes": 1006,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/enemies/poisonMouse-active.png",
+      "bytes": 1119,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/enemies/poisonMouse-stunned.png",
+      "bytes": 1375,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/enemies/poisonCockroach-active.png",
+      "bytes": 1004,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/enemies/poisonCockroach-stunned.png",
+      "bytes": 1102,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/enemies/boostMouse-active.png",
+      "bytes": 954,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/enemies/boostMouse-stunned.png",
+      "bytes": 1332,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/enemies/fullCockroach-active.png",
+      "bytes": 1086,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/enemies/fullCockroach-stunned.png",
+      "bytes": 1154,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/enemies/goldMouse-active.png",
+      "bytes": 1364,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/enemies/goldMouse-stunned.png",
+      "bytes": 1489,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/enemies/rat-active.png",
+      "bytes": 3309,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/enemies/rat-stunned.png",
+      "bytes": 3549,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/items/fish.png",
+      "bytes": 492,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/items/milk.png",
+      "bytes": 444,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/items/catnip.png",
+      "bytes": 663,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/items/vitamin.png",
+      "bytes": 558,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/items/cheese.png",
+      "bytes": 652,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/items/driedFish.png",
+      "bytes": 377,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/items/valerian.png",
+      "bytes": 416,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/items/sausage.png",
+      "bytes": 442,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/items/sourCream.png",
+      "bytes": 688,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/extras/yarn.png",
+      "bytes": 663,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/extras/skull.png",
+      "bytes": 802,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/extras/bolt.png",
+      "bytes": 506,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/extras/stun-stars.png",
+      "bytes": 103,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/extras/item-glint.png",
+      "bytes": 107,
+      "checks_passed": true
+    },
+    {
+      "png": "rooms/kitchen.png",
+      "bytes": 73219,
+      "checks_passed": true
+    },
+    {
+      "png": "rooms/pantry.png",
+      "bytes": 83478,
+      "checks_passed": true
+    },
+    {
+      "png": "rooms/attic.png",
+      "bytes": 77013,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/items/fish-kitchen.png",
+      "bytes": 471,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/items/milk-kitchen.png",
+      "bytes": 421,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/items/catnip-kitchen.png",
+      "bytes": 638,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/items/catnip-attic.png",
+      "bytes": 632,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/items/vitamin-kitchen.png",
+      "bytes": 535,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/items/vitamin-pantry.png",
+      "bytes": 541,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/items/cheese-pantry.png",
+      "bytes": 624,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/items/driedFish-pantry.png",
+      "bytes": 378,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/items/valerian-pantry.png",
+      "bytes": 402,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/items/valerian-attic.png",
+      "bytes": 402,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/items/sausage-attic.png",
+      "bytes": 428,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/items/sourCream-attic.png",
+      "bytes": 651,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/decoys/kitchen-stain.png",
+      "bytes": 122,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/decoys/kitchen-crumbs.png",
+      "bytes": 109,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/decoys/kitchen-shadow.png",
+      "bytes": 116,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/decoys/pantry-crack.png",
+      "bytes": 93,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/decoys/pantry-pebbles.png",
+      "bytes": 116,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/decoys/pantry-dust.png",
+      "bytes": 108,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/decoys/attic-knot.png",
+      "bytes": 117,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/decoys/attic-stain.png",
+      "bytes": 135,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/decoys/attic-dust.png",
+      "bytes": 102,
+      "checks_passed": true
+    }
+  ]
+}
