@@ -62,9 +62,9 @@ export interface CatState {
   lungeTimer: number;
   /** Сколько длится укус. */
   biteTimer: number;
-  /** Перезарядка крика. */
+  /** Через сколько секунд крик снова доступен. */
   yellCooldown: number;
-  /** Перезарядка лазера. */
+  /** Через сколько секунд лазер снова сработает. */
   laserCooldown: number;
 }
 
@@ -88,6 +88,22 @@ export interface EnemyState {
   dirY: number;
   /** Фаза зигзага. */
   zigzagPhase: number;
+  /** До какого времени враг оглушён и лежит на спине. */
+  stunUntil: number;
+}
+
+/** Летящий снаряд кота: бросок клубка. */
+export interface ProjectileState {
+  /** Номер снаряда в партии. */
+  id: number;
+  /** Позиция. */
+  x: number;
+  y: number;
+  /** Направление полёта. */
+  dirX: number;
+  dirY: number;
+  /** Номер цели, если она ещё жива. */
+  targetId: number | null;
 }
 
 /** Состояние скрытого предмета. */
@@ -153,6 +169,8 @@ export interface GameState {
   cat: CatState;
   /** Враги. */
   enemies: EnemyState[];
+  /** Снаряды кота. */
+  projectiles: ProjectileState[];
   /** Предметы. */
   items: ItemState[];
   /** Волна. */
@@ -163,6 +181,8 @@ export interface GameState {
   nextEnemyId: number;
   /** Следующий номер предмета. */
   nextItemId: number;
+  /** Следующий номер снаряда. */
+  nextProjectileId: number;
   /** Статистика. */
   stats: GameStats;
 }
@@ -204,6 +224,7 @@ export function createGameState(seed: number): GameState {
       laserCooldown: 0,
     },
     enemies: [],
+    projectiles: [],
     items: [],
     wave: {
       number: 1,
@@ -219,6 +240,7 @@ export function createGameState(seed: number): GameState {
     upgrades: {},
     nextEnemyId: 1,
     nextItemId: 1,
+    nextProjectileId: 1,
     stats: { kills: 0, itemsUsed: 0, damageTaken: 0 },
   };
 }

@@ -2,8 +2,9 @@
  * Враги: появление, движение, укусы и воровство. Раздел дизайна 6.3, 6.5.
  *
  * Враг ползёт к центру по прямой. Таракан идёт зигзагом, золотая мышь
- * убегает от центра и уходит за край — её нельзя догнать. У кота враг
- * кусает, а ядовитый — ворует сытость.
+ * держит направление появления и пробегает комнату насквозь. У кота враг
+ * кусает, а ядовитый — ворует сытость. Оглушённый враг лежит на спине:
+ * не ползёт и не действует.
  */
 import type { EnemyState, GameState } from './state';
 import type { EnemyKind } from '../config/enemies';
@@ -44,6 +45,7 @@ export function spawnEnemy(state: GameState, kind: EnemyKind, x: number, y: numb
     dirX: dx / length,
     dirY: dy / length,
     zigzagPhase: 0,
+    stunUntil: 0,
   };
   state.nextEnemyId += 1;
   state.enemies.push(enemy);
@@ -69,6 +71,9 @@ export function updateEnemies(state: GameState, dt: number): void {
   const survivors: EnemyState[] = [];
 
   for (const enemy of state.enemies) {
+    // Оглушённый враг лежит на спине: не ползёт и не действует.
+    if (state.time < enemy.stunUntil) continue;
+
     moveEnemy(enemy, dt, multiplier);
     actOnCat(state, enemy, dt);
 
