@@ -11,7 +11,9 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "shots": "node scripts/shots.mjs",
-    "balance": "node scripts/balance.mjs"
+    "balance": "node scripts/balance.mjs",
+    "game-shots": "node scripts/game-shots.mjs",
+    "game-play": "node scripts/game-play.mjs"
   },
   "license": "ISC",
   "engines": {
