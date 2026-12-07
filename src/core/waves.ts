@@ -15,6 +15,7 @@ import { ROOM_NAMES } from '../config/rooms';
 import { SCREEN } from '../config/screen';
 import { spawnEnemy } from './enemies';
 import { spawnItemsForWave } from './items';
+import { effectiveBuffShare as buffShare } from './upgrades';
 
 /** Комната волны: кухня, потом кладовая, потом чердак. */
 export function waveRoom(wave: number): RoomId {
@@ -83,8 +84,7 @@ export function waveComposition(state: GameState, wave: number): EnemyKind[] {
 
 /** Доля врагов с баффами с учётом улучшения «Удача». */
 export function effectiveBuffShare(state: GameState): number {
-  const luck = state.upgrades.luck ?? 0;
-  return WAVES.buffShare + luck * 0.25;
+  return buffShare(state);
 }
 
 /** Начинает волну: объявление, потом бой. */
@@ -101,6 +101,11 @@ export function startWave(state: GameState, wave: number): void {
     composition: waveComposition(state, wave),
   };
   state.phase = 'intro';
+}
+
+/** Следующая волна: вызывается после выбора улучшения. */
+export function startNextWave(state: GameState): void {
+  startWave(state, state.wave.number + 1);
 }
 
 /** Волна закончена: все враги появились и съедены, убиты или убежали. */

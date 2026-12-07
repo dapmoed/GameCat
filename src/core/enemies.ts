@@ -13,6 +13,7 @@ import { WAVES } from '../config/waves';
 import { CAT } from '../config/cat';
 import { SCREEN } from '../config/screen';
 import { damageCat, feedCat } from './cat';
+import { effectiveBiteDamage } from './upgrades';
 
 /** Насколько сильно таракан уходит в сторону от прямой к центру, рад. */
 const ZIGZAG_ANGLE = 0.45;
@@ -131,7 +132,7 @@ function actOnCat(state: GameState, enemy: EnemyState, dt: number): void {
     // Сравнение с допуском: время накапливается шагами, и на ровном
     // периоде таймер может остаться на крошечном остатке.
     if (enemy.biteTimer <= TIMER_EPS) {
-      damageCat(state, def.bite.damage);
+      damageCat(state, effectiveBiteDamage(state, def.bite.damage));
       // После действия — пауза `CAT.minActionDelay`.
       enemy.biteTimer = Math.max(def.bite.every, CAT.minActionDelay);
     }

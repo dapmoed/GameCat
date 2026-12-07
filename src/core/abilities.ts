@@ -15,6 +15,12 @@ import { SCREEN } from '../config/screen';
 import type { EnemyState, GameState } from './state';
 import { killEnemy } from './enemies';
 import { healCat } from './cat';
+import {
+  effectiveBallRange,
+  effectiveLaserPeriod,
+  effectiveYellCooldown,
+  effectiveYellRadius,
+} from './upgrades';
 
 /** Допуск таймеров, с: время накапливается шагами, и остаток может быть ненулевым. */
 const TIMER_EPS = 1e-9;
@@ -74,10 +80,11 @@ export function updateAge(state: GameState): void {
  */
 export function useYell(state: GameState): boolean {
   if (!canUseAbility(state, 'yell')) return false;
-  state.cat.yellCooldown = ABILITIES.yell.cooldown;
+  state.cat.yellCooldown = effectiveYellCooldown(state);
 
+  const radius = effectiveYellRadius(state);
   for (const enemy of state.enemies) {
-    if (distance(enemy.x, enemy.y, state.cat.x, state.cat.y) <= ABILITIES.yell.radius) {
+    if (distance(enemy.x, enemy.y, state.cat.x, state.cat.y) <= radius) {
       enemy.stunUntil = Math.max(enemy.stunUntil, state.time + ABILITIES.yell.stunTime);
     }
   }
@@ -98,7 +105,7 @@ export function useBall(state: GameState, enemyId: number): boolean {
 
   const fromCenter = distance(enemy.x, enemy.y, SCREEN.catX, SCREEN.catY);
   if (fromCenter <= ABILITIES.ball.minRange) return false;
-  if (fromCenter > ABILITIES.ball.maxRange) return false;
+  if (fromCenter > effectiveBallRange(state)) return false;
 
   const dx = enemy.x - state.cat.x;
   const dy = enemy.y - state.cat.y;
@@ -127,7 +134,7 @@ export function useLaser(state: GameState): boolean {
   if (!target) return false;
 
   damageWithoutEating(state, target);
-  state.cat.laserCooldown = ABILITIES.laser.period;
+  state.cat.laserCooldown = effectiveLaserPeriod(state);
   return true;
 }
 

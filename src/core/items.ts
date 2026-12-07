@@ -14,6 +14,7 @@ import { WAVES } from '../config/waves';
 import { gameRng } from './state';
 import { addBuff } from './eating';
 import { feedCat, healCat } from './cat';
+import { effectiveItemsPerWave } from './upgrades';
 
 /** Отступ от мебели, px: предмет не должен лежать на краю тумбы. */
 const FURNITURE_MARGIN = 14;
@@ -26,10 +27,7 @@ const PLACE_MARGIN = 24;
 
 /** Сколько предметов появляется за волну, с учётом улучшения «Чутьё». */
 export function itemsPerWave(state: GameState): number {
-  const sense = state.upgrades.sense ?? 0;
-  const max = WAVES.itemsPerWave.max + sense;
-  const min = WAVES.itemsPerWave.min + sense;
-  return min + (max - min);
+  return effectiveItemsPerWave(state);
 }
 
 /** Появление предметов волны: места и моменты времени выбирает генератор. */

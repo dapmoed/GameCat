@@ -9,6 +9,7 @@ import type { BuffState, EnemyState, GameState } from './state';
 import { ENEMIES } from '../config/enemies';
 import { CAT } from '../config/cat';
 import { damageCat, feedCat } from './cat';
+import { effectivePoisonDamage, effectivePoisonDuration } from './upgrades';
 
 /** Съедает врага: сытость, опыт, яд и бафф. */
 export function eatEnemy(state: GameState, enemy: EnemyState): void {
@@ -18,9 +19,12 @@ export function eatEnemy(state: GameState, enemy: EnemyState): void {
   state.cat.xp += xpGain(state, def.eat.xp);
 
   if (def.poison) {
-    damageCat(state, def.poison.damage);
+    damageCat(state, effectivePoisonDamage(state, def.poison.damage));
     // Яд обновляет срок: отравление не накапливается.
-    state.cat.poisonUntil = Math.max(state.cat.poisonUntil, state.time + def.poison.duration);
+    state.cat.poisonUntil = Math.max(
+      state.cat.poisonUntil,
+      state.time + effectivePoisonDuration(state, def.poison.duration),
+    );
   }
 
   if (def.buff) {
@@ -63,12 +67,6 @@ export function addBuff(state: GameState, buff: BuffState): void {
 /** Сытость не падает, пока действует бафф «Сытость». */
 export function isFullBuffed(state: GameState): boolean {
   return hasBuff(state, 'full');
-}
-
-/** Урон от укуса с учётом улучшения «Толстая шкура»: множитель даёт вызывающий код. */
-export function biteDamageMultiplier(state: GameState): number {
-  const levels = state.upgrades.hide ?? 0;
-  return Math.pow(0.88, levels);
 }
 
 /** Скорость падения сытости с учётом отравления. */

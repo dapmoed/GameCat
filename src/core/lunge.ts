@@ -11,6 +11,7 @@ import { CAT } from '../config/cat';
 import { SCREEN } from '../config/screen';
 import { killEnemy } from './enemies';
 import { eatEnemy } from './eating';
+import { effectiveLungeSpeed } from './upgrades';
 
 /** Насколько близко кот должен подойти к врагу, чтобы укусить, px. */
 const BITE_REACH = 8;
@@ -39,11 +40,8 @@ export function isLunging(state: GameState): boolean {
   return state.cat.lungePhase !== 'idle';
 }
 
-/** Скорость броска с учётом баффа «Разгон». */
-export function effectiveLungeSpeed(state: GameState): number {
-  const haste = state.cat.buffs.find((buff) => buff.kind === 'haste');
-  return CAT.lungeSpeed * (haste ? haste.strength : 1);
-}
+/** Скорость броска с учётом улучшения «Быстрые лапы» и баффа «Разгон». */
+export { effectiveLungeSpeed } from './upgrades';
 
 /** Наносит врагу одно попадание. Враг с последним попаданием исчезает. */
 export function hitEnemy(state: GameState, enemy: EnemyState): void {
