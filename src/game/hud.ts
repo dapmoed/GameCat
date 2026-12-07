@@ -13,7 +13,7 @@ import { HUD } from '../config/screen';
 import { PALETTE } from '../config/palette';
 import { ROOM_NAMES } from '../config/rooms';
 import { waveRoomName } from '../core/waves';
-import { canUseAbility } from '../core/abilities';
+import { canUseAbility, hasAbility } from '../core/abilities';
 import { effectiveYellCooldown } from '../core/upgrades';
 
 /** Что показывают шкалы. */
@@ -38,12 +38,22 @@ export interface HudModel {
   age: CatAge;
   /** Готов ли крик. */
   yellReady: boolean;
+  /** Крик ещё не открыт по возрасту. */
+  yellLocked: boolean;
   /** Остаток перезарядки крика, 0..1. */
   yellCooldown: number;
   /** Доступен ли клубок. */
   canBall: boolean;
+  /** Клубок ещё не открыт по возрасту. */
+  ballLocked: boolean;
+  /** Через сколько секунд клубок снова можно кинуть. */
+  ballCooldown: number;
   /** Доступен ли лазер. */
   canLaser: boolean;
+  /** Сколько врагов убито в волне. */
+  waveKilled: number;
+  /** Сколько врагов запланировано в волне. */
+  waveTotal: number;
   /** Подсказка игроку, если она нужна. */
   hint: string;
 }
@@ -73,9 +83,14 @@ export function hudModel(state: GameState): HudModel {
     room: waveRoomName(state.wave.number) || ROOM_NAMES[state.wave.room],
     age: cat.age,
     yellReady: canUseAbility(state, 'yell'),
+    yellLocked: !hasAbility(state, 'yell'),
     yellCooldown: yellCooldownRatio(state),
     canBall: canUseAbility(state, 'ball'),
+    ballLocked: !hasAbility(state, 'ball'),
+    ballCooldown: Math.max(0, state.cat.ballCooldown),
     canLaser: canUseAbility(state, 'laser'),
+    waveKilled: state.wave.killed,
+    waveTotal: state.wave.total,
     hint: state.stats.kills === 0 && state.wave.number === 1 ? 'Нажимай на врагов' : '',
   };
 }
@@ -137,7 +152,76 @@ export function drawHud(ctx: DrawCtx, model: HudModel): void {
   }
 
   drawButton(ctx, HUD.pause, 'Пауза', false);
-  drawButton(ctx, HUD.yell, 'Мяу!', !model.yellReady);
+  // Кнопка крика появляется, когда кот уже может кричать.
+  if (!model.yellLocked) drawButton(ctx, HUD.yell, 'Мяу!', !model.yellReady);
+  // Панель клубка — только когда бросок открыт.
+  if (!model.ballLocked) drawBallPanel(ctx, model);
+  drawWaveCounter(ctx, model);
+}
+
+/**
+ * Счёт волны: сколько врагов запланировано и сколько уже убито.
+ */
+function drawWaveCounter(ctx: DrawCtx, model: HudModel): void {
+  const rect = HUD.counter;
+  ctx.fillStyle = PALETTE.hud.panel;
+  ctx.beginPath();
+  ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 8);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.fillStyle = PALETTE.hud.text;
+  ctx.font = '14px system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`Убито ${model.waveKilled} из ${model.waveTotal}`, rect.x + 10, rect.y + rect.h / 2 + 1);
+
+  // Полоска доли волны, пройденной.
+  const barX = rect.x + 140;
+  const barW = rect.w - 150;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+  ctx.fillRect(barX, rect.y + 8, barW, 8);
+  const ratio = model.waveTotal > 0 ? Math.min(1, model.waveKilled / model.waveTotal) : 0;
+  ctx.fillStyle = PALETTE.hud.health;
+  ctx.fillRect(barX, rect.y + 8, barW * ratio, 8);
+}
+
+/**
+ * Панель клубка: видно, открыт ли бросок, готов ли он и когда снова можно кинуть.
+ */
+function drawBallPanel(ctx: DrawCtx, model: HudModel): void {
+  const rect = HUD.ball;
+  const ready = model.canBall;
+
+  ctx.fillStyle = PALETTE.hud.panel;
+  ctx.beginPath();
+  ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 8);
+  ctx.fill();
+  ctx.strokeStyle = ready ? PALETTE.effects.buff : 'rgba(0, 0, 0, 0.4)';
+  ctx.lineWidth = ready ? 2 : 1;
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = PALETTE.hud.text;
+  ctx.font = 'bold 16px system-ui, sans-serif';
+
+  let title: string;
+  let caption: string;
+  if (ready) {
+    title = 'Клубок готов';
+    caption = 'нажми на далёкого врага';
+  } else {
+    title = `Клубок: ${Math.ceil(model.ballCooldown)} с`;
+    caption = 'перезарядка';
+  }
+
+  ctx.fillText(title, rect.x + rect.w / 2, rect.y + 13);
+  ctx.font = '12px system-ui, sans-serif';
+  ctx.fillStyle = PALETTE.hud.text;
+  ctx.fillText(caption, rect.x + rect.w / 2, rect.y + 30);
 }
 
 /** Рисует полоску с числом. */

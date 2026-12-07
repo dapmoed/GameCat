@@ -7,6 +7,8 @@
  */
 import type { GameState } from '../core/state';
 import { createGameState } from '../core/state';
+import type { EnemyKind } from '../config/enemies';
+import { WAVES } from '../config/waves';
 import { step, STEP } from '../core/step';
 import { startWave, startNextWave } from '../core/waves';
 import { requestTarget } from '../core/lunge';
@@ -20,6 +22,8 @@ import { fitCanvas, fitScreen } from '../render/canvas';
 import { hitTest, pointerToLogical } from './input';
 import { drawFrame } from './render';
 import { hudModel, drawHud } from './hud';
+import { drawHelpCard, helpCard, HELP_TIME } from './help';
+import type { HelpCard } from './help';
 import { screenModel } from './screens';
 import type { ScreenModel } from './screens';
 import { addEffect, pruneEffects } from './effects';
@@ -32,9 +36,9 @@ import type { Player } from '../audio/player';
 /** Названия возрастов для объявления. */
 const AGE_TEXT = {
   kitten: 'Котёнок',
-  teen: 'Теперь я подросток!',
-  adult: 'Взрослый кот',
-  senior: 'Пожилой кот',
+  teen: 'Подросток — теперь можно кидать клубок!',
+  adult: 'Взрослый кот — теперь можно кричать!',
+  senior: 'Пожилой кот — лазерные глаза!',
 } as const;
 
 /** Полоса вокруг поля, где нажатие ещё считается нажатием на игру, px. */
@@ -79,6 +83,17 @@ export class App {
 
   /** Состав карточек улучшений: по нему видно, что карточки изменились. */
   private cardSignature = '';
+
+  /** Каких врагов игрок уже видел: справка показывается только в первый раз. */
+  private seenEnemies = new Set<EnemyKind>();
+  /** Очередь справок: новые враги этой волны. */
+  private helpQueue: EnemyKind[] = [];
+  /** Показываемая сейчас справка. */
+  private helpCard: HelpCard | null = null;
+  /** До какого времени висит текущая справка. */
+  private helpUntil = 0;
+  /** Для какой волны собрана очередь справок. */
+  private helpWave = 0;
 
   private scale = 1;
   private accumulator = 0;
@@ -140,6 +155,8 @@ export class App {
     if (this.paused) return;
     if (state.phase !== 'intro' && state.phase !== 'fight') return;
 
+    this.updateHelp(state);
+
     const before = takeSnapshot(state);
     const age = state.cat.age;
     const room = state.wave.room;
@@ -159,6 +176,51 @@ export class App {
     }
 
     pruneEffects(this.effects, state.time);
+  }
+
+  /**
+   * Справка о новых врагах: показывается в объявлении волны.
+   *
+   * Пока висит карточка, объявление волны продолжается: врагов на поле ещё
+   * нет, и справку можно спокойно прочитать, ничего не теряя.
+   */
+  private updateHelp(state: GameState): void {
+    if (state.phase !== 'intro') return;
+
+    if (this.helpCard && state.time >= this.helpUntil) this.helpCard = null;
+
+    if (!this.helpCard) {
+      if (this.helpWave !== state.wave.number) {
+        this.helpWave = state.wave.number;
+        this.helpQueue = this.newEnemiesOfWave(state);
+      }
+      const kind = this.helpQueue.shift();
+      if (kind) {
+        this.helpCard = helpCard(kind);
+        this.helpUntil = state.time + HELP_TIME;
+        this.seenEnemies.add(kind);
+      }
+    }
+
+    // Пока справка на экране или ждёт своей очереди, объявление волны не
+    // заканчивается.
+    if (this.helpCard || this.helpQueue.length > 0) {
+      state.wave.introTimer = Math.max(state.wave.introTimer, 0.4);
+    }
+  }
+
+  /** Новые для этой партии враги волны: в порядке их появления. */
+  private newEnemiesOfWave(state: GameState): EnemyKind[] {
+    const kinds: EnemyKind[] = [];
+    for (const kind of state.wave.composition) {
+      if (this.seenEnemies.has(kind)) continue;
+      if (!kinds.includes(kind)) kinds.push(kind);
+    }
+    // Крыса-босс приходит вне состава волны — справка о ней тоже нужна.
+    if (state.wave.number === WAVES.boss.wave && !this.seenEnemies.has(WAVES.boss.kind)) {
+      kinds.push(WAVES.boss.kind);
+    }
+    return kinds;
   }
 
   /** Играет сигнал и считает его. */
@@ -203,6 +265,11 @@ export class App {
 
     drawFrame(ctx, this.state, this.state.time, this.effects);
     drawHud(ctx, hudModel(this.state));
+
+    if (this.helpCard) {
+      const left = this.helpUntil - this.state.time;
+      drawHelpCard(ctx, this.helpCard, Math.min(1, left / 0.5), this.state.time);
+    }
 
     ctx.restore();
     this.updateScreen();
@@ -268,6 +335,10 @@ export class App {
     this.effects = [];
     this.paused = false;
     this.offer = [];
+    this.seenEnemies = new Set<EnemyKind>();
+    this.helpQueue = [];
+    this.helpCard = null;
+    this.helpWave = 0;
     startWave(this.state, 1);
   }
 

@@ -48,6 +48,8 @@ describe('враги: движение', () => {
     advance(state, 12);
     expect(state.enemies).toHaveLength(0);
     expect(state.wave.eaten).toBe(1);
+    // Ушедший враг не убит: счётчик убитых его не считает.
+    expect(state.wave.killed).toBe(0);
   });
 
   it('таракан ползёт зигзагом', () => {

@@ -15,6 +15,8 @@ export type BuffKind = 'haste' | 'full' | 'doubleXp';
 export interface EnemyDef {
   /** Название для интерфейса. */
   name: string;
+  /** Чем враг грозит и что даёт: показывается в справке перед его появлением. */
+  threat: string;
   /** Скорость движения, px/с. */
   speed: number;
   /** Радиус врага, px: половина ширины спрайта. */
@@ -47,6 +49,7 @@ export const ENEMY_KINDS: readonly EnemyKind[] = [
 export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   mouse: {
     name: 'Мышь',
+    threat: 'Обычная мышь. Кусает кота на 5 и даёт 14 сытости.',
     speed: 45,
     radius: 10,
     hits: 1,
@@ -58,6 +61,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   },
   cockroach: {
     name: 'Таракан',
+    threat: 'Быстрый таракан. Кусает часто, но слабо: на 3.',
     speed: 70,
     radius: 12,
     hits: 1,
@@ -69,6 +73,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   },
   poisonMouse: {
     name: 'Ядовитая мышь',
+    threat: 'Воркует сытость и травит кота: 15 урона и вдвое быстрее голод.',
     speed: 36,
     radius: 11,
     hits: 1,
@@ -80,6 +85,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   },
   poisonCockroach: {
     name: 'Ядовитый таракан',
+    threat: 'Воркует сытость и травит кота: 15 урона и вдвое быстрее голод.',
     speed: 58,
     radius: 13,
     hits: 1,
@@ -91,6 +97,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   },
   boostMouse: {
     name: 'Мышь-разгон',
+    threat: 'Даёт разгон: кот на 10 с бросается на 50 % быстрее.',
     speed: 55,
     radius: 11,
     hits: 1,
@@ -102,6 +109,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   },
   fullCockroach: {
     name: 'Таракан-сытость',
+    threat: 'Даёт сытость: кот на 10 с не голодает вовсе.',
     speed: 50,
     radius: 13,
     hits: 1,
@@ -113,6 +121,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   },
   goldMouse: {
     name: 'Золотая мышь',
+    threat: 'Пробегает комнату насквозь и убегает. Даёт опыт ×2 на 10 с.',
     speed: 75,
     radius: 11,
     hits: 1,
@@ -125,6 +134,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   },
   rat: {
     name: 'Крыса',
+    threat: 'Крыса-босс. Пять попаданий, кусает на 12. Съесть — 50 сытости.',
     speed: 28,
     radius: 24,
     hits: 5,

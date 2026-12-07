@@ -11,8 +11,12 @@ import { drawItem } from '../render/items';
 import { drawCat } from '../render/cat';
 import type { CatPose } from '../render/cat';
 import type { GameState } from '../core/state';
+import type { EnemyState } from '../core/state';
 import { SCREEN } from '../config/screen';
 import { ENEMIES } from '../config/enemies';
+import { ABILITIES } from '../config/abilities';
+import { hasAbility } from '../core/abilities';
+import { effectiveBallRange } from '../core/upgrades';
 import { PALETTE } from '../config/palette';
 import { hasEffect } from './effects';
 import type { EffectList } from './effects';
@@ -38,13 +42,17 @@ export function drawFrame(
   }
 
   drawTargetHints(ctx, state, time);
+  drawBallMarkers(ctx, state);
 
+  // Враги, дошедшие до кота, рисуются поверх кота: иначе напавший враг
+  // прячется за картинкой кота и его не видно.
+  const attackers: EnemyState[] = [];
   for (const enemy of state.enemies) {
-    ctx.save();
-    ctx.translate(enemy.x, enemy.y);
-    ctx.rotate(Math.atan2(enemy.dirY, enemy.dirX));
-    drawEnemy(ctx, enemy.kind, time, { stunned: state.time < enemy.stunUntil });
-    ctx.restore();
+    if (Math.hypot(enemy.x - state.cat.x, enemy.y - state.cat.y) <= SCREEN.biteRadius) {
+      attackers.push(enemy);
+      continue;
+    }
+    drawEnemyAt(ctx, enemy, state, time);
   }
 
   for (const projectile of state.projectiles) {
@@ -52,7 +60,72 @@ export function drawFrame(
   }
 
   drawCatAt(ctx, state, time, effects);
+
+  for (const enemy of attackers) drawEnemyAt(ctx, enemy, state, time);
+
   drawEffects(ctx, state, time, effects);
+}
+
+/** Рисует врага в его точке, повёрнутого по направлению ползания. */
+function drawEnemyAt(
+  ctx: DrawCtx,
+  enemy: EnemyState,
+  state: GameState,
+  time: number,
+): void {
+  ctx.save();
+  ctx.translate(enemy.x, enemy.y);
+  ctx.rotate(Math.atan2(enemy.dirY, enemy.dirX));
+  drawEnemy(ctx, enemy.kind, time, { stunned: state.time < enemy.stunUntil });
+  ctx.restore();
+}
+
+/**
+ * Прицел на врагах, в которых можно попасть клубком.
+ *
+ * Показывает игроку, куда бросать: клубок летит во врага на расстоянии от
+ * 220 до 420 px от центра комнаты. Пока клубок готов, такие враги обведены.
+ */
+function drawBallMarkers(ctx: DrawCtx, state: GameState): void {
+  if (!hasAbility(state, 'ball') || state.cat.ballCooldown > 0) return;
+
+  const max = effectiveBallRange(state);
+  for (const enemy of state.enemies) {
+    const distance = Math.hypot(enemy.x - SCREEN.catX, enemy.y - SCREEN.catY);
+    if (distance < ABILITIES.ball.minRange || distance > max) continue;
+
+    const radius = ENEMIES[enemy.kind].radius + 10;
+    for (const angle of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+      const dx = Math.cos(angle);
+      const dy = Math.sin(angle);
+      const from = radius + 3;
+      const to = radius + 9;
+      strokeMark(ctx, enemy.x + dx * from, enemy.y + dy * from, enemy.x + dx * to, enemy.y + dy * to);
+    }
+  }
+}
+
+/** Штрих прицела: тёмный под светлым, чтобы было видно на любом фоне. */
+function strokeMark(
+  ctx: DrawCtx,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+): void {
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(36, 31, 28, 0.55)';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.strokeStyle = PALETTE.effects.buff;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
 }
 
 /** Поза кота по состоянию партии и эффектам. */
@@ -186,6 +259,20 @@ function drawEffects(ctx: DrawCtx, state: GameState, time: number, effects: Effe
       ctx.beginPath();
       ctx.moveTo(state.cat.x, state.cat.y);
       ctx.lineTo(effect.x, effect.y);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // Урон коту: красное кольцо вокруг кота. Раньше урон был виден только по
+    // шкале здоровья — напавший враг прятался за котом, и непонятно было,
+    // кто кусает.
+    if (effect.kind === 'hurt') {
+      const left = effect.until - time;
+      ctx.strokeStyle = PALETTE.effects.bite;
+      ctx.lineWidth = 3;
+      ctx.globalAlpha = Math.min(1, left / 0.4);
+      ctx.beginPath();
+      ctx.arc(state.cat.x, state.cat.y, 34 + (0.4 - left) * 26, 0, Math.PI * 2);
       ctx.stroke();
       ctx.globalAlpha = 1;
     }

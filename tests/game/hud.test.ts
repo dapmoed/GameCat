@@ -61,6 +61,42 @@ describe('шкалы', () => {
     expect(hudModel(state).yellReady).toBe(true);
   });
 
+  it('кнопки закрытых способностей помечены как закрытые', () => {
+    const state = createGameState(1);
+    let model = hudModel(state);
+    expect(model.yellLocked).toBe(true);
+    expect(model.ballLocked).toBe(true);
+
+    state.cat.xp = CAT.xpThresholds.teen;
+    updateAge(state);
+    model = hudModel(state);
+    expect(model.ballLocked).toBe(false);
+    expect(model.yellLocked).toBe(true);
+
+    state.cat.xp = CAT.xpThresholds.adult;
+    updateAge(state);
+    expect(hudModel(state).yellLocked).toBe(false);
+  });
+
+  it('счётчик волны показывает убитых и запланированных', () => {
+    const state = createGameState(1);
+    state.wave.total = 9;
+    state.wave.killed = 3;
+    const model = hudModel(state);
+    expect(model.waveKilled).toBe(3);
+    expect(model.waveTotal).toBe(9);
+  });
+
+  it('клубок показывает перезарядку', () => {
+    const state = createGameState(1);
+    state.cat.xp = CAT.xpThresholds.teen;
+    updateAge(state);
+    expect(hudModel(state).canBall).toBe(true);
+    state.cat.ballCooldown = 3.2;
+    expect(hudModel(state).canBall).toBe(false);
+    expect(hudModel(state).ballCooldown).toBeCloseTo(3.2, 6);
+  });
+
   it('после крика шкала показывает перезарядку', () => {
     const state = createGameState(1);
     state.cat.xp = CAT.xpThresholds.adult;

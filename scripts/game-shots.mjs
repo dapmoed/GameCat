@@ -64,12 +64,15 @@ try {
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(shotsDir, 'game-menu.png') });
 
-  // Начать партию и повоесить: экран волны, затем бой.
+  // Начать партию и повоесить: экран волны, справка о врагах, затем бой.
   await page.click('.screen-button');
   await page.waitForTimeout(600);
   await page.screenshot({ path: path.join(shotsDir, 'game-wave.png') });
 
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: path.join(shotsDir, 'game-help.png') });
+
+  await page.waitForFunction(() => window.game.state.enemies.length > 0, null, { timeout: 20000 });
   const box = await canvasBox(page);
   for (let i = 0; i < 6; i++) {
     const state = await readState(page);

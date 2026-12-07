@@ -62,6 +62,7 @@ describe('бросок', () => {
     // Враг съеден: попадание и укус заняли CAT.biteTime.
     expect(state.enemies).toHaveLength(0);
     expect(state.wave.eaten).toBe(1);
+    expect(state.wave.killed).toBe(1);
     advance(state, 3);
     expect(catPosition(state).x).toBeCloseTo(SCREEN.catX, 0);
     expect(catPosition(state).y).toBeCloseTo(SCREEN.catY, 0);

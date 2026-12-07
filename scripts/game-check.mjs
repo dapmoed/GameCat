@@ -50,13 +50,18 @@ async function tapFirstEnemy(page, useTouch) {
   return reacted ? 'кот отреагировал' : 'реакции нет';
 }
 
+/** Ждёт первого врага: в начале волны идёт справка о новых врагах. */
+async function waitForEnemy(page) {
+  await page.waitForFunction(() => window.game.state.enemies.length > 0, null, { timeout: 20000 });
+}
+
 try {
   // Мышь на экране компьютера.
   const desktop = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await desktop.newPage();
   await page.goto(url.href, { waitUntil: 'load' });
   await page.click('.screen-button');
-  await page.waitForTimeout(2200);
+  await waitForEnemy(page);
   console.log('мышь, 1280×900:', await tapFirstEnemy(page, false));
   await desktop.close();
 
@@ -69,7 +74,7 @@ try {
   const phonePage = await phone.newPage();
   await phonePage.goto(url.href, { waitUntil: 'load' });
   await phonePage.click('.screen-button');
-  await phonePage.waitForTimeout(2200);
+  await waitForEnemy(phonePage);
   console.log('касание, 390×844:', await tapFirstEnemy(phonePage, true));
   await phone.close();
 

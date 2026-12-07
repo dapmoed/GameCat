@@ -63,6 +63,7 @@ export function killEnemy(state: GameState, enemy: EnemyState): void {
   const index = state.enemies.indexOf(enemy);
   if (index >= 0) state.enemies.splice(index, 1);
   state.wave.eaten += 1;
+  state.wave.killed += 1;
   state.stats.kills += 1;
 }
 

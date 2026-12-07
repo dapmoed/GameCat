@@ -137,6 +137,8 @@ export interface WaveState {
   spawned: number;
   /** Сколько врагов съедено. */
   eaten: number;
+  /** Сколько врагов убито за волну: без ушедших за экран. */
+  killed: number;
   /** Сколько врагов в волне, без босса. */
   total: number;
   /** Крыса уже появилась. */
@@ -241,6 +243,7 @@ export function createGameState(seed: number): GameState {
       room: 'kitchen',
       spawned: 0,
       eaten: 0,
+      killed: 0,
       total: 0,
       bossSpawned: false,
       nextSpawnIn: 0,

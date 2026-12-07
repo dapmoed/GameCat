@@ -95,6 +95,7 @@ export function startWave(state: GameState, wave: number): void {
     room: waveRoom(wave),
     spawned: 0,
     eaten: 0,
+    killed: 0,
     total: WAVES.enemyCount(wave),
     bossSpawned: false,
     nextSpawnIn: WAVES.spawnInterval(wave),

@@ -59,6 +59,7 @@ export function canUseAbility(state: GameState, kind: AbilityKind): boolean {
   if (!hasAbility(state, kind)) return false;
   if (kind === 'yell') return state.cat.yellCooldown <= TIMER_EPS;
   if (kind === 'laser') return state.cat.laserCooldown <= TIMER_EPS;
+  if (kind === 'ball') return state.cat.ballCooldown <= TIMER_EPS;
   return true;
 }
 
