@@ -14,12 +14,6 @@ import { chromium } from 'playwright-core';
 const root = path.dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
 const shotsDir = path.join(root, 'shots');
 
-/**
- * Момент листа для снимка: сразу после кратного `SCREEN.itemGlintEvery`,
- * чтобы блик на скрытых предметах был виден.
- */
-const SHOT_TIME = 3.1;
-
 await mkdir(shotsDir, { recursive: true });
 
 const server = await createServer({
@@ -29,6 +23,12 @@ const server = await createServer({
   logLevel: 'warn',
 });
 await server.listen();
+
+// Момент листа для снимка: сразу после кратного `SCREEN.itemGlintEvery`,
+// чтобы блик на скрытых предметах был виден. Период берётся из конфигурации:
+// если его подкрутят, снимок останется верным.
+const screen = await server.ssrLoadModule('/src/config/screen.ts');
+const SHOT_TIME = screen.SCREEN.itemGlintEvery + 0.1;
 
 const url = new URL('/sheet.html', server.resolvedUrls.local[0]);
 url.searchParams.set('t', String(SHOT_TIME));

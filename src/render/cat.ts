@@ -1,4 +1,10 @@
-/** Спрайты кота: четыре возраста и семь поз. Раздел дизайна 6.6, 8. */
+/**
+ * Спрайты кота: четыре возраста и семь поз. Раздел дизайна 6.6, 8.
+ *
+ * Прозрачность вызывающего кода модуль не меняет на входе и восстанавливает
+ * на выходе: его альфы — это альфа вызывающего кода, умноженная на множитель
+ * модуля.
+ */
 import type { DrawCtx } from './draw';
 import { TAU } from './draw';
 import type { CatAge } from '../config/cat';
@@ -646,8 +652,13 @@ function drawReachingLegs(ctx: DrawCtx, body: Frame, u: number, stretch: number)
 /**
  * Рисует кота в локальных координатах с центром в (0, 0).
  * Положение и поворот делает вызывающий код.
+ *
+ * Прозрачность вызывающего кода не теряется: на входе она запоминается, все
+ * альфы модуля считаются от неё (светящиеся глаза — это её доля), на выходе
+ * она восстанавливается.
  */
 export function drawCat(ctx: DrawCtx, age: CatAge, pose: CatPose, t: number): void {
+  const base = ctx.globalAlpha;
   const shape = CAT_SHAPE[age];
   const coat = COATS[age];
   const p = POSES[pose];
@@ -716,4 +727,6 @@ export function drawCat(ctx: DrawCtx, age: CatAge, pose: CatPose, t: number): vo
     p.headRot,
   );
   drawHead(ctx, head, headR, coat, p);
+
+  ctx.globalAlpha = base;
 }

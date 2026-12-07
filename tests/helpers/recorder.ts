@@ -17,6 +17,13 @@ export interface Recorder {
   fills: string[];
   /** Цвета обводок в порядке вызовов. */
   strokes: string[];
+  /**
+   * Прозрачность каждой заливки и обводки в порядке вызовов: длина совпадает
+   * с суммой `fills` и `strokes`, но в общем порядке вызовов.
+   */
+  alphas: number[];
+  /** Самая большая прозрачность среди заливок и обводок; 0, если ничего не нарисовано. */
+  maxAlpha(): number;
   /** True, если в координатах встретился NaN. */
   hasNaN: boolean;
 }
@@ -66,6 +73,9 @@ class RecordingContext implements DrawCtx {
   /** Цвета обводок в порядке вызовов stroke и strokeRect. */
   readonly strokes: string[] = [];
 
+  /** Прозрачность каждой заливки и обводки в порядке вызовов. */
+  readonly alphas: number[] = [];
+
   private matrix: Matrix = { ...IDENTITY };
   private readonly stack: State[] = [];
   private minX = Infinity;
@@ -82,6 +92,11 @@ class RecordingContext implements DrawCtx {
   bounds(): Bounds | null {
     if (!this.drawn) return null;
     return { minX: this.minX, maxX: this.maxX, minY: this.minY, maxY: this.maxY };
+  }
+
+  /** Самая большая прозрачность среди заливок и обводок. */
+  maxAlpha(): number {
+    return this.alphas.reduce((max, alpha) => Math.max(max, alpha), 0);
   }
 
   save(): void {
@@ -200,19 +215,23 @@ class RecordingContext implements DrawCtx {
   fill(path: Path2D, fillRule?: CanvasFillRule): void;
   fill(_ruleOrPath?: CanvasFillRule | Path2D): void {
     this.fills.push(this.fillStyle);
+    this.alphas.push(this.globalAlpha);
   }
 
   stroke(): void {
     this.strokes.push(this.strokeStyle);
+    this.alphas.push(this.globalAlpha);
   }
 
   fillRect(x: number, y: number, w: number, h: number): void {
     this.fills.push(this.fillStyle);
+    this.alphas.push(this.globalAlpha);
     this.box(x, y, w, h);
   }
 
   strokeRect(x: number, y: number, w: number, h: number): void {
     this.strokes.push(this.strokeStyle);
+    this.alphas.push(this.globalAlpha);
     this.box(x, y, w, h);
   }
 
@@ -226,6 +245,7 @@ class RecordingContext implements DrawCtx {
 
   fillText(_text: string, x: number, y: number, _maxWidth?: number): void {
     this.fills.push(this.fillStyle);
+    this.alphas.push(this.globalAlpha);
     this.point(x, y);
   }
 
@@ -331,6 +351,8 @@ export function createRecorder(): Recorder {
     bounds: () => ctx.bounds(),
     fills: ctx.fills,
     strokes: ctx.strokes,
+    alphas: ctx.alphas,
+    maxAlpha: () => ctx.maxAlpha(),
     get hasNaN() {
       return ctx.hasNaN;
     },

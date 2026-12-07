@@ -13,6 +13,9 @@
     "shots": "node scripts/shots.mjs"
   },
   "license": "ISC",
+  "engines": {
+    "node": ">=24"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/dapmoed/GameCat.git"

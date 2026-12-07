@@ -120,6 +120,36 @@ describe('волны', () => {
     expect(WAVES.boss.afterShare).toBeGreaterThan(0);
     expect(WAVES.boss.afterShare).toBeLessThan(1);
   });
+
+  it('номер волны за пределами 1…15 приводится к допустимому', () => {
+    const first = {
+      enemyCount: WAVES.enemyCount(1),
+      spawnInterval: WAVES.spawnInterval(1),
+      speedMultiplier: WAVES.speedMultiplier(1),
+    };
+    const last = {
+      enemyCount: WAVES.enemyCount(WAVES.total),
+      spawnInterval: WAVES.spawnInterval(WAVES.total),
+      speedMultiplier: WAVES.speedMultiplier(WAVES.total),
+    };
+    // Ноль, отрицательные числа и число больше последней волны дают те же
+    // числа, что и первая и последняя волны.
+    for (const n of [0, -1, -100, WAVES.total + 1, 1000]) {
+      expect(WAVES.enemyCount(n)).toBe(n <= 1 ? first.enemyCount : last.enemyCount);
+      expect(WAVES.spawnInterval(n)).toBe(n <= 1 ? first.spawnInterval : last.spawnInterval);
+      expect(WAVES.speedMultiplier(n)).toBe(
+        n <= 1 ? first.speedMultiplier : last.speedMultiplier,
+      );
+    }
+  });
+
+  it('за пределами диапазона числа волны остаются конечными', () => {
+    for (const n of [0, -1, WAVES.total + 1, NaN, Infinity, -Infinity]) {
+      expect(Number.isFinite(WAVES.enemyCount(n))).toBe(true);
+      expect(Number.isFinite(WAVES.spawnInterval(n))).toBe(true);
+      expect(Number.isFinite(WAVES.speedMultiplier(n))).toBe(true);
+    }
+  });
 });
 
 describe('улучшения', () => {

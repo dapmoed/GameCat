@@ -31,8 +31,7 @@ import type { CatPose } from './render/cat';
 import { drawEnemy } from './render/enemies';
 import { ENEMY_KINDS } from './config/enemies';
 import { ENEMIES } from './config/enemies';
-import { drawRoom } from './render/rooms';
-import { drawDecoy } from './render/rooms';
+import { drawRoom, drawDecoy, DECOY_VARIANTS } from './render/rooms';
 import { drawItem } from './render/items';
 import { ITEMS } from './config/items';
 import type { ItemKind } from './config/items';
@@ -42,6 +41,7 @@ import type { RoomId } from './config/rooms';
 import { STAGE_ORDER } from './config/cat';
 import type { CatAge } from './config/cat';
 import { PALETTE } from './config/palette';
+import { SCREEN } from './config/screen';
 
 /** Размер листа в логических пикселях. */
 export const SHEET = { width: 1080, height: 1900 } as const;
@@ -65,9 +65,9 @@ const POSE_NAMES: Record<CatPose, string> = {
   sad: 'Грусть',
 };
 
-/** Логический размер комнаты: 540×960, как в игре. */
-const ROOM_W = 540;
-const ROOM_H = 960;
+/** Логический размер комнаты: как в игре, из `SCREEN`. */
+const ROOM_W = SCREEN.width;
+const ROOM_H = SCREEN.height;
 
 /** Раскладка секции «Кот». */
 const CAT_GRID_X = 130;
@@ -105,7 +105,7 @@ const ROOM_XS = [60, 400, 700];
  * из чистого пола, и каждая полоса рисуется от своей точки отсчёта.
  */
 const ITEM_STRIP_X = 40;
-const ITEM_STRIP_W = 540;
+const ITEM_STRIP_W = SCREEN.width;
 const ITEM_STRIP_H = 110;
 /** Точка отсчёта комнаты для всех полос: верх полосы минус её место в комнате. */
 const ITEM_ROOM_ORIGIN_Y = 890;
@@ -203,16 +203,16 @@ export function sheetItemLayout(room: RoomId): readonly SheetSlot[] {
       itemIndex += 1;
       return { kind: 'item', item, x: position.x, y: position.y };
     }
-    const decoy = decoyIndex % 3;
+    const decoy = decoyIndex % DECOY_VARIANTS[room];
     decoyIndex += 1;
     return { kind: 'decoy', decoy, x: position.x, y: position.y };
   });
 }
 
-/** Чем замощён пол комнаты: подписью к полосе предметов. */
+/** Чем замощён пол комнаты: короткой подписью к полосе предметов. */
 const ROOM_FLOOR_NAMES: Record<RoomId, string> = {
   kitchen: 'пол: плитка',
-  pantry: 'пол: бетон с пятнами и трещинами',
+  pantry: 'пол: бетон',
   attic: 'пол: доски',
 };
 
@@ -331,8 +331,10 @@ function drawRoomSection(ctx: DrawCtx, t: number): void {
 
 /** Секция «Предметы и обманки»: предметы вперемешку с обманками. */
 function drawItemSection(ctx: DrawCtx, t: number): void {
-  sectionTitle(ctx, 'Предметы и обманки', 1412);
-  text(ctx, 'предметы вперемешку с обманками — видно ли, где предмет?', 300, 1412, 15);
+  // Заголовок и его пояснение — на разных строках, иначе они читаются как
+  // одна фраза.
+  sectionTitle(ctx, 'Предметы и обманки', 1408);
+  text(ctx, 'предметы вперемешку с обманками — видно ли, где предмет?', 30, 1436, 15);
 
   for (const band of ITEM_BANDS) {
     const stripY = ITEM_ROOM_ORIGIN_Y + band.cropY;
@@ -367,7 +369,6 @@ function drawItemSection(ctx: DrawCtx, t: number): void {
 
     text(ctx, ROOM_NAMES[band.room], 610, stripY + 40, 20, { weight: 600 });
     text(ctx, ROOM_FLOOR_NAMES[band.room], 610, stripY + 66, 15);
-    text(ctx, 'предметы вперемешку с обманками', 610, stripY + 90, 13);
   }
 }
 

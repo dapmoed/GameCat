@@ -31,6 +31,17 @@ const TOTAL_WAVES = 15;
 const FIRST_SPAWN_INTERVAL = 2.4;
 const LAST_SPAWN_INTERVAL = 0.8;
 
+/**
+ * Номер волны приводится к допустимому: волны считаются с единицы, их
+ * `WAVES.total` штук. Любое число — дробное, отрицательное, NaN и
+ * Infinity — даёт номер волны, при котором числа игры не ломаются.
+ */
+function clampWave(n: number): number {
+  if (!Number.isFinite(n)) return 1;
+  const rounded = Math.round(n);
+  return Math.min(Math.max(rounded, 1), WAVES.total);
+}
+
 export const WAVES: WavesDef = {
   total: TOTAL_WAVES,
   rooms: [
@@ -38,11 +49,11 @@ export const WAVES: WavesDef = {
     { id: 'pantry', from: 6, to: 10 },
     { id: 'attic', from: 11, to: 15 },
   ],
-  enemyCount: (n) => 6 + 3 * n,
+  enemyCount: (n) => 6 + 3 * clampWave(n),
   spawnInterval: (n) =>
     FIRST_SPAWN_INTERVAL +
-    (LAST_SPAWN_INTERVAL - FIRST_SPAWN_INTERVAL) * (n - 1) / (TOTAL_WAVES - 1),
-  speedMultiplier: (n) => 1 + 0.05 * (n - 1),
+    (LAST_SPAWN_INTERVAL - FIRST_SPAWN_INTERVAL) * (clampWave(n) - 1) / (TOTAL_WAVES - 1),
+  speedMultiplier: (n) => 1 + 0.05 * (clampWave(n) - 1),
   mix: {
     kitchen: { mouse: 70, cockroach: 20, poison: 10 },
     pantry: { mouse: 45, cockroach: 30, poison: 25 },

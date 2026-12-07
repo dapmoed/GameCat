@@ -10,6 +10,10 @@
  * Как и спрайт кота, модуль не вызывает `save`, `translate`, `rotate` и `scale`:
  * положение и поворот делает вызывающий код, а состояние контекста спрайт
  * задаёт сам.
+ *
+ * Прозрачность вызывающего кода модуль не меняет на входе и восстанавливает
+ * на выходе: его альфы — это альфа вызывающего кода, умноженная на множитель
+ * модуля.
  */
 import type { DrawCtx } from './draw';
 import { TAU } from './draw';
@@ -572,6 +576,9 @@ function drawCockroach(
 /**
  * Рисует врага в локальных координатах с центром в (0, 0), головой в +x.
  * `stunned: true` — враг лежит на спине: лапы вверх, глаза закрыты.
+ *
+ * Прозрачность вызывающего кода не теряется: на входе она запоминается, все
+ * альфы модуля считаются от неё, на выходе она восстанавливается.
  */
 export function drawEnemy(
   ctx: DrawCtx,
@@ -579,6 +586,7 @@ export function drawEnemy(
   t: number,
   opts?: { stunned?: boolean },
 ): void {
+  const base = ctx.globalAlpha;
   const shape = SHAPES[kind];
   const u = ENEMIES[kind].radius;
   const stunned = opts?.stunned === true;
@@ -587,7 +595,6 @@ export function drawEnemy(
   const edge = Math.max(0.8, u * 0.08);
   const center = BODY_CENTER[shape.form];
 
-  ctx.globalAlpha = 1;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
@@ -615,4 +622,6 @@ export function drawEnemy(
   if (shape.badge) {
     drawBadge(ctx, shape.badge, center.x * u, flip * squash * center.y * u, u, edge);
   }
+
+  ctx.globalAlpha = base;
 }

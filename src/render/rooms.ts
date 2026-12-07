@@ -17,8 +17,12 @@
  * Как и спрайты кота и врагов, модуль не вызывает `save`, `restore`,
  * `translate`, `rotate` и `scale`: положение и поворот делает вызывающий код.
  * Оба входа — `drawRoom` и `drawDecoy` — задают одинаковое состояние контекста
- * (`globalAlpha = 1`, `lineCap = 'round'`, `lineJoin = 'round'`), и внутренние
- * рисователи `lineCap` и `lineJoin` не меняют.
+ * (`lineCap = 'round'`, `lineJoin = 'round'`), и внутренние рисователи `lineCap`
+ * и `lineJoin` не меняют.
+ *
+ * Прозрачность вызывающего кода модуль не меняет на входе и восстанавливает
+ * на выходе: его альфы — это альфа вызывающего кода, умноженная на множитель
+ * модуля. Поэтому полупрозрачная комната остаётся полупрозрачной.
  */
 import type { DrawCtx } from './draw';
 import { TAU } from './draw';
@@ -142,7 +146,7 @@ function fillCircle(ctx: DrawCtx, x: number, y: number, r: number, color: string
 /**
  * Пол кухни: клетчатая плитка со швами.
  */
-function drawTileFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number): void {
+function drawTileFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number, base: number): void {
   fillRect(ctx, 0, 0, w, h, pal.floor);
   const cols = Math.ceil(w / TILE);
   const rows = Math.ceil(h / TILE);
@@ -155,7 +159,7 @@ function drawTileFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number): vo
   }
   ctx.strokeStyle = pal.line;
   ctx.lineWidth = 1;
-  ctx.globalAlpha = 0.5;
+  ctx.globalAlpha = base * 0.5;
   ctx.beginPath();
   for (let i = 1; i < cols; i++) {
     ctx.moveTo(i * TILE, 0);
@@ -166,7 +170,7 @@ function drawTileFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number): vo
     ctx.lineTo(w, j * TILE);
   }
   ctx.stroke();
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = base;
 }
 
 /**
@@ -174,7 +178,7 @@ function drawTileFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number): vo
  * комнаты — там стоит кот. Радиус пятна учитывается, поэтому под защищённую
  * зону не залезает и большое пятно.
  */
-function drawConcreteFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number): void {
+function drawConcreteFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number, base: number): void {
   fillRect(ctx, 0, 0, w, h, pal.floor);
 
   const cx = w / 2;
@@ -184,7 +188,7 @@ function drawConcreteFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number)
   const keepX = w * 0.16;
   const keepY = h * 0.12;
   ctx.fillStyle = pal.floorAlt;
-  ctx.globalAlpha = 0.6;
+  ctx.globalAlpha = base * 0.6;
   for (let k = 0; k < 12; k++) {
     const x = roomNoise('concretePatch', k * 6 + 0) * w;
     const y = roomNoise('concretePatch', k * 6 + 1) * h;
@@ -200,11 +204,11 @@ function drawConcreteFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number)
     }
     fillPolygon(ctx, pts, pal.floorAlt);
   }
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = base;
 
   ctx.strokeStyle = pal.line;
   ctx.lineWidth = 2;
-  ctx.globalAlpha = 0.55;
+  ctx.globalAlpha = base * 0.55;
   for (let k = 0; k < 6; k++) {
     let x = roomNoise('concreteCrack', k * 6 + 0) * w;
     let y = roomNoise('concreteCrack', k * 6 + 1) * h;
@@ -226,7 +230,7 @@ function drawConcreteFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number)
       1.5,
     );
   }
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = base;
 }
 
 /**
@@ -234,22 +238,22 @@ function drawConcreteFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number)
  * нерегулярные, рядом не стоят в одну линию — иначе пол читается как
  * кирпичная кладка.
  */
-function drawBoardFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number): void {
+function drawBoardFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number, base: number): void {
   fillRect(ctx, 0, 0, w, h, pal.floor);
   const rows = Math.ceil(h / BOARD);
 
   // Тон досок: местами доска темнее соседней, без правильного чередования.
-  ctx.globalAlpha = 0.5;
+  ctx.globalAlpha = base * 0.5;
   for (let j = 0; j < rows; j++) {
     if (roomNoise('boardTone', j) >= 0.45) continue;
     fillRect(ctx, 0, j * BOARD, w, BOARD, pal.floorAlt);
   }
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = base;
 
   // Швы между досками: доска идёт во всю ширину.
   ctx.strokeStyle = pal.line;
   ctx.lineWidth = 1.5;
-  ctx.globalAlpha = 0.5;
+  ctx.globalAlpha = base * 0.5;
   ctx.beginPath();
   for (let j = 1; j < rows; j++) {
     ctx.moveTo(0, j * BOARD);
@@ -258,7 +262,7 @@ function drawBoardFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number): v
   ctx.stroke();
 
   // Торцевые стыки: их мало, и они не выровнены в столбцы.
-  ctx.globalAlpha = 0.4;
+  ctx.globalAlpha = base * 0.4;
   ctx.beginPath();
   let prevRow: number[] = [];
   for (let j = 0; j < rows; j++) {
@@ -278,12 +282,12 @@ function drawBoardFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number): v
     prevRow = row;
   }
   ctx.stroke();
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = base;
 
   // Волокна вдоль досок.
   ctx.strokeStyle = pal.line;
   ctx.lineWidth = 1;
-  ctx.globalAlpha = 0.3;
+  ctx.globalAlpha = base * 0.3;
   for (let k = 0; k < 30; k++) {
     const x = roomNoise('boardGrain', k * 3 + 0) * w;
     const y = Math.floor(roomNoise('boardGrain', k * 3 + 1) * rows) * BOARD + BOARD * 0.5;
@@ -293,7 +297,7 @@ function drawBoardFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number): v
     ctx.lineTo(x + len, y);
     ctx.stroke();
   }
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = base;
 }
 
 /**
@@ -301,7 +305,7 @@ function drawBoardFloor(ctx: DrawCtx, pal: RoomPalette, w: number, h: number): v
  * правого края и холодильник в левом нижнем углу. Всё срезано краем экрана —
  * так видно, что мебель стоит у стен.
  */
-function drawKitchenFurniture(ctx: DrawCtx, pal: RoomPalette, w: number, h: number): void {
+function drawKitchenFurniture(ctx: DrawCtx, pal: RoomPalette, w: number, h: number, base: number): void {
   // Тумба вдоль верхнего края.
   fillRect(ctx, -24, -34, 330, 112, pal.wall);
   fillRect(ctx, -24, 70, 330, 8, pal.line);
@@ -330,10 +334,10 @@ function drawKitchenFurniture(ctx: DrawCtx, pal: RoomPalette, w: number, h: numb
 
   // Плита у правого края.
   fillRect(ctx, w - 78, 250, 100, 156, pal.wall);
-  ctx.globalAlpha = 0.75;
+  ctx.globalAlpha = base * 0.75;
   fillCircle(ctx, w - 44, 296, 16, pal.line);
   fillCircle(ctx, w - 44, 358, 16, pal.line);
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = base;
   strokePolyline(
     ctx,
     [
@@ -361,7 +365,7 @@ function drawKitchenFurniture(ctx: DrawCtx, pal: RoomPalette, w: number, h: numb
  * Кладовая: полка с банками под верхним краем, ящики в левом нижнем углу и
  * бочка у правого края.
  */
-function drawPantryFurniture(ctx: DrawCtx, pal: RoomPalette, w: number, h: number): void {
+function drawPantryFurniture(ctx: DrawCtx, pal: RoomPalette, w: number, h: number, base: number): void {
   // Полка под верхним краем.
   fillRect(ctx, -20, -20, w + 40, 86, pal.wall);
   strokePolyline(
@@ -400,14 +404,14 @@ function drawPantryFurniture(ctx: DrawCtx, pal: RoomPalette, w: number, h: numbe
   ctx.fill();
   ctx.strokeStyle = pal.line;
   ctx.lineWidth = 3;
-  ctx.globalAlpha = 0.8;
+  ctx.globalAlpha = base * 0.8;
   ctx.beginPath();
   ctx.arc(w - 26, 620, 46, -0.6, 0.6);
   ctx.stroke();
   ctx.beginPath();
   ctx.arc(w - 26, 620, 46, Math.PI - 0.6, Math.PI + 0.6);
   ctx.stroke();
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = base;
 }
 
 /**
@@ -439,8 +443,11 @@ function drawAtticFurniture(ctx: DrawCtx, pal: RoomPalette, w: number, h: number
   }
 }
 
-/** Рисовалка части комнаты: пола или обстановки. */
-type RoomPainter = (ctx: DrawCtx, pal: RoomPalette, w: number, h: number) => void;
+/**
+ * Рисовалка части комнаты: пола или обстановки. `base` — альфа вызывающего
+ * кода: все альфы рисовалки считаются от неё.
+ */
+type RoomPainter = (ctx: DrawCtx, pal: RoomPalette, w: number, h: number, base: number) => void;
 
 /** Узор пола по комнатам. Дизайн 6.5: кухня — плитка, кладовая — бетон, чердак — доски. */
 const FLOORS: Record<RoomId, RoomPainter> = {
@@ -458,61 +465,66 @@ const FURNITURE: Record<RoomId, RoomPainter> = {
 
 /**
  * Рисует комнату от (0, 0) до (w, h): пол с узором и обстановку по краям.
+ *
+ * Прозрачность вызывающего кода не теряется: на входе она запоминается, все
+ * альфы модуля считаются от неё, на выходе она восстанавливается.
  */
 export function drawRoom(ctx: DrawCtx, room: RoomId, w: number, h: number): void {
   const pal = PALETTE.rooms[room];
-  ctx.globalAlpha = 1;
+  const base = ctx.globalAlpha;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  FLOORS[room](ctx, pal, w, h);
-  FURNITURE[room](ctx, pal, w, h);
+  FLOORS[room](ctx, pal, w, h, base);
+  FURNITURE[room](ctx, pal, w, h, base);
+
+  ctx.globalAlpha = base;
 }
 
 /** Пятно на плитке: неровное пятно с брызгами вокруг. */
-function kitchenStain(ctx: DrawCtx, pal: RoomPalette): void {
+function kitchenStain(ctx: DrawCtx, pal: RoomPalette, base: number): void {
   const pts: Point[] = [];
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * TAU;
     const r = 6 + roomNoise('kitchenStain', i) * 6;
     pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r * 0.8 });
   }
-  ctx.globalAlpha = 0.35;
+  ctx.globalAlpha = base * 0.35;
   fillPolygon(ctx, pts, pal.line);
-  ctx.globalAlpha = 0.5;
+  ctx.globalAlpha = base * 0.5;
   fillCircle(ctx, 9, -6, 2, pal.line);
   fillCircle(ctx, -10, 7, 1.6, pal.line);
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = base;
 }
 
 /** Крошки: россыпь мелких крупинок. */
-function kitchenCrumbs(ctx: DrawCtx, pal: RoomPalette): void {
-  ctx.globalAlpha = 0.6;
+function kitchenCrumbs(ctx: DrawCtx, pal: RoomPalette, base: number): void {
+  ctx.globalAlpha = base * 0.6;
   for (let k = 0; k < 7; k++) {
     const x = (roomNoise('kitchenCrumbs', k * 3 + 0) - 0.5) * 26;
     const y = (roomNoise('kitchenCrumbs', k * 3 + 1) - 0.5) * 26;
     const r = 1.2 + roomNoise('kitchenCrumbs', k * 3 + 2) * 1.1;
     fillCircle(ctx, x, y, r, k % 2 === 0 ? pal.line : pal.floorAlt);
   }
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = base;
 }
 
 /** Тень: мягкое вытянутое пятно. */
-function kitchenShadow(ctx: DrawCtx, pal: RoomPalette): void {
-  ctx.globalAlpha = 0.22;
+function kitchenShadow(ctx: DrawCtx, pal: RoomPalette, base: number): void {
+  ctx.globalAlpha = base * 0.22;
   ctx.beginPath();
   ctx.ellipse(0, 0, 14, 7, 0.4, 0, TAU);
   ctx.fillStyle = pal.line;
   ctx.fill();
-  ctx.globalAlpha = 0.14;
+  ctx.globalAlpha = base * 0.14;
   ctx.beginPath();
   ctx.ellipse(3, 2, 9, 4, 0.4, 0, TAU);
   ctx.fill();
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = base;
 }
 
 /** Трещина: ломаная линия с ответвлением. */
-function pantryCrack(ctx: DrawCtx, pal: RoomPalette): void {
+function pantryCrack(ctx: DrawCtx, pal: RoomPalette, base: number): void {
   const pts: Point[] = [
     { x: -13, y: 7 },
     { x: -6, y: 2 },
@@ -520,7 +532,7 @@ function pantryCrack(ctx: DrawCtx, pal: RoomPalette): void {
     { x: 4, y: -2 },
     { x: 12, y: -6 },
   ];
-  ctx.globalAlpha = 0.7;
+  ctx.globalAlpha = base * 0.7;
   strokePolyline(ctx, pts, pal.line, 2);
   strokePolyline(
     ctx,
@@ -531,18 +543,18 @@ function pantryCrack(ctx: DrawCtx, pal: RoomPalette): void {
     pal.line,
     1.5,
   );
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = base;
 }
 
 /** Камешки: округлые камешки на бетоне. */
-function pantryPebbles(ctx: DrawCtx, pal: RoomPalette): void {
+function pantryPebbles(ctx: DrawCtx, pal: RoomPalette, base: number): void {
   const stones: readonly Point[] = [
     { x: -8, y: -4 },
     { x: 5, y: -8 },
     { x: 9, y: 6 },
     { x: -4, y: 9 },
   ];
-  ctx.globalAlpha = 0.85;
+  ctx.globalAlpha = base * 0.85;
   for (let i = 0; i < stones.length; i++) {
     const s = stones[i];
     const r = 2.6 + roomNoise('pantryPebble', i * 2 + 0) * 1.8;
@@ -552,77 +564,77 @@ function pantryPebbles(ctx: DrawCtx, pal: RoomPalette): void {
     ctx.fillStyle = i % 2 === 0 ? pal.floorAlt : pal.line;
     ctx.fill();
   }
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = base;
 }
 
 /** Пыль: мелкая крупа и слабое пятно. */
-function pantryDust(ctx: DrawCtx, pal: RoomPalette): void {
-  ctx.globalAlpha = 0.18;
+function pantryDust(ctx: DrawCtx, pal: RoomPalette, base: number): void {
+  ctx.globalAlpha = base * 0.18;
   ctx.beginPath();
   ctx.ellipse(0, 0, 13, 9, 0.3, 0, TAU);
   ctx.fillStyle = pal.floorAlt;
   ctx.fill();
-  ctx.globalAlpha = 0.55;
+  ctx.globalAlpha = base * 0.55;
   for (let k = 0; k < 9; k++) {
     const x = (roomNoise('pantryDust', k * 3 + 0) - 0.5) * 28;
     const y = (roomNoise('pantryDust', k * 3 + 1) - 0.5) * 28;
     const r = 0.9 + roomNoise('pantryDust', k * 3 + 2) * 0.8;
     fillCircle(ctx, x, y, r, pal.floorAlt);
   }
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = base;
 }
 
 /** Сучок: кольцо в доске с тёмной сердцевиной. */
-function atticKnot(ctx: DrawCtx, pal: RoomPalette): void {
+function atticKnot(ctx: DrawCtx, pal: RoomPalette, base: number): void {
   ctx.strokeStyle = pal.line;
   ctx.lineWidth = 2;
-  ctx.globalAlpha = 0.8;
+  ctx.globalAlpha = base * 0.8;
   ctx.beginPath();
   ctx.ellipse(0, 0, 11, 7, 0.2, 0, TAU);
   ctx.stroke();
   ctx.beginPath();
   ctx.ellipse(0, 0, 6, 3.6, 0.2, 0, TAU);
   ctx.stroke();
-  ctx.globalAlpha = 0.75;
+  ctx.globalAlpha = base * 0.75;
   fillCircle(ctx, 0, 0, 2, pal.line);
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = base;
 }
 
 /** Пятно на досках: расплывчатое пятно с крапинами. */
-function atticStain(ctx: DrawCtx, pal: RoomPalette): void {
+function atticStain(ctx: DrawCtx, pal: RoomPalette, base: number): void {
   const pts: Point[] = [];
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * TAU;
     const r = 7 + roomNoise('atticStain', i) * 5;
     pts.push({ x: Math.cos(a) * r * 1.15, y: Math.sin(a) * r * 0.72 });
   }
-  ctx.globalAlpha = 0.4;
+  ctx.globalAlpha = base * 0.4;
   fillPolygon(ctx, pts, pal.floorAlt);
-  ctx.globalAlpha = 0.5;
+  ctx.globalAlpha = base * 0.5;
   fillCircle(ctx, -11, 5, 1.8, pal.line);
   fillCircle(ctx, 8, -6, 1.4, pal.line);
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = base;
 }
 
 /** Пыль на чердаке: крупа вдоль доски. */
-function atticDust(ctx: DrawCtx, pal: RoomPalette): void {
-  ctx.globalAlpha = 0.55;
+function atticDust(ctx: DrawCtx, pal: RoomPalette, base: number): void {
+  ctx.globalAlpha = base * 0.55;
   for (let k = 0; k < 8; k++) {
     const x = (roomNoise('atticDust', k * 3 + 0) - 0.5) * 26;
     const y = (roomNoise('atticDust', k * 3 + 1) - 0.5) * 14;
     const r = 0.9 + roomNoise('atticDust', k * 3 + 2) * 0.9;
     fillCircle(ctx, x, y, r, pal.floorAlt);
   }
-  ctx.globalAlpha = 0.2;
+  ctx.globalAlpha = base * 0.2;
   ctx.beginPath();
   ctx.ellipse(0, 0, 12, 5, 0.1, 0, TAU);
   ctx.fillStyle = pal.floorAlt;
   ctx.fill();
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = base;
 }
 
 /** Рисует обманку комнаты: цвет пола, без контура. */
-type DecoyPainter = (ctx: DrawCtx, pal: RoomPalette) => void;
+type DecoyPainter = (ctx: DrawCtx, pal: RoomPalette, base: number) => void;
 
 /** Виды обманок по комнатам. Дизайн 6.4. */
 const DECOYS: Record<RoomId, readonly DecoyPainter[]> = {
@@ -645,12 +657,16 @@ function normalizeVariant(variant: number, count: number): number {
 /**
  * Рисует обманку с центром в (0, 0). Номер вида за пределами списка
  * оборачивается по кругу, чтобы рисунок не ломался.
+ *
+ * Прозрачность вызывающего кода не теряется: на входе она запоминается, все
+ * альфы модуля считаются от неё, на выходе она восстанавливается.
  */
 export function drawDecoy(ctx: DrawCtx, room: RoomId, variant: number): void {
   const painters = DECOYS[room];
   const index = normalizeVariant(variant, painters.length);
-  ctx.globalAlpha = 1;
+  const base = ctx.globalAlpha;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  painters[index](ctx, PALETTE.rooms[room]);
+  painters[index](ctx, PALETTE.rooms[room], base);
+  ctx.globalAlpha = base;
 }
