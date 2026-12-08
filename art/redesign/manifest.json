@@ -2081,6 +2081,25 @@
       "name": "Кухня",
       "waves": "Волны 1–5",
       "description": "Утренний свет и приглушённый нефритовый пол. По краям раковина с посудой, плита с чайником, холодильник, специи, зелень и корзины.",
+      "props": {
+        "png": "rooms/kitchen-props.png",
+        "size": [
+          270,
+          480
+        ],
+        "pivot": [
+          0,
+          0
+        ],
+        "contentBox": [
+          0,
+          0,
+          270,
+          480
+        ],
+        "source": "build.py",
+        "technical_checks_passed": true
+      },
       "scene": "preview/kitchen-scene.png",
       "decoys": [
         {
@@ -2167,6 +2186,25 @@
       "name": "Кладовая",
       "waves": "Волны 6–10",
       "description": "Серо-синий каменный пол и медовые деревянные полки. Банки, мешки, ящики, бочки и хозяйственные мелочи собираются в углах и у стен.",
+      "props": {
+        "png": "rooms/pantry-props.png",
+        "size": [
+          270,
+          480
+        ],
+        "pivot": [
+          0,
+          0
+        ],
+        "contentBox": [
+          0,
+          0,
+          270,
+          478
+        ],
+        "source": "build.py",
+        "technical_checks_passed": true
+      },
       "scene": "preview/pantry-scene.png",
       "decoys": [
         {
@@ -2253,6 +2291,25 @@
       "name": "Чердак",
       "waves": "Волны 11–15",
       "description": "Старая доска в сливовых тенях. В лунном свете видны сундук, письма, коробки, ткани, игрушки и швейные принадлежности.",
+      "props": {
+        "png": "rooms/attic-props.png",
+        "size": [
+          270,
+          480
+        ],
+        "pivot": [
+          0,
+          0
+        ],
+        "contentBox": [
+          0,
+          16,
+          270,
+          478
+        ],
+        "source": "build.py",
+        "technical_checks_passed": true
+      },
       "scene": "preview/attic-scene.png",
       "decoys": [
         {
@@ -2324,6 +2381,10 @@
       "sha256": "c04ea27b54252eba3f7012305d7f906a2bdf8c1c51a5746c7105ccc671a1ea2f"
     },
     {
+      "png": "source/attic-floor.png",
+      "sha256": "942d64d2836d3b72e065ff27686b8aa9fdfb02367a615c79b85c1b0a2a5220ed"
+    },
+    {
       "png": "source/attic.png",
       "sha256": "b947867bad5d1f371b81f801c83f956e0ff7cd5cc746eaeab9f3e0b8d3fc5401"
     },
@@ -2336,12 +2397,20 @@
       "sha256": "f433dfd27aeab2a7f77c9c985a31e5d5bad2ef579eb54bfdb36588daec27c6fe"
     },
     {
+      "png": "source/kitchen-floor.png",
+      "sha256": "2b30378165eb6e60bdf3d67dbaa125700e57b1dfb108443bddeb09ef06f2cf1b"
+    },
+    {
       "png": "source/kitchen.png",
       "sha256": "98b2037679c3b6a976ba807c62b302365af7d46e5597cccb808efb7aef66f89a"
     },
     {
       "png": "source/kittenPoses.png",
       "sha256": "0fa44706fc37659b4d1df36c25c31a93bc7f9d71ffd1612a834dcb1626b04be5"
+    },
+    {
+      "png": "source/pantry-floor.png",
+      "sha256": "7b4d78f674378522dd960a4900f162dc1438b69a59a29099a9765609dd514d7a"
     },
     {
       "png": "source/pantry.png",

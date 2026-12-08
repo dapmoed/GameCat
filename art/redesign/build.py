@@ -6,6 +6,7 @@
 
 import hashlib
 import json
+import math
 from pathlib import Path
 
 from PIL import Image, ImageOps
@@ -168,6 +169,110 @@ def tinted(image, color):
     return Image.composite(mixed, Image.new("RGBA", image.size), alpha)
 
 
+# How different the room and the same room without furniture may be before the
+# pixel is treated as furniture.
+PROPS_THRESHOLD = 60
+
+# The smallest piece of furniture that is kept: seams of the floor tiles and
+# single pixels are noise.
+PROPS_MIN_AREA = 40
+
+
+def furniture_pixels(room_image, empty_image):
+    """Pixels of the furniture: where the room differs from the same room without furniture."""
+    width, height = room_image.size
+    room = room_image.convert("RGB").load()
+    empty = empty_image.convert("RGB").resize((width, height), Image.Resampling.BOX).load()
+
+    raw = bytearray(width * height)
+    for y in range(height):
+        for x in range(width):
+            r1, g1, b1 = room[x, y]
+            r2, g2, b2 = empty[x, y]
+            if math.hypot(r1 - r2, g1 - g2, b1 - b2) > PROPS_THRESHOLD:
+                raw[y * width + x] = 1
+
+    # Furniture has a body: thin seams and single pixels are noise of the floor.
+    solid = bytearray(width * height)
+    for y in range(height):
+        for x in range(width):
+            if not raw[y * width + x]:
+                continue
+            neighbours = 0
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < width and 0 <= ny < height and raw[ny * width + nx]:
+                        neighbours += 1
+            if neighbours >= 5:
+                solid[y * width + x] = 1
+
+    # Small crumbs of the difference are dropped as well.
+    clean = bytearray(width * height)
+    for y in range(height):
+        for x in range(width):
+            if not solid[y * width + x]:
+                continue
+            neighbours = 0
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    if dx == 0 and dy == 0:
+                        continue
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < width and 0 <= ny < height and solid[ny * width + nx]:
+                        neighbours += 1
+            if neighbours >= 3:
+                clean[y * width + x] = 1
+
+    # Only whole pieces of furniture are left.
+    seen = bytearray(width * height)
+    props = bytearray(width * height)
+    for y in range(height):
+        for x in range(width):
+            start = y * width + x
+            if not clean[start] or seen[start]:
+                continue
+            stack = [start]
+            area = []
+            seen[start] = 1
+            while stack:
+                index = stack.pop()
+                area.append(index)
+                cx, cy = index % width, index // width
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = cx + dx, cy + dy
+                    if not (0 <= nx < width and 0 <= ny < height):
+                        continue
+                    nxt = ny * width + nx
+                    if not clean[nxt] or seen[nxt]:
+                        continue
+                    seen[nxt] = 1
+                    stack.append(nxt)
+            if len(area) < PROPS_MIN_AREA:
+                continue
+            for index in area:
+                props[index] = 1
+    return props
+
+
+def furniture_layer(room_image, empty_image):
+    """Layer of the furniture around the perimeter: the room with the floor cut out."""
+    width, height = room_image.size
+    props = furniture_pixels(room_image, empty_image)
+    room = room_image.convert("RGB").load()
+    layer = Image.new("RGBA", (width, height))
+    out = layer.load()
+    # The floor color under the transparent pixels keeps the palette small.
+    floor_color = room[width // 2, height // 2]
+    for y in range(height):
+        for x in range(width):
+            if props[y * width + x]:
+                out[x, y] = (*room[x, y], 255)
+            else:
+                out[x, y] = (*floor_color, 0)
+    return layer
+
+
 DECOYS = {
     "kitchen": {
         "stain": ("Пятно", ["..111...", ".112211.", "11222111", ".11111..", "...1...."]),
@@ -239,6 +344,7 @@ def verify(manifest):
     assets += [*manifest["items"], *manifest["extras"], *manifest["rooms"]]
     assets += [frame for item in manifest["items"] for frame in item["variants"]]
     assets += [frame for room in manifest["rooms"] for frame in room["decoys"]]
+    assets += [room["props"] for room in manifest["rooms"]]
     results = []
     seen = set()
     distinct_frames = set()
@@ -254,9 +360,11 @@ def verify(manifest):
         if image.format != "PNG" or list(image.size) != asset["size"]:
             raise ValueError(f"Invalid PNG size or format: {filename}")
         is_room = asset["pivot"] == [0, 0]
+        is_props = "props" in filename
         if not is_room and (image.mode != "RGBA" or set(image.getchannel("A").getdata()) != {0, 255}):
             raise ValueError(f"Invalid transparency: {filename}")
-        if image.getcolors(96 if is_room else 39) is None:
+        limit = 97 if is_props else (96 if is_room else 39)
+        if image.getcolors(limit) is None:
             raise ValueError(f"Color limit exceeded: {filename}")
         if filename.startswith(("sprites/cats/", "sprites/enemies/")):
             fingerprint = hashlib.sha256(image.tobytes()).hexdigest()
@@ -269,7 +377,7 @@ def verify(manifest):
             sheet = Image.open(ROOT / entry["png"])
             if sheet.crop((x, y, x + width, y + height)).tobytes() != image.tobytes():
                 raise ValueError(f"Frame does not match atlas: {filename}")
-        if is_room and Image.open(ROOT / asset["scene"]).size != SIZE:
+        if is_room and "scene" in asset and Image.open(ROOT / asset["scene"]).size != SIZE:
             raise ValueError(f"Invalid scene size: {filename}")
         results.append({"png": filename, "bytes": path.stat().st_size, "checks_passed": True})
     (ROOT / "verification.json").write_text(json.dumps({
@@ -357,7 +465,21 @@ def build():
         image = Image.open(SOURCE / f"{key}.png").convert("RGB")
         image = image.resize(SIZE, Image.Resampling.BOX).quantize(colors=96, dither=Image.Dither.NONE)
         asset = export(image, f"rooms/{key}.png", (0, 0), f"source/{key}.png")
-        room = {**asset, "id": key, "name": name, "waves": waves, "description": description}
+        # Layer of the furniture around the perimeter: the same room with the floor
+        # cut out. It is drawn over the floor and over the enemies, so an enemy
+        # coming out from under the furniture stays behind it.
+        source_props = SOURCE / f"{key}-props.png"
+        if source_props.exists():
+            furniture = Image.open(source_props).convert("RGBA")
+            if furniture.size != SIZE:
+                furniture = furniture.resize(SIZE, Image.Resampling.BOX)
+        else:
+            empty = Image.open(SOURCE / f"{key}-floor.png")
+            furniture = furniture_layer(image, empty)
+        props_asset = export(furniture, f"rooms/{key}-props.png", (0, 0),
+                             f"source/{key}-props.png" if source_props.exists() else "build.py")
+        room = {**asset, "id": key, "name": name, "waves": waves, "description": description,
+                "props": props_asset}
         decoys = []
         for decoy, (label, pattern) in DECOYS[key].items():
             colors = {"1": tuple(round(c * 0.83) for c in tone),

@@ -19,6 +19,7 @@ import {
   enemyFramePath,
   itemPath,
   roomPath,
+  roomPropsPath,
 } from '../../src/redesign/manifest';
 import { packFiles } from '../../src/redesign/loader';
 import { STAGE_ORDER } from '../../src/config/cat';
@@ -73,6 +74,15 @@ describe('пакет редизайна', () => {
       for (let variant = 0; variant < decoyCount(room); variant++) {
         expect(decoyPath(room, variant), `${room}/${variant}`).toBeTruthy();
       }
+    }
+  });
+
+  it('у каждой комнаты есть слой мебели по периметру', () => {
+    for (const room of ROOM_IDS) {
+      const path = roomPropsPath(room);
+      expect(path, room).toBeTruthy();
+      const [width, height] = assetSize(path!);
+      expect([width, height], room).toEqual([270, 480]);
     }
   });
 

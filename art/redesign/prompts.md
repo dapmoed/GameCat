@@ -65,3 +65,23 @@ Create a NEW professionally illustrated original pixel-art animation pose sheet 
 
 Create a NEW original 16-bit pixel art game sprite sheet with exactly 4 columns by 2 rows, same individual enemy designs as the 8 reference creatures in same order. Edit the POSE for each individual into a cartoon stunned state: mice and rat upside down on their backs, limbs lightly raised, eyes squeezed shut, bent tails; all three cockroaches on their backs, six legs folded upward and antennae drooping; maintain their original species, dimensions, dark plum silhouette, colors and identifying symbols even in this overturned view (show symbol on side or chest: poison skulls, boost bolt, glowing bars). Transparent real alpha, no background, floor/shadows, guide lines, captions or stars; stars will be a separate sprite. Strict equal invisible 4×2 slots, each creature centered isolated with generous clear gutters, complete bodies/antennae/tails not touching crop. Top row grey mouse, copper cockroach, emerald poison mouse, green poison cockroach. Bottom row mustard sprint mouse with bolt, vivid blue satiety cockroach, shiny brass-gold mouse, and bulky charcoal plum rat boss with torn ear, scar and thick pink tail. Clean hand-authored square pixel steps and compact palette with cream and plum extremes. Elevated overhead three-quarter view. This is a grid of eight sprites useful in a video game, exact order.
 
+
+## kitchen-floor · pantry-floor · attic-floor
+
+[Исходный PNG](source/kitchen-floor.png) · [Исходный PNG](source/pantry-floor.png) · [Исходный PNG](source/attic-floor.png)
+
+Те же комнаты, но без мебели. Эти три картинки — опора для слоя мебели по
+периметру: `build.py` вычитает пустую комнату из полной и получает
+`rooms/<room>-props.png` — ту же обстановку, но с прозрачным полом.
+Референс для генерации — картинка комнаты, параметры: 9:16, 2K, png.
+
+Remove every piece of furniture and every object from this room.
+Keep only the empty floor, the walls, the corner shadows and the same lighting.
+The result must be the very same room with all furniture deleted: same top-down
+camera, same portrait framing, same floor pattern, same palette, same light
+direction. Keep the crisp square pixel art style and the coarse pixel grid of
+the source. Do not add, move or redesign anything: only delete the objects and
+fill their places with floor.
+
+Полный бриф на слой мебели, включая промпт для прямой генерации с прозрачным
+фоном и требования к приёмке, — в [props-brief.md](props-brief.md).

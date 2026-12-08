@@ -73,6 +73,8 @@ export interface RoomEntry extends FrameEntry {
   description?: string;
   /** Виды обманок комнаты; порядок файлов задаёт номер обманки. */
   decoys: DecoyEntry[];
+  /** Слой мебели по периметру: та же комната с прозрачным полом. */
+  props?: FrameEntry;
 }
 
 /** Манифест пакета редизайна. */
@@ -158,6 +160,8 @@ for (const extra of MANIFEST.extras) remember(extra);
 for (const room of MANIFEST.rooms) {
   remember(room);
   for (const decoy of room.decoys) remember(decoy);
+  // Слой мебели комнаты: та же картинка, но с прозрачным полом.
+  if (room.props) remember(room.props);
 }
 
 /**
@@ -206,6 +210,18 @@ export function itemPath(kind: ItemKind, room: RoomId): string | undefined {
  */
 export function roomPath(room: RoomId): string | undefined {
   return ROOM_ENTRIES.get(room)?.png;
+}
+
+/**
+ * Файл слоя мебели комнаты: периметровая мебель отдельной картинкой.
+ *
+ * Слой лежит в пакете отдельным ассетом: та же комната, но с прозрачным
+ * полом. В игре он не рисуется — мебель она берёт из самой картины комнаты.
+ *
+ * @param room комната
+ */
+export function roomPropsPath(room: RoomId): string | undefined {
+  return ROOM_ENTRIES.get(room)?.props?.png;
 }
 
 /**

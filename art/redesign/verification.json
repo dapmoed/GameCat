@@ -1,5 +1,5 @@
 {
-  "assets": 82,
+  "assets": 85,
   "characterFrames": 44,
   "results": [
     {
@@ -410,6 +410,21 @@
     {
       "png": "sprites/decoys/attic-dust.png",
       "bytes": 102,
+      "checks_passed": true
+    },
+    {
+      "png": "rooms/kitchen-props.png",
+      "bytes": 92830,
+      "checks_passed": true
+    },
+    {
+      "png": "rooms/pantry-props.png",
+      "bytes": 111681,
+      "checks_passed": true
+    },
+    {
+      "png": "rooms/attic-props.png",
+      "bytes": 43846,
       "checks_passed": true
     }
   ]
