@@ -1,0 +1,58 @@
+name: Deploy to GitHub Pages
+
+# Сборка и публикация игры на GitHub Pages.
+# Проект лежит в подпути `/GameCat/`, поэтому сборка идёт с такой базой:
+# GAME_CAT_BASE задаёт корневой путь сайта и подставляется в ссылки на файлы.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Забрать код
+        uses: actions/checkout@v4
+
+      - name: Поставить Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Установить зависимости
+        run: npm ci
+
+      - name: Собрать сайт
+        run: npm run build
+        env:
+          GAME_CAT_BASE: /${{ github.event.repository.name }}/
+
+      - name: Подготовить страницы
+        uses: actions/configure-pages@v5
+
+      - name: Выложить на Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Опубликовать
+        id: deployment
+        uses: actions/deploy-pages@v4
