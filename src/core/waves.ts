@@ -156,6 +156,9 @@ export function updateWaves(state: GameState, dt: number): void {
   if (shouldSpawnBoss(state)) spawnBoss(state);
 
   if (waveFinished(state)) {
+    // Волна пройдена: её номер идёт в счёт очков. Счётчик растёт один раз на
+    // волну: фаза меняется, и волна больше не проверяется.
+    state.stats.wavesCleared += 1;
     state.phase = state.wave.number >= WAVES.total ? 'won' : 'upgrade';
   }
 }

@@ -16,6 +16,7 @@ import { requestTarget } from './lunge';
 import { applyItem } from './items';
 import { useBall, useLaser, useYell } from './abilities';
 import { applyUpgrade } from './upgrades';
+import { scoreBreakdown } from './score';
 import { botActions } from './bot';
 import type { BotAction, BotStrategy } from './bot';
 
@@ -46,6 +47,8 @@ export interface RunResult {
   cause: string;
   /** Сколько секунд длилась партия. */
   seconds: number;
+  /** Сколько очков набрано в партии. */
+  score: number;
 }
 
 /** Итог по серии партий. */
@@ -70,6 +73,8 @@ export interface RunSummary {
   ageWaves: Partial<Record<CatAge, number>>;
   /** Суммарные уровни улучшений. */
   upgrades: Record<string, number>;
+  /** Средний счёт за партию. */
+  averageScore: number;
 }
 
 /** Шаг симуляции, с. */
@@ -99,7 +104,6 @@ export function runGame(
   let nextThink = 0;
   const ageWaves: Partial<Record<CatAge, number>> = {};
   let age = state.cat.age;
-  let cause = '—';
 
   for (let i = 0; i < maxSteps; i++) {
     if (state.phase === 'won' || state.phase === 'lost') break;
@@ -115,14 +119,7 @@ export function runGame(
       }
     }
 
-    const healthBefore = state.cat.health;
     advance(state, STEP);
-    // Кот получил урон: запоминаем, от чего.
-    if (state.cat.health < healthBefore) {
-      if (state.cat.hunger <= 0) cause = 'голод';
-      else if (state.time < state.cat.poisonUntil) cause = 'яд';
-      else cause = 'укусы';
-    }
 
     // Кот повзрослел: запоминаем волну.
     if (state.cat.age !== age) {
@@ -141,8 +138,11 @@ export function runGame(
     itemsUsed: state.stats.itemsUsed,
     upgrades: { ...state.upgrades },
     ageWaves,
-    cause,
+    // Причина гибели пишется в партию ядром: отчёт и штраф за яд считают
+    // одно и то же.
+    cause: state.stats.deathCause ?? '—',
     seconds: Math.round(state.time * 10) / 10,
+    score: scoreBreakdown(state).total,
   };
 }
 
@@ -195,6 +195,7 @@ export function runMany(
     causes,
     ageWaves,
     upgrades,
+    averageScore: average(results.map((result) => result.score)),
   };
 }
 

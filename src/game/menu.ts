@@ -12,7 +12,7 @@ import type { GameSettings } from './settings';
 import { nextDifficulty } from '../config/difficulty';
 
 /** Что означает пункт меню. */
-export type MenuOptionId = 'start' | 'resume' | 'difficulty' | 'sound' | 'settings';
+export type MenuOptionId = 'start' | 'resume' | 'difficulty' | 'sound' | 'settings' | 'resetRecord';
 
 /**
  * Что означает нажатие на пункт.
@@ -29,6 +29,7 @@ export function menuOptionId(id: string): MenuOptionId | null {
     case 'difficulty':
     case 'sound':
     case 'settings':
+    case 'resetRecord':
       return id;
     default:
       return null;

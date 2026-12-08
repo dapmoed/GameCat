@@ -19,6 +19,7 @@ import { damageCat, feedCat } from './cat';
 import { effectiveBiteDamage } from './upgrades';
 import { difficultyBiteDamage, difficultySpeedMultiplier } from './difficulty';
 import { clearedEdge, outwardDirection } from './placement';
+import { enemyScore } from './score';
 
 /** Насколько сильно таракан уходит в сторону от прямой к центру, рад. */
 const ZIGZAG_ANGLE = 0.45;
@@ -73,6 +74,9 @@ export function spawnEnemy(
     dirY: dy / length,
     zigzagPhase: 0,
     stunUntil: 0,
+    // Время появления: от него считается, как быстро врага убрали, и сколько
+    // он принёс очков.
+    appearedAt: state.time,
     edge: edge ?? null,
     rail: rail ?? null,
   };
@@ -86,13 +90,19 @@ export function enemiesAtCat(state: GameState): EnemyState[] {
   return state.enemies.filter((enemy) => distanceToCat(enemy) <= SCREEN.biteRadius);
 }
 
-/** Убирает врага из партии. */
+/**
+ * Убирает врага из партии.
+ *
+ * Враг, убранный игроком, приносит очки: вес по виду, умноженный на долю за
+ * скорость уборки. Сбежавшие враги сюда не попадают — очков они не дают.
+ */
 export function killEnemy(state: GameState, enemy: EnemyState): void {
   const index = state.enemies.indexOf(enemy);
   if (index >= 0) state.enemies.splice(index, 1);
   state.wave.eaten += 1;
   state.wave.killed += 1;
   state.stats.kills += 1;
+  state.stats.enemyScore += enemyScore(state, enemy);
 }
 
 /** Обновляет всех врагов: движение, укусы, воровство, уход за край. */

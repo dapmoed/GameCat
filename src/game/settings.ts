@@ -9,6 +9,9 @@
 import type { DifficultyId } from '../config/difficulty';
 import { DEFAULT_DIFFICULTY } from '../config/difficulty';
 import { DIFFICULTY } from '../config/difficulty';
+import { STORAGE_PREFIX } from './storage';
+import type { GameStorage } from './storage';
+import { browserStorage } from './storage';
 
 /** Настройки игрока. */
 export interface GameSettings {
@@ -17,9 +20,6 @@ export interface GameSettings {
   /** Включён ли звук. */
   sound: boolean;
 }
-
-/** Префикс ключей игры в хранилище. */
-export const STORAGE_PREFIX = 'gamecat.';
 
 /** Ключ настроек в хранилище. */
 export const SETTINGS_KEY = `${STORAGE_PREFIX}settings`;
@@ -36,24 +36,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
  * Модуль работает и без браузера: тогда настройки не сохраняются, но игра
  * работает.
  */
-export interface SettingsStorage {
-  /** Читает значение по ключу. */
-  getItem(key: string): string | null;
-  /** Записывает значение по ключу. */
-  setItem(key: string, value: string): void;
-}
-
-/** Хранилище в браузере: `localStorage`, если он доступен. */
-function browserStorage(): SettingsStorage | null {
-  try {
-    const storage = globalThis.localStorage;
-    if (!storage) return null;
-    return storage;
-  } catch {
-    // Приватный режим может бросить ошибку уже при обращении к localStorage.
-    return null;
-  }
-}
+export type SettingsStorage = GameStorage;
 
 /**
  * Читает настройки из хранилища.

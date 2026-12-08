@@ -31,6 +31,7 @@ import { ROOM_NAMES } from '../config/rooms';
 import { waveRoomName } from '../core/waves';
 import { canUseAbility, hasAbility } from '../core/abilities';
 import { effectiveYellCooldown } from '../core/upgrades';
+import { liveScore } from '../core/score';
 
 /** Что показывают шкалы. */
 export interface HudModel {
@@ -72,6 +73,8 @@ export interface HudModel {
   waveKilled: number;
   /** Сколько врагов запланировано в волне. */
   waveTotal: number;
+  /** Счёт партии, набранный к текущему моменту. */
+  score: number;
   /** Подсказка игроку, если она нужна. */
   hint: string;
 }
@@ -110,6 +113,7 @@ export function hudModel(state: GameState): HudModel {
     laserUnlocked: hasAbility(state, 'laser'),
     waveKilled: state.wave.killed,
     waveTotal: state.wave.total,
+    score: liveScore(state),
     hint: state.stats.kills === 0 && state.wave.number === 1 ? 'Нажимай на врагов' : '',
   };
 }
@@ -153,6 +157,7 @@ export function drawHud(ctx: DrawCtx, model: HudModel): void {
 
   drawWavePanel(ctx, model);
   drawRoomLine(ctx, model);
+  drawScoreLine(ctx, model);
 
   if (model.hint) drawHintPanel(ctx, model);
 
@@ -212,6 +217,38 @@ function drawRoomLine(ctx: DrawCtx, model: HudModel): void {
   // Иконка встаёт в промежуток между шкалой опыта и панелью счёта волны.
   const x = Math.round((HUD.health.x + width + 10) / 2) * 2;
   drawSprite(ctx, abilityIconSprite('laser'), x / 2, (HUD.xp.y + HUD.xp.h) / 2);
+}
+
+/**
+ * Счёт партии в бою.
+ *
+ * Число стоит справа в том же ряду, где комната и возраст: слева подпись,
+ * справа счёт. Отдельной панели для него нет, а ряд читается одним взглядом.
+ *
+ * Счёт показывается всё время боя: игрок видит, насколько хорошо идёт партия.
+ * Бонусы за здоровье и сытость в него не входят — их начисляют в конце
+ * партии, поэтому число только растёт и не уменьшается от урона.
+ */
+function drawScoreLine(ctx: DrawCtx, model: HudModel): void {
+  const rect = HUD.score;
+  const text = `Очки: ${model.score}`;
+
+  ctx.font = 'bold 15px system-ui, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+
+  const width = ctx.measureText(text).width;
+
+  // Подложка: тёмная плашка, на которой светлый текст виден на любом фоне.
+  // Плотнее, чем у подписи комнаты: счёт — главное число на экране.
+  const base = ctx.globalAlpha;
+  ctx.globalAlpha = base * 0.75;
+  ctx.fillStyle = '#2a1f18';
+  ctx.fillRect(rect.x + rect.w - width - 8, rect.y, width + 16, rect.h);
+  ctx.globalAlpha = base;
+
+  ctx.fillStyle = PALETTE.hud.panel;
+  ctx.fillText(text, rect.x + rect.w, rect.y + rect.h / 2 + 1);
 }
 
 /** Панель с подсказкой игроку. */

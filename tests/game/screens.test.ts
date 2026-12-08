@@ -7,6 +7,7 @@ import {
   screenModel,
   settingsScreen,
   screenHit,
+  screenButtonRect,
   screenOptionRect,
   screenOptionRectById,
 } from '../../src/game/screens';
@@ -45,6 +46,84 @@ describe('экраны', () => {
     expect(screenModel(state).id).toBe('won');
     state.phase = 'lost';
     expect(screenModel(state).id).toBe('lost');
+  });
+
+  it('на финальном экране показан счёт с разбивкой', () => {
+    const state = createGameState(1);
+    state.phase = 'won';
+    state.stats.enemyScore = 50;
+    state.stats.itemsUsed = 2;
+    state.stats.wavesCleared = 3;
+
+    const score = screenModel(state).score;
+    expect(score).not.toBeNull();
+    expect(score!.total).toBeGreaterThan(0);
+    // Разбивка показывает все составляющие, кроме штрафа: его нет без яда.
+    expect(score!.lines.map((line) => line.label)).toEqual([
+      'враги',
+      'предметы',
+      'волны',
+      'бонусы',
+    ]);
+  });
+
+  it('сумма строк разбивки равна крупному числу', () => {
+    const state = createGameState(1);
+    state.phase = 'lost';
+    state.stats.enemyScore = 40;
+    state.stats.wavesCleared = 2;
+    state.cat.health = 50;
+    state.cat.hunger = 30;
+
+    const score = screenModel(state).score!;
+    const sum = score.lines.reduce((total, line) => total + line.value, 0);
+    expect(sum).toBe(score.total);
+  });
+
+  it('штраф за яд показан отдельной строкой', () => {
+    const state = createGameState(1);
+    state.phase = 'lost';
+    state.stats.deathCause = 'яд';
+
+    const score = screenModel(state).score!;
+    const penalty = score.lines.find((line) => line.label === 'штраф за яд');
+    expect(penalty).toBeDefined();
+    expect(penalty!.value).toBeLessThan(0);
+  });
+
+  it('на финальном экране показан рекорд', () => {
+    const state = createGameState(1);
+    state.phase = 'won';
+    const model = screenModel(state, [], { record: 2500, isNewRecord: true });
+    expect(model.score!.record).toBe(2500);
+    expect(model.score!.isNewRecord).toBe(true);
+  });
+
+  it('рекорд обнуляется только по явному действию', () => {
+    const state = createGameState(1);
+    state.phase = 'won';
+
+    const withRecord = screenModel(state, [], { record: 2500, isNewRecord: false });
+    expect(withRecord.options.map((option) => option.id)).toContain('resetRecord');
+
+    const withoutRecord = screenModel(state, [], { record: 0, isNewRecord: false });
+    expect(withoutRecord.options.map((option) => option.id)).not.toContain('resetRecord');
+  });
+
+  it('разбивка и рекорд не наезжают на кнопку «Ещё раз»', () => {
+    const state = createGameState(1);
+    state.phase = 'won';
+    state.stats.enemyScore = 300;
+
+    const model = screenModel(state, [], { record: 2500, isNewRecord: true });
+    const button = screenButtonRect(model);
+    expect(button).not.toBeNull();
+
+    // Пункты меню финального экрана стоят выше кнопки.
+    const options = model.options.map((_, index) => screenOptionRect(model, index)!);
+    for (const rect of options) {
+      expect(rect.y + rect.h).toBeLessThanOrEqual(button!.y);
+    }
   });
 
   it('в бою экрана нет', () => {

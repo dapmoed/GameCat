@@ -5,6 +5,7 @@
  * кот голодает. Отравление временно ускоряет падение сытости.
  */
 import type { GameState } from './state';
+import type { DeathCause } from '../config/score';
 import { CAT } from '../config/cat';
 import { hungerDrain } from './eating';
 
@@ -33,6 +34,21 @@ export function isDead(state: GameState): boolean {
 /** Действует ли отравление в этот момент. */
 export function isPoisoned(state: GameState): boolean {
   return state.time < state.cat.poisonUntil;
+}
+
+/**
+ * От чего кот погиб: голод, яд или укусы.
+ *
+ * Причина определяется по состоянию кота в момент смерти: пустая сытость —
+ * голод, действующее отравление — яд, иначе укусы. Порядок тот же, что и в
+ * отчёте прогона, поэтому бот и игра называют одну и ту же причину.
+ *
+ * @param state партия
+ */
+export function deathCause(state: GameState): DeathCause {
+  if (state.cat.hunger <= 0) return 'голод';
+  if (isPoisoned(state)) return 'яд';
+  return 'укусы';
 }
 
 /**

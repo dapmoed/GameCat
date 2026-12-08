@@ -8,6 +8,7 @@
 import type { BuffState, EnemyState, GameState } from './state';
 import { ENEMIES } from '../config/enemies';
 import { CAT } from '../config/cat';
+import { ENEMY_TIER } from '../config/score';
 import { damageCat, feedCat } from './cat';
 import { effectivePoisonDamage, effectivePoisonDuration } from './upgrades';
 
@@ -17,6 +18,13 @@ export function eatEnemy(state: GameState, enemy: EnemyState): void {
 
   feedCat(state, def.eat.hunger);
   state.cat.xp += xpGain(state, def.eat.xp);
+
+  // Съеденные враги считаются по виду: у каждого вида свой вес в очках.
+  const tier = ENEMY_TIER[enemy.kind];
+  if (tier === 'gold') state.stats.eatenGold += 1;
+  else if (tier === 'poison') state.stats.eatenPoison += 1;
+  else if (tier === 'boss') state.stats.eatenBoss += 1;
+  else state.stats.eatenNormal += 1;
 
   if (def.poison) {
     state.stats.poisonEaten += 1;

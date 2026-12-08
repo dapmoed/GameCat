@@ -10,7 +10,7 @@ import { WAVES } from '../config/waves';
 import { ENEMIES } from '../config/enemies';
 import { gameRng } from './state';
 import { spawnEnemy } from './enemies';
-import { isDead } from './cat';
+import { isDead, deathCause } from './cat';
 import { randomSpawnPlace } from './placement';
 import { SCREEN } from '../config/screen';
 
@@ -60,6 +60,9 @@ export function spawnBoss(state: GameState): EnemyState {
 export function checkOutcome(state: GameState): Outcome {
   if (isDead(state)) {
     state.phase = 'lost';
+    // Причина гибели записывается в партию: от неё зависит штраф за яд в
+    // очках, и она же показывается в отчёте прогона.
+    state.stats.deathCause = deathCause(state);
     return 'lost';
   }
   if (state.phase === 'won') return 'won';

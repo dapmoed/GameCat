@@ -179,9 +179,31 @@ async function checkFinalScreen(page, useTouch) {
   await page.evaluate(() => {
     const app = window.game;
     app.state.phase = 'won';
-    app.state.wave.number = 5;
+    app.state.wave.number = 15;
+    app.state.stats.kills = 23;
+    app.state.stats.enemyScore = 270;
+    app.state.stats.itemsUsed = 14;
+    app.state.stats.wavesCleared = 15;
   });
   await page.waitForTimeout(150);
+
+  // На экране итога — крупное число очков и разбивка по составляющим.
+  const score = await page.evaluate(() => {
+    const view = window.game.screen.score;
+    if (!view) return null;
+    return {
+      total: view.total,
+      lines: view.lines.map((line) => `${line.label}: ${line.value}`),
+      record: view.record,
+      isNewRecord: view.isNewRecord,
+    };
+  });
+  console.log(
+    'финальный экран, очки: ' +
+      (score
+        ? `итого ${score.total}, строки [${score.lines.join(', ')}], рекорд ${score.record}`
+        : 'нет'),
+  );
 
   const options = await readOptions(page);
   console.log(
@@ -223,6 +245,24 @@ async function checkFinalScreen(page, useTouch) {
         : ' — партия пошла сразу'),
   );
 
+  // В бою счёт виден на шкалах: он растёт, когда кот съедает врага, и не
+  // уменьшается от урона. Итог на экране в бою не показывается.
+  const scoreBefore = await page.evaluate(() => window.game.hudModel().score);
+  await waitForEnemy(page);
+  await tapFirstEnemy(page, useTouch);
+  await page.waitForTimeout(1500);
+  const inRun = await page.evaluate(() => ({
+    hudScore: window.game.hudModel().score,
+    final: window.game.screen.score,
+    record: window.game.record,
+    stored: window.localStorage.getItem('gamecat.record'),
+  }));
+  console.log(
+    `в бою: счёт на шкалах ${scoreBefore} → ${inRun.hudScore}, ` +
+      `итог на экране ${inRun.final ? 'показан — нельзя' : 'не показан'}, ` +
+      `рекорд ${inRun.record}, в хранилище ${inRun.stored ?? 'нет'}`,
+  );
+
   // «Настройки» на финальном экране возвращают в меню настроек.
   await page.evaluate(() => {
     const app = window.game;
@@ -247,6 +287,52 @@ async function checkFinalScreen(page, useTouch) {
   const played = await checkSound(page, 'звук включён');
   console.log(
     played > 0 ? 'сигналы играют' : 'сигналы не играют — звук включён, но молчит',
+  );
+}
+
+/**
+ * Проверяет обнуление рекорда: пункт «Сбросить рекорд» на экране итога стирает
+ * рекорд, и счёт текущей партии его обратно не затирает.
+ *
+ * @param page страница
+ * @param useTouch жать касанием, а не мышью
+ */
+async function checkRecordReset(page, useTouch) {
+  // Если игра стоит в меню настроек, начинаем партию: рекорд обнуляют с
+  // экрана итога, а он есть только у партии.
+  const inMenu = await page.evaluate(() =>
+    window.game.screen.options.some((option) => option.id === 'start'),
+  );
+  if (inMenu) await tapOption(page, 'start', useTouch);
+
+  // Доводим партию до победы: на экране итога появляются счёт и рекорд.
+  await page.evaluate(() => {
+    const app = window.game;
+    app.state.phase = 'won';
+    app.state.wave.number = 15;
+    app.state.stats.kills = 23;
+    app.state.stats.enemyScore = 270;
+    app.state.stats.itemsUsed = 14;
+    app.state.stats.wavesCleared = 15;
+  });
+  await page.waitForTimeout(200);
+
+  const miss = await tapOption(page, 'resetRecord', useTouch);
+  if (miss) {
+    console.log(`«Сбросить рекорд»: ${miss}`);
+    return;
+  }
+  await page.waitForTimeout(300);
+
+  const after = await page.evaluate(() => ({
+    record: window.game.record,
+    stored: window.localStorage.getItem('gamecat.record'),
+    options: window.game.screen.options.map((option) => option.id),
+  }));
+  console.log(
+    `«Сбросить рекорд»: рекорд ${after.record}, в хранилище ${after.stored ?? 'нет'}, ` +
+      `пункты «${after.options.join(', ')}»` +
+      (after.record === 0 ? ' — обнулён' : ' — рекорд не обнулился'),
   );
 }
 
@@ -380,6 +466,17 @@ try {
       (stored.find((option) => option.id === 'difficulty')?.value ?? '') +
       '»',
   );
+
+  // Рекорд хранится в браузере: перезагрузка его не стирает.
+  const record = await page.evaluate(() => ({
+    record: window.game.record,
+    stored: window.localStorage.getItem('gamecat.record'),
+  }));
+  console.log(
+    `после перезагрузки: рекорд ${record.record}, в хранилище ${record.stored ?? 'нет'}`,
+  );
+
+  await checkRecordReset(page, false);
   await desktop.close();
 
   // Касание на экране телефона.
@@ -396,6 +493,7 @@ try {
   console.log('касание, 390×844:', await tapFirstEnemy(phonePage, true));
   await checkPauseMenu(phonePage, true, 'касание');
   await checkFinalScreen(phonePage, true);
+  await checkRecordReset(phonePage, true);
   await phone.close();
 
   // Поле помещается в окно на разных размерах.

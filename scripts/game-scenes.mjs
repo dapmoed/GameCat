@@ -110,14 +110,25 @@ const SCENES = [
   {
     id: 'won',
     title: 'финальный экран победы',
-    code: 's.phase = "won"; s.wave.number = 5; s.stats.kills = 23;',
-    expect: 'экран победы',
+    // Рекорд перед партией: у игрока его ещё нет, поэтому итог — новый рекорд.
+    record: 0,
+    code:
+      's.phase = "won"; s.wave.number = 15; s.wave.killed = 23; s.wave.total = 23;' +
+      ' s.stats.kills = 23; s.stats.enemyScore = 385;' +
+      ' s.stats.itemsUsed = 14; s.stats.wavesCleared = 15; s.cat.health = 72; s.cat.hunger = 55;',
+    expect: 'экран победы с очками',
   },
   {
     id: 'lost',
     title: 'финальный экран поражения',
-    code: 's.phase = "lost"; s.wave.number = 3;',
-    expect: 'экран поражения',
+    // Рекорд не задан: он остаётся от предыдущей сцены, поэтому итог рекорд
+    // не побивает и метки «новый рекорд» на экране нет.
+    code:
+      's.phase = "lost"; s.wave.number = 3; s.wave.killed = 8; s.wave.total = 8;' +
+      ' s.stats.kills = 8; s.stats.enemyScore = 80;' +
+      ' s.stats.itemsUsed = 2; s.stats.wavesCleared = 2; s.cat.health = 0; s.cat.hunger = 18;' +
+      ' s.stats.deathCause = "яд";',
+    expect: 'экран поражения с очками',
   },
 ];
 
@@ -149,49 +160,60 @@ async function prepare(page) {
 
 /** Ставит сцену и ждёт кадра. */
 async function applyScene(page, scene) {
-  await page.evaluate((code) => {
-    const app = window.game;
-    const s = app.state;
+  await page.evaluate(
+    ({ code, record }) => {
+      const app = window.game;
 
-    const enemy = (id, kind, x, y, extra = {}) => ({
-      id,
-      kind,
-      x,
-      y,
-      hp: 1,
-      biteTimer: 0,
-      stealTimer: 0,
-      dirX: 1,
-      dirY: 0,
-      zigzagPhase: 0,
-      stunUntil: 0,
-      ...extra,
-    });
+      // Каждая сцена — отдельная партия: начинаем её штатным способом, чтобы
+      // приложение сбросило итог прошлой партии и её счётчики. Иначе счёт
+      // предыдущей сцены попадает в новую, а отметка о рекорде остаётся
+      // от другой партии.
+      app.newGame();
+      if (typeof record === 'number') app.record = record;
 
-    // Общее состояние сцены: кухня, кот в центре, пустое поле.
-    s.phase = 'fight';
-    s.wave.room = 'kitchen';
-    s.wave.number = 1;
-    s.wave.total = 9;
-    s.enemies = [];
-    s.items = [];
-    s.projectiles = [];
-    s.cat.x = 270;
-    s.cat.y = 480;
-    s.cat.currentTarget = null;
-    s.cat.lungePhase = 'idle';
-    app.effects.length = 0;
+      const s = app.state;
 
-    // Справка о новом враге не должна висеть поверх сцены, и время стоит на
-    // моменте блика: скрытый предмет виден только в момент блика.
-    app.helpCard = null;
-    app.helpUntil = 0;
-    app.helpQueue = [];
-    s.time = 3.05;
+      const enemy = (id, kind, x, y, extra = {}) => ({
+        id,
+        kind,
+        x,
+        y,
+        hp: 1,
+        biteTimer: 0,
+        stealTimer: 0,
+        dirX: 1,
+        dirY: 0,
+        zigzagPhase: 0,
+        stunUntil: 0,
+        ...extra,
+      });
 
-    // eslint-disable-next-line no-new-func
-    new Function('s', 'app', 'enemy', code)(s, app, enemy);
-  }, scene.code);
+      // Общее состояние сцены: кухня, кот в центре, пустое поле.
+      s.phase = 'fight';
+      s.wave.room = 'kitchen';
+      s.wave.number = 1;
+      s.wave.total = 9;
+      s.enemies = [];
+      s.items = [];
+      s.projectiles = [];
+      s.cat.x = 270;
+      s.cat.y = 480;
+      s.cat.currentTarget = null;
+      s.cat.lungePhase = 'idle';
+      app.effects.length = 0;
+
+      // Справка о новом враге не должна висеть поверх сцены, и время стоит на
+      // моменте блика: скрытый предмет виден только в момент блика.
+      app.helpCard = null;
+      app.helpUntil = 0;
+      app.helpQueue = [];
+      s.time = 3.05;
+
+      // eslint-disable-next-line no-new-func
+      new Function('s', 'app', 'enemy', code)(s, app, enemy);
+    },
+    { code: scene.code, record: scene.record },
+  );
   await page.waitForTimeout(120);
 }
 

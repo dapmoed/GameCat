@@ -9,6 +9,7 @@ import type { ItemKind } from '../config/items';
 import type { FurnitureEdge, RoomId } from '../config/rooms';
 import type { DifficultyId } from '../config/difficulty';
 import { DEFAULT_DIFFICULTY } from '../config/difficulty';
+import type { DeathCause } from '../config/score';
 import { CAT, STAGE_ORDER } from '../config/cat';
 import { SCREEN } from '../config/screen';
 import { difficultyCatHealth, difficultyCatHunger } from './difficulty';
@@ -98,6 +99,13 @@ export interface EnemyState {
   /** До какого времени враг оглушён и лежит на спине. */
   stunUntil: number;
   /**
+   * Когда враг появился на поле.
+   *
+   * От этого времени считается, как быстро его убрали: чем меньше прошло
+   * времени, тем больше очков он принёс.
+   */
+  appearedAt: number;
+  /**
    * Кромка мебели, из-под которой враг выходит.
    *
    * Пока враг за кромкой, его закрывает слой мебели: выглядит так, будто он
@@ -179,6 +187,25 @@ export interface GameStats {
   poisonEaten: number;
   /** Сколько ядовитых врагов съедено в текущей волне. */
   poisonEatenInWave: number;
+  /** Съедено обычных врагов. */
+  eatenNormal: number;
+  /** Съедено золотых мышей. */
+  eatenGold: number;
+  /** Съедено ядовитых врагов. */
+  eatenPoison: number;
+  /** Съедена крыса-босс. */
+  eatenBoss: number;
+  /**
+   * Очки за убранных врагов с учётом скорости.
+   *
+   * Вес врага умножается на долю, зависящую от того, как быстро его убрали
+   * после появления.
+   */
+  enemyScore: number;
+  /** Сколько волн пройдено. */
+  wavesCleared: number;
+  /** От чего кот погиб; `null`, пока кот жив. */
+  deathCause: DeathCause | null;
 }
 
 /** Состояние партии целиком. */
@@ -284,6 +311,19 @@ export function createGameState(seed: number, difficulty: DifficultyId = DEFAULT
     nextEnemyId: 1,
     nextItemId: 1,
     nextProjectileId: 1,
-    stats: { kills: 0, itemsUsed: 0, damageTaken: 0, poisonEaten: 0, poisonEatenInWave: 0 },
+    stats: {
+      kills: 0,
+      itemsUsed: 0,
+      damageTaken: 0,
+      poisonEaten: 0,
+      poisonEatenInWave: 0,
+      eatenNormal: 0,
+      eatenGold: 0,
+      eatenPoison: 0,
+      eatenBoss: 0,
+      enemyScore: 0,
+      wavesCleared: 0,
+      deathCause: null,
+    },
   };
 }

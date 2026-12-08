@@ -13,6 +13,16 @@ describe('отчёт по балансу', () => {
     expect(report.averageWave).toBeGreaterThan(0);
   });
 
+  it('отчёт содержит средний счёт', () => {
+    const report = balanceReport([1, 2, 3], 300, 'careful');
+    expect(report.averageScore).toBeGreaterThan(0);
+  });
+
+  it('текст отчёта показывает средний счёт', () => {
+    const text = balanceText(balanceReports([1, 2], 60));
+    expect(text).toContain('средний счёт');
+  });
+
   it('отчёт по всем стратегиям', () => {
     const reports = balanceReports([1, 2], 60);
     expect(reports).toHaveLength(3);

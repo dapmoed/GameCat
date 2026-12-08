@@ -23,14 +23,18 @@ import { fitCanvas, fitScreen } from '../render/canvas';
 import { hitTest, pointerToLogical } from './input';
 import { drawFrame } from './render';
 import { hudModel, drawHud } from './hud';
+import type { HudModel } from './hud';
 import { drawHelpCard, helpCard, HELP_TIME } from './help';
 import type { HelpCard } from './help';
 import { drawScreen, screenHit, screenModel, screenButtonRect, screenCardRect } from './screens';
 import type { ScreenModel } from './screens';
 import type { Box } from './screens';
 import { settingsScreen, screenOptionRect, screenOptionRectById } from './screens';
+import type { ScoreResult } from './screens';
 import type { GameSettings } from './settings';
 import { loadSettings, saveSettings } from './settings';
+import { clearRecord, loadRecord, saveRecord } from './record';
+import { scoreBreakdown } from '../core/score';
 import { menuOptionId, settingsAfterOption } from './menu';
 import { addEffect, pruneEffects } from './effects';
 import type { EffectList } from './effects';
@@ -88,6 +92,41 @@ export class App {
   settings: GameSettings = loadSettings();
 
   /**
+   * Рекорд: лучший результат за все партии.
+   *
+   * Читается из хранилища при запуске и обновляется, когда партия закончилась
+   * результатом лучше прежнего. Новая партия рекорд не трогает: обнулить его
+   * можно только явным действием игрока.
+   */
+  record: number = loadRecord();
+
+  /**
+   * Итог закончившейся партии: рекорд и отметка о новом рекорде.
+   *
+   * `null`, пока партия идёт: экрана итога ещё нет.
+   */
+  private result: ScoreResult | null = null;
+
+  /**
+   * Рекорд на момент окончания партии.
+   *
+   * По нему видно, побила ли партия рекорд: сравнение идёт с тем, что было до
+   * партии, а не с текущим рекордом, который партия уже обновила.
+   */
+  private recordAtEnd = 0;
+
+  /** Партия закончилась: итог уже посчитан. */
+  private runEnded = false;
+
+  /**
+   * Рекорд сброшен игроком вручную.
+   *
+   * Пока флаг стоит, рекорд не обновляется сам: следующая партия снова
+   * обнулит его, если результат окажется лучше.
+   */
+  private recordLocked = false;
+
+  /**
    * Открыт ли экран настроек.
    *
    * Первый экран игры — меню настроек. В него же ведёт кнопка паузы: там
@@ -124,6 +163,7 @@ export class App {
     options: [],
     button: '',
     visible: false,
+    score: null,
   };
 
   private scale = 1;
@@ -436,6 +476,16 @@ export class App {
   }
 
   /**
+   * Модель шкал: что сейчас показано в интерфейсе.
+   *
+   * Нужно проверкам в браузере: по ней видно, что в бою на шкалах есть счёт
+   * партии и что он растёт.
+   */
+  hudModel(): HudModel {
+    return hudModel(this.state);
+  }
+
+  /**
    * Применяет пункт меню.
    *
    * Пункты экрана настроек: «Старт» начинает партию, «Вернуться» снимает
@@ -473,6 +523,14 @@ export class App {
       }
       case 'settings':
         this.openSettings();
+        return;
+      case 'resetRecord':
+        // Рекорд обнуляется только по явному действию игрока. Пока партия не
+        // началась заново, счёт не затирает его обнуление.
+        clearRecord();
+        this.record = 0;
+        this.recordLocked = true;
+        this.result = this.result ? { ...this.result, record: 0, isNewRecord: false } : null;
         return;
       default:
         return;
@@ -519,6 +577,40 @@ export class App {
   }
 
   /**
+   * Завершает партию: считает счёт и обновляет рекорд.
+   *
+   * Счёт считается из состояния партии: одна и та же партия с одним зерном
+   * всегда даёт один и тот же итог. Рекорд обновляется, только если результат
+   * лучше прежнего, и показывается на экране итога рядом с текущим счётом.
+   */
+  private finishRunIfNeeded(state: GameState): void {
+    const finished = state.phase === 'won' || state.phase === 'lost';
+
+    // Партия кончилась только что: запоминаем рекорд, который был до неё.
+    if (finished && !this.runEnded) {
+      this.runEnded = true;
+      this.recordAtEnd = this.record;
+    }
+    // Партия снова идёт: прошлый итог больше не показывается.
+    if (!finished && this.runEnded) {
+      this.runEnded = false;
+      this.result = null;
+    }
+    if (!finished) return;
+
+    const total = scoreBreakdown(state).total;
+
+    // Новый рекорд — результат лучше того, что было до партии. После
+    // обнуления рекорда игроком отметки о новом рекорде нет.
+    const isNewRecord = !this.recordLocked && total > this.recordAtEnd;
+    if (!this.recordLocked && total > this.record) {
+      this.record = total;
+      saveRecord(this.record);
+    }
+    this.result = { record: this.record, isNewRecord };
+  }
+
+  /**
    * Начинает новую партию с текущими настройками.
    *
    * Сложность выбрана до старта и действует всю партию: партия создаётся с
@@ -537,6 +629,11 @@ export class App {
     this.helpCard = null;
     this.helpWave = 0;
     this.settingsOpen = false;
+    // Итог прошлой партии не показывается в новой: счёт считается заново, а
+    // новый рекорд сравнивается с тем, что было до этой партии.
+    this.result = null;
+    this.runEnded = false;
+    this.recordLocked = false;
     startWave(this.state, 1);
   }
 
@@ -606,10 +703,13 @@ export class App {
     }
     if (state.phase !== 'upgrade') this.offer = [];
 
+    // Партия закончилась: считаем счёт один раз и обновляем рекорд.
+    this.finishRunIfNeeded(state);
+
     // Меню настроек — первый экран игры, туда же ведёт кнопка паузы.
     const model = this.settingsOpen
       ? settingsScreen(this.settings, this.runInProgress())
-      : screenModel(state, this.offer);
+      : screenModel(state, this.offer, this.result ?? undefined);
     // Модель нужна и для отрисовки, и для нажатий: без неё экран не рисуется
     // и нажатие не попадает в кнопку.
     this.screen = model;

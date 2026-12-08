@@ -31,6 +31,8 @@ export interface BalanceReport {
   ageWaves: Partial<Record<CatAge, number>>;
   /** Сколько раз брали каждое улучшение. */
   upgrades: Record<string, number>;
+  /** Средний счёт за партию. */
+  averageScore: number;
 }
 
 /** Все стратегии, которые прогоняются. */
@@ -61,6 +63,7 @@ export function balanceReport(
     causes: summary.causes,
     ageWaves: summary.ageWaves,
     upgrades: summary.upgrades,
+    averageScore: summary.averageScore,
   };
 }
 
@@ -85,7 +88,7 @@ export function balanceText(reports: BalanceReport[]): string {
   lines.push(`Игр на стратегию: ${reports[0]?.games ?? 0}`);
   lines.push('');
   lines.push(
-    'сложность        стратегия          доля побед  средняя волна  волна гибели  возраст (волны)',
+    'сложность        стратегия          доля побед  средняя волна  волна гибели  средний счёт  возраст (волны)',
   );
   for (const report of reports) {
     const ages = ['teen', 'adult', 'senior']
@@ -99,6 +102,7 @@ export function balanceText(reports: BalanceReport[]): string {
         `${(report.winRate * 100).toFixed(0).padStart(6)} %` +
         `  ${report.averageWave.toFixed(1).padStart(12)}` +
         `  ${report.averageDeathWave.toFixed(1).padStart(12)}` +
+        `  ${report.averageScore.toFixed(0).padStart(12)}` +
         `  ${ages}`,
     );
   }

@@ -54,4 +54,14 @@ describe('прогон партий', () => {
     const result = runGame(9, 900, 'careful');
     expect(Object.keys(result.upgrades).length).toBeGreaterThan(0);
   });
+
+  it('партия считает очки', () => {
+    const result = runGame(9, 900, 'careful');
+    expect(result.score).toBeGreaterThan(0);
+  });
+
+  it('серия партий считает средний счёт', () => {
+    const summary = runMany([1, 2, 3, 4, 5], 300, 'careful');
+    expect(summary.averageScore).toBeGreaterThan(0);
+  });
 });

@@ -5,6 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { createGameState } from '../../src/core/state';
 import { hudModel } from '../../src/game/hud';
 import { CAT } from '../../src/config/cat';
+import { SCORE } from '../../src/config/score';
 import { updateAge } from '../../src/core/abilities';
 
 describe('шкалы', () => {
@@ -17,6 +18,29 @@ describe('шкалы', () => {
     expect(model.healthText).toBe('50');
     expect(model.hunger).toBeCloseTo(0.25, 6);
     expect(model.hungerText).toBe('25');
+  });
+
+  it('шкалы показывают счёт партии', () => {
+    // Счёт виден в бою: игрок видит, насколько хорошо идёт партия.
+    const state = createGameState(1);
+    expect(hudModel(state).score).toBe(0);
+
+    state.stats.enemyScore = 2 * SCORE.enemy.normal;
+    state.stats.itemsUsed = 1;
+    state.stats.wavesCleared = 1;
+    expect(hudModel(state).score).toBe(
+      2 * SCORE.enemy.normal + SCORE.item + SCORE.wave,
+    );
+  });
+
+  it('счёт в бою не уменьшается от урона', () => {
+    const state = createGameState(1);
+    state.stats.enemyScore = 30;
+    const before = hudModel(state).score;
+
+    state.cat.health = 5;
+    state.cat.hunger = 5;
+    expect(hudModel(state).score).toBe(before);
   });
 
   it('шкала не выходит за пределы', () => {
