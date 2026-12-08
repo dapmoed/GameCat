@@ -39,15 +39,28 @@ const browser = await chromium.launch({ channel: 'chrome' });
  */
 const SCENES = [
   {
+    id: 'enemy-emerge',
+    title: 'враг выходит из-под мебели',
+    code:
+      's.enemies = [' +
+      'enemy(1, "mouse", 214, 214, { edge: { axis: "x", line: 220, side: -1, from: 100, to: 430 } }),' +
+      'enemy(2, "cockroach", 94, 700, { edge: { axis: "y", line: 100, side: -1, from: 220, to: 960 } }),' +
+      '];',
+    expect: 'мышь под шкафом, таракан из-за полки',
+  },
+  {
     id: 'enemy-furniture',
     title: 'враг у мебели',
-    code: 's.enemies = [enemy(1, "mouse", 430, 330), enemy(2, "cockroach", 60, 860)];',
+    // Враги стоят на полу перед мебелью: за её прямоугольниками слой
+    // перекрывает их, и на снимке их не было бы видно.
+    code: 's.enemies = [enemy(1, "mouse", 372, 330), enemy(2, "cockroach", 132, 860)];',
     expect: 'врагов 2',
   },
   {
     id: 'enemy-hud',
     title: 'враг возле шкал',
-    code: 's.enemies = [enemy(1, "mouse", 120, 42), enemy(2, "cockroach", 270, 44)];',
+    // Ниже тумбы: над её краем мебель закрывает врага целиком.
+    code: 's.enemies = [enemy(1, "mouse", 120, 262), enemy(2, "cockroach", 270, 264)];',
     expect: 'врагов 2',
   },
   {

@@ -11,7 +11,8 @@ import { ENEMIES } from '../config/enemies';
 import { gameRng } from './state';
 import { spawnEnemy } from './enemies';
 import { isDead } from './cat';
-import { randomEdgePoint } from './placement';
+import { randomSpawnPlace } from './placement';
+import { SCREEN } from '../config/screen';
 
 /** Исход партии. */
 export type Outcome = 'playing' | 'won' | 'lost';
@@ -36,11 +37,18 @@ export function shouldSpawnBoss(state: GameState): boolean {
   return state.wave.spawned >= state.wave.total * WAVES.boss.afterShare;
 }
 
-/** Выпускает крысу на край экрана. Она не входит в счёт врагов волны. */
+/** Выпускает крысу из-под мебели. Она не входит в счёт врагов волны. */
 export function spawnBoss(state: GameState): EnemyState {
   const rng = gameRng(state);
-  const place = randomEdgePoint(rng);
-  const boss = spawnEnemy(state, WAVES.boss.kind, place.x, place.y);
+  const place = randomSpawnPlace(rng, state.wave.room, WAVES.boss.kind);
+  const boss = spawnEnemy(
+    state,
+    WAVES.boss.kind,
+    place ? place.x : SCREEN.width,
+    place ? place.y : SCREEN.height,
+    place ? place.edge : null,
+    place ? place.rail : null,
+  );
   state.wave.bossSpawned = true;
   return boss;
 }

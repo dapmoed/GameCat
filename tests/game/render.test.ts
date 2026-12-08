@@ -39,6 +39,18 @@ describe('кадр игры', () => {
     expect(paths).toContain(catFramePath(state.cat.age, 'sit')!);
   });
 
+  it('кадр рисует слой мебели поверх врагов', () => {
+    const recorder = createRecorder();
+    const state = createGameState(1);
+    spawnEnemy(state, 'mouse', SCREEN.catX + 120, SCREEN.catY);
+    drawFrame(recorder.ctx, state, 1);
+    const paths = recorder.images.map((image) => image.path);
+    // Слой мебели рисуется позже врага: так враг остаётся за мебелью.
+    const enemyIndex = paths.indexOf(enemyFramePath('mouse', 'active')!);
+    const bandIndex = paths.lastIndexOf(roomPath(state.wave.room)!);
+    expect(bandIndex).toBeGreaterThan(enemyIndex);
+  });
+
   it('кадр не меняет состояние партии', () => {
     const recorder = createRecorder();
     const state = createGameState(1);

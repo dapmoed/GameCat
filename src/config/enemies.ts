@@ -21,6 +21,14 @@ export interface EnemyDef {
   speed: number;
   /** Радиус врага, px: половина ширины спрайта. */
   radius: number;
+  /**
+   * Полуразмер силуэта врага, px: крайняя точка картинки вместе с контуром.
+   *
+   * Хвост мыши длинный, поэтому у мышей силуэт шире, чем игровой радиус.
+   * По этой величине ядро решает, когда враг перестал быть накрыт кромкой
+   * мебели, и насколько далеко от её края он бежит вдоль мебели.
+   */
+  spriteHalf: number;
   /** Сколько попаданий нужно, чтобы съесть. */
   hits: number;
   /** Укус у кота: урон и период, с. */
@@ -52,6 +60,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
     threat: 'Обычная мышь. Кусает кота на 5 и даёт 14 сытости.',
     speed: 45,
     radius: 10,
+    spriteHalf: 28,
     hits: 1,
     bite: { damage: 5, every: 1 },
     steal: null,
@@ -64,6 +73,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
     threat: 'Быстрый таракан. Кусает часто, но слабо: на 3.',
     speed: 70,
     radius: 12,
+    spriteHalf: 32,
     hits: 1,
     bite: { damage: 3, every: 0.7 },
     steal: null,
@@ -76,6 +86,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
     threat: 'Воркует сытость и травит кота: 15 урона и вдвое быстрее голод.',
     speed: 36,
     radius: 11,
+    spriteHalf: 30,
     hits: 1,
     bite: null,
     steal: { hunger: 8, every: 1.5 },
@@ -88,6 +99,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
     threat: 'Воркует сытость и травит кота: 15 урона и вдвое быстрее голод.',
     speed: 58,
     radius: 13,
+    spriteHalf: 32,
     hits: 1,
     bite: null,
     steal: { hunger: 6, every: 1 },
@@ -100,6 +112,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
     threat: 'Даёт разгон: кот на 10 с бросается на 50 % быстрее.',
     speed: 55,
     radius: 11,
+    spriteHalf: 30,
     hits: 1,
     bite: { damage: 4, every: 1 },
     steal: null,
@@ -112,6 +125,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
     threat: 'Даёт сытость: кот на 10 с не голодает вовсе.',
     speed: 50,
     radius: 13,
+    spriteHalf: 32,
     hits: 1,
     bite: { damage: 3, every: 1 },
     steal: null,
@@ -124,6 +138,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
     threat: 'Пробегает комнату насквозь и убегает. Даёт опыт ×2 на 10 с.',
     speed: 75,
     radius: 11,
+    spriteHalf: 32,
     hits: 1,
     bite: null,
     steal: null,
@@ -137,6 +152,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
     threat: 'Крыса-босс. Пять попаданий, кусает на 12. Съесть — 50 сытости.',
     speed: 28,
     radius: 24,
+    spriteHalf: 54,
     hits: 5,
     bite: { damage: 12, every: 1.2 },
     steal: null,

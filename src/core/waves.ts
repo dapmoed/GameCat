@@ -16,7 +16,7 @@ import { spawnEnemy } from './enemies';
 import { spawnItemsForWave } from './items';
 import { effectiveBuffShare as buffShare } from './upgrades';
 import { bossAlive, shouldSpawnBoss, spawnBoss } from './boss';
-import { randomEdgePoint } from './placement';
+import { randomSpawnPlace } from './placement';
 
 /** Комната волны: кухня, потом кладовая, потом чердак. */
 export function waveRoom(wave: number): RoomId {
@@ -147,13 +147,14 @@ export function updateWaves(state: GameState, dt: number): void {
   }
 }
 
-/** Появляется следующий враг волны: на краю экрана, вид по составу. */
+/** Появляется следующий враг волны: из-под мебели, вид по составу. */
 function spawnWaveEnemy(state: GameState): void {
   const kinds = state.wave.composition;
   if (kinds.length === 0) return;
   const kind = kinds[state.wave.spawned % kinds.length];
   const rng = gameRng(state);
-  const place = randomEdgePoint(rng);
-  spawnEnemy(state, kind, place.x, place.y);
+  const place = randomSpawnPlace(rng, state.wave.room, kind);
+  if (!place) return;
+  spawnEnemy(state, kind, place.x, place.y, place.edge, place.rail);
   state.wave.spawned += 1;
 }

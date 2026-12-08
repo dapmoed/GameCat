@@ -9,7 +9,7 @@
  * на экране нет ни сглаживания, ни полупрозрачных краёв.
  */
 import type { DrawCtx } from '../render/draw';
-import { drawRoom, drawDecoy, DECOY_VARIANTS } from '../render/rooms';
+import { drawRoom, drawFurnitureBand, drawDecoy, DECOY_VARIANTS } from '../render/rooms';
 import { roomNoise } from '../art/rooms';
 import { drawEnemy } from '../render/enemies';
 import type { EnemyDir } from '../render/enemies';
@@ -24,6 +24,7 @@ import { SCREEN } from '../config/screen';
 import { ENEMIES } from '../config/enemies';
 import { ABILITIES } from '../config/abilities';
 import { hasAbility } from '../core/abilities';
+import { behindEdge } from '../core/placement';
 import { effectiveBallRange } from '../core/upgrades';
 import { PALETTE } from '../config/palette';
 import { hasEffect } from './effects';
@@ -93,6 +94,11 @@ export function drawFrame(
     drawYarn(ctx, projectile.x, projectile.y);
   }
 
+  // Мебель по периметру лежит отдельным слоем поверх врагов: враг, который
+  // выходит из-под шкафа, остаётся за ней. Кот и клубок рисуются поверх
+  // мебели: их всегда видно.
+  drawFurnitureBand(ctx, state.wave.room, SCREEN.width, SCREEN.height);
+
   drawCatAt(ctx, state, time, effects);
 
   for (const enemy of attackers) drawEnemyAt(ctx, enemy, state, time);
@@ -148,6 +154,9 @@ function drawEnemyAt(
   time: number,
 ): void {
   const stunned = state.time < enemy.stunUntil;
+  // Враг, который вылезает из-под мебели, прячется за слоем мебели: слой
+  // рисуется поверх врагов. Обрезать врага тут не нужно — от этого он только
+  // выглядел бы разрезанным пополам.
   ctx.save();
   ctx.translate(enemy.x, enemy.y);
   drawEnemy(ctx, enemy.kind, time, { stunned, dir: enemyDir(enemy) });
@@ -233,6 +242,11 @@ function drawTargetHints(ctx: DrawCtx, state: GameState, time: number): void {
   const mark = targetMarkSprite();
   const base = ctx.globalAlpha;
   for (const enemy of state.enemies) {
+    // Враг, который ещё не выбрался из-под мебели, метки не получает: под
+    // мебелью её всё равно не видно.
+    if (enemy.edge && behindEdge(enemy.edge.axis === 'x' ? enemy.y : enemy.x, enemy.edge)) {
+      continue;
+    }
     ctx.globalAlpha = base * pulse;
     drawSpriteCentered(ctx, mark, enemy.x, enemy.y);
   }

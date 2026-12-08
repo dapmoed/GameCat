@@ -6,7 +6,7 @@ import type { CatAge } from '../config/cat';
 import type { EnemyKind } from '../config/enemies';
 import type { BuffKind } from '../config/enemies';
 import type { ItemKind } from '../config/items';
-import type { RoomId } from '../config/rooms';
+import type { FurnitureEdge, RoomId } from '../config/rooms';
 import { CAT, STAGE_ORDER } from '../config/cat';
 import { SCREEN } from '../config/screen';
 import type { Rng, RngState } from './rng';
@@ -94,6 +94,19 @@ export interface EnemyState {
   zigzagPhase: number;
   /** До какого времени враг оглушён и лежит на спине. */
   stunUntil: number;
+  /**
+   * Кромка мебели, из-под которой враг выходит.
+   *
+   * Пока враг за кромкой, его закрывает слой мебели: выглядит так, будто он
+   * выползает из-под шкафа. `null` — враг появился не из мебели.
+   */
+  edge: FurnitureEdge | null;
+  /**
+   * Точка вдоль мебели, до которой враг ползёт после выхода из-под неё.
+   *
+   * `null` — враг идёт к коту сразу.
+   */
+  rail: Vec | null;
 }
 
 /** Летящий снаряд кота: бросок клубка. */

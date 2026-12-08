@@ -8,6 +8,7 @@
  */
 import type { DrawCtx } from './draw';
 import type { EnemyKind } from '../config/enemies';
+import { ENEMIES, ENEMY_KINDS } from '../config/enemies';
 import type { EnemyDir } from '../art/sprites';
 import { enemyFramePath } from '../redesign/manifest';
 import { getTexture } from '../redesign/textures';
@@ -18,19 +19,13 @@ export type { EnemyDir };
 /**
  * Полуразмер области, которую занимает силуэт врага, px.
  *
- * Число — крайняя точка картинки плюс запас на контур. Хвост мыши длинный,
+ * Число берётся из конфига врагов: там же, откуда ядро берёт размер, чтобы
+ * обрезка вылезающего врага считалась по той же величине. Хвост мыши длинный,
  * поэтому у мышей рамка заметно шире, чем у тараканов.
  */
-export const ENEMY_BOX: Record<EnemyKind, number> = {
-  mouse: 30,
-  cockroach: 28,
-  poisonMouse: 30,
-  poisonCockroach: 28,
-  boostMouse: 30,
-  fullCockroach: 28,
-  goldMouse: 30,
-  rat: 58,
-};
+export const ENEMY_BOX: Record<EnemyKind, number> = Object.fromEntries(
+  ENEMY_KINDS.map((kind) => [kind, ENEMIES[kind].spriteHalf]),
+) as Record<EnemyKind, number>;
 
 /**
  * Рисует врага в локальных координатах с центром тела в (0, 0).

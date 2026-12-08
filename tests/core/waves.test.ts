@@ -13,10 +13,11 @@ import {
   waveRoom,
 } from '../../src/core/waves';
 import { WAVES } from '../../src/config/waves';
-import { HUD } from '../../src/config/screen';
+import { SCREEN } from '../../src/config/screen';
 import type { EnemyKind } from '../../src/config/enemies';
 import { bossState } from '../../src/core/boss';
 import { hitEnemy } from '../../src/core/lunge';
+import { behindEdge } from '../../src/core/placement';
 
 describe('комнаты волн', () => {
   it('волны 1–5 — кухня, 6–10 — кладовая, 11–15 — чердак', () => {
@@ -122,18 +123,19 @@ describe('ход волны', () => {
     expect(state.enemies).toHaveLength(2);
   });
 
-  it('враг появляется на краю экрана, но не под панелью шкал', () => {
+  it('враг появляется из-под мебели, а не с края экрана', () => {
     const state = createGameState(1);
     startWave(state, 1);
     advance(state, WAVES.introTime + 0.1);
     const enemy = state.enemies[0];
-    // Враг уже шагнул внутрь, поэтому край — это полоса в несколько пикселей.
-    const near = (value: number, border: number): boolean => Math.abs(value - border) <= 6;
-    const onBorder =
-      near(enemy.x, 0) || near(enemy.x, 540) || near(enemy.y, 960) || near(enemy.y, HUD.height);
-    expect(onBorder).toBe(true);
-    // Под шкалами врага нет: там его было бы не видно.
-    expect(enemy.y).toBeGreaterThanOrEqual(HUD.height - 3);
+    // У врага есть кромка мебели, из-под которой он выходит.
+    const edge = enemy.edge;
+    expect(edge).not.toBeNull();
+    // Пока враг не выбрался, он за кромкой: с той стороны, где мебель.
+    expect(behindEdge(edge!.axis === 'x' ? enemy.y : enemy.x, edge!)).toBe(true);
+    // Края экрана враг не касается: он появляется внутри комнаты.
+    const toEdge = Math.min(enemy.x, enemy.y, SCREEN.width - enemy.x, SCREEN.height - enemy.y);
+    expect(toEdge).toBeGreaterThan(0);
   });
 
   it('волна не закончена, пока враги не появились', () => {

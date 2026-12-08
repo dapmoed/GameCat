@@ -13,6 +13,7 @@
  */
 import type { DrawCtx } from './draw';
 import type { RoomId } from '../config/rooms';
+import { FURNITURE } from '../config/rooms';
 import { NOISE_SCOPES, roomNoise } from '../art/rooms';
 import { decoyCount, decoyPath, roomPath } from '../redesign/manifest';
 import { getTexture } from '../redesign/textures';
@@ -51,6 +52,36 @@ export function drawRoom(ctx: DrawCtx, room: RoomId, w: number, h: number): void
     texture.width * scale,
     texture.height * scale,
   );
+}
+
+/**
+ * Рисует мебель по периметру поверх врагов.
+ *
+ * Это та же комната, но обрезанная по прямоугольникам мебели из конфигурации.
+ * Слой рисуется поверх врагов, поэтому враг, который выходит из-под мебели,
+ * остаётся за ней.
+ *
+ * Раньше для этого был отдельный файл слоя, у которого граница шла по
+ * разнице с пустой комнатой. Такая граница рваная, и враг выглядел обрезанным
+ * наполовину. Теперь граница слоя совпадает с краем мебели, и враг выходит
+ * из-под шкафа ровно по его краю.
+ *
+ * @param ctx холст
+ * @param room комната
+ * @param w ширина поля
+ * @param h высота поля
+ */
+export function drawFurnitureBand(ctx: DrawCtx, room: RoomId, w: number, h: number): void {
+  const texture = getTexture(roomPath(room));
+  if (!texture) return;
+
+  const scale = Math.max(1, Math.round(Math.min(w / texture.width, h / texture.height)));
+  ctx.save();
+  ctx.beginPath();
+  for (const rect of FURNITURE[room]) ctx.rect(rect.x, rect.y, rect.w, rect.h);
+  ctx.clip();
+  drawTextureRect(ctx, texture, 0, 0, texture.width * scale, texture.height * scale);
+  ctx.restore();
 }
 
 /**
