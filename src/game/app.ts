@@ -16,6 +16,7 @@ import { applyItem } from '../core/items';
 import { useBall, useYell } from '../core/abilities';
 import { applyUpgrade, offerUpgrades } from '../core/upgrades';
 import type { UpgradeDef } from '../config/upgrades';
+import { setDifficulty } from '../core/difficulty';
 import { SCREEN } from '../config/screen';
 import { ROOM_NAMES } from '../config/rooms';
 import { fitCanvas, fitScreen } from '../render/canvas';
@@ -89,9 +90,11 @@ export class App {
   /**
    * Открыт ли экран настроек.
    *
-   * Первый экран игры — меню настроек. После победы или поражения игра
-   * сразу начинает новую партию с теми же настройками, а в меню настроек
-   * возвращаются только осознанно — через пункт «Настройки» на финальном экране.
+   * Первый экран игры — меню настроек. В него же ведёт кнопка паузы: там
+   * партию можно продолжить, сменить сложность на ходу и выключить звук.
+   * После победы или поражения игра сразу начинает новую партию с теми же
+   * настройками, а в меню настроек возвращаются только осознанно — через пункт
+   * «Настройки» на финальном экране.
    */
   private settingsOpen = true;
 
@@ -312,10 +315,13 @@ export class App {
     drawFrame(ctx, this.state, this.state.time, this.effects);
 
     // Шкалы принадлежат партии, а партии ещё нет: до старта показывать
-    // «Волна 1» и «Убито 0 из 3» значит показывать то, чего не было.
+    // «Волна 1» и «Убито 0 из 3» значит показывать то, чего не было. Пока
+    // открыто меню, шкалы скрыты и во время партии: меню — модальное окно.
     if (!this.settingsOpen) drawHud(ctx, hudModel(this.state));
 
-    if (this.helpCard) {
+    // Справка не рисуется поверх меню: окно настроек — модальное, и карточка
+    // из-под него выглядит как обрывок.
+    if (this.helpCard && !this.settingsOpen) {
       const left = this.helpUntil - this.state.time;
       drawHelpCard(ctx, this.helpCard, Math.min(1, left / 0.5), this.state.time);
     }
@@ -334,8 +340,7 @@ export class App {
     if (this.screen.visible && this.screen.id !== 'wave') {
       const hit = screenHit(this.screen, x, y);
       if (hit?.type === 'button') {
-        if (this.screen.id === 'pause') this.paused = false;
-        else this.newGame();
+        this.newGame();
         return;
       }
       if (hit?.type === 'card') {
@@ -354,9 +359,9 @@ export class App {
 
     const hit = hitTest(state, x, y);
 
-    // Пауза снимается и снимает себя даже тогда, когда партия стоит.
+    // Пауза открывает меню настроек: там партия ждёт, пока игрок вернётся.
     if (hit.type === 'pause' && (state.phase === 'fight' || state.phase === 'intro')) {
-      this.togglePause();
+      this.openPauseMenu();
       return;
     }
     if (this.paused) return;
@@ -433,9 +438,10 @@ export class App {
   /**
    * Применяет пункт меню.
    *
-   * Пункты экрана настроек: «Старт» начинает партию, «Сложность»
-   * переключается по кругу, «Звук» включается и выключается. Пункт «Настройки»
-   * на финальном экране возвращает в меню настроек.
+   * Пункты экрана настроек: «Старт» начинает партию, «Вернуться» снимает
+   * партию с паузы, «Сложность» переключается по кругу, «Звук» включается и
+   * выключается. Пункт «Настройки» на финальном экране возвращает в меню
+   * настроек.
    *
    * @param id идентификатор пункта
    */
@@ -444,7 +450,18 @@ export class App {
       case 'start':
         this.newGame();
         return;
-      case 'difficulty':
+      case 'resume':
+        this.closeSettings();
+        return;
+      case 'difficulty': {
+        const next = settingsAfterOption(this.settings, id);
+        this.settings = next;
+        // Сложность, сменённая во время партии, действует на неё сразу:
+        // партия пересчитывает свои числа под новую сложность.
+        if (this.runInProgress()) setDifficulty(this.state, next.difficulty);
+        saveSettings(next);
+        return;
+      }
       case 'sound': {
         // Настройки меняются в одном месте: так «Сложность» и «Звук» ведут
         // себя одинаково и не расходятся между собой.
@@ -473,12 +490,32 @@ export class App {
     this.settingsOpen = true;
   }
 
-  /** Ставит игру на паузу и снимает с неё. */
-  togglePause(): void {
-    if (this.state.phase === 'menu' || this.state.phase === 'won' || this.state.phase === 'lost') {
-      return;
-    }
-    this.paused = !this.paused;
+  /**
+   * Открывает меню настроек вместо партии.
+   *
+   * Кнопка паузы ведёт в меню: там можно вернуться в партию, сменить
+   * сложность на ходу и выключить звук. Сама партия при этом стоит.
+   */
+  private openPauseMenu(): void {
+    this.paused = true;
+    this.settingsOpen = true;
+  }
+
+  /** Закрывает меню настроек и снимает партию с паузы. */
+  private closeSettings(): void {
+    this.settingsOpen = false;
+    this.paused = false;
+  }
+
+  /**
+   * Идёт ли партия.
+   *
+   * Пока партия идёт, меню настроек показывает «Вернуться» вместо «Старт»:
+   * вернуться есть куда, и настройки применяются к идущей партии.
+   */
+  private runInProgress(): boolean {
+    const phase = this.state.phase;
+    return phase === 'intro' || phase === 'fight' || phase === 'upgrade';
   }
 
   /**
@@ -539,6 +576,15 @@ export class App {
     };
     window.addEventListener('pointerdown', onPointer);
     window.addEventListener('resize', () => this.resize());
+    window.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      // Esc открывает меню настроек и закрывает его обратно в партию.
+      if (this.settingsOpen) {
+        if (this.runInProgress()) this.closeSettings();
+        return;
+      }
+      if (this.runInProgress()) this.openPauseMenu();
+    });
   }
 
   /** Создаёт слой экранов. */
@@ -560,10 +606,10 @@ export class App {
     }
     if (state.phase !== 'upgrade') this.offer = [];
 
-    // Меню настроек — первый экран игры и то, куда возвращаются осознанно.
+    // Меню настроек — первый экран игры, туда же ведёт кнопка паузы.
     const model = this.settingsOpen
-      ? settingsScreen(this.settings)
-      : screenModel(state, this.paused, this.offer);
+      ? settingsScreen(this.settings, this.runInProgress())
+      : screenModel(state, this.offer);
     // Модель нужна и для отрисовки, и для нажатий: без неё экран не рисуется
     // и нажатие не попадает в кнопку.
     this.screen = model;
@@ -616,8 +662,7 @@ export class App {
     button.textContent = model.button;
     button.hidden = model.button === '';
     button.onclick = (): void => {
-      if (model.id === 'pause') this.paused = false;
-      else if (model.id === 'won' || model.id === 'lost') this.newGame();
+      if (model.id === 'won' || model.id === 'lost') this.newGame();
     };
   }
 }

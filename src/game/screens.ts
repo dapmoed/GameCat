@@ -1,10 +1,12 @@
 /**
- * Экраны игры: меню настроек, «Волна N», выбор улучшения, пауза, победа,
- * поражение.
+ * Экраны игры: меню настроек, «Волна N», выбор улучшения, победа, поражение.
  *
  * Модуль отвечает за то, что показать: какой экран открыт, какой у него
  * заголовок, какие карточки улучшений и какие пункты меню внутри, — и рисует
  * экран пиксельными спрайтами из `src/art/ui.ts`.
+ *
+ * Отдельного экрана паузы нет: кнопка паузы открывает меню настроек, где
+ * первый пункт — «Вернуться» в партию.
  *
  * Пункты меню — настоящие элементы управления: по ним нажимают, они показывают
  * текущее значение и меняются по нажатию.
@@ -24,7 +26,7 @@ import { SCREEN } from '../config/screen';
 import { PALETTE } from '../config/palette';
 
 /** Какой экран открыт. */
-export type ScreenId = 'none' | 'settings' | 'wave' | 'upgrade' | 'pause' | 'won' | 'lost';
+export type ScreenId = 'none' | 'settings' | 'wave' | 'upgrade' | 'won' | 'lost';
 
 /** Карточка улучшения на экране выбора. */
 export interface UpgradeCard {
@@ -44,7 +46,7 @@ export interface UpgradeCard {
 
 /** Пункт меню: на него нажимают, он показывает значение. */
 export interface ScreenOption {
-  /** Идентификатор пункта: `start`, `difficulty`, `sound` или `settings`. */
+  /** Идентификатор пункта: `start`, `resume`, `difficulty`, `sound` или `settings`. */
   id: string;
   /** Подпись пункта. */
   label: string;
@@ -83,16 +85,28 @@ export interface SettingsView {
  *
  * Сложность переключается по нажатию по кругу, звук включается и выключается.
  *
+ * У экрана два режима. Пока партии нет, первый пункт — «Старт»: он начинает
+ * партию с выбранными настройками. Если партия идёт и в меню попали с кнопки
+ * паузы, первый пункт — «Вернуться»: он закрывает меню и снимает партию с
+ * паузы, а настройки, сменённые здесь, действуют на партию сразу.
+ *
  * @param settings текущие настройки
+ * @param inRun идёт ли партия: меняет первый пункт меню
  */
-export function settingsScreen(settings: SettingsView): ScreenModel {
+export function settingsScreen(settings: SettingsView, inRun = false): ScreenModel {
+  const first: ScreenOption = inRun
+    ? { id: 'resume', label: 'Вернуться', value: '' }
+    : { id: 'start', label: 'Старт', value: '' };
+
   return {
     id: 'settings',
     title: 'GameCat',
-    subtitle: 'Кот ест тех, кто ползёт к нему. Нажимай на врагов!',
+    subtitle: inRun
+      ? 'Партия стоит: настройки применятся к ней сразу'
+      : 'Кот ест тех, кто ползёт к нему. Нажимай на врагов!',
     cards: [],
     options: [
-      { id: 'start', label: 'Старт', value: '' },
+      first,
       { id: 'difficulty', label: 'Сложность', value: difficultyName(settings.difficulty) },
       { id: 'sound', label: 'Звук', value: settings.sound ? 'Вкл' : 'Выкл' },
     ],
@@ -105,25 +119,13 @@ export function settingsScreen(settings: SettingsView): ScreenModel {
  * Считает модель экрана по состоянию партии.
  *
  * Экран настроек считается отдельно (`settingsScreen`): он зависит не от
- * партии, а от настроек игрока.
+ * партии, а от настроек игрока. Отдельного экрана паузы нет: кнопка паузы
+ * открывает меню настроек, а оттуда партия продолжается пунктом «Вернуться».
+ *
+ * @param state партия
+ * @param offer предложенные улучшения
  */
-export function screenModel(
-  state: GameState,
-  paused: boolean,
-  offer: readonly UpgradeDef[] = [],
-): ScreenModel {
-  if (paused) {
-    return {
-      id: 'pause',
-      title: 'Пауза',
-      subtitle: 'Кот ждёт, когда вы вернётесь',
-      cards: [],
-      options: [],
-      button: 'Продолжить',
-      visible: true,
-    };
-  }
-
+export function screenModel(state: GameState, offer: readonly UpgradeDef[] = []): ScreenModel {
   switch (state.phase) {
     case 'intro':
       return {
@@ -218,7 +220,6 @@ const SCREEN_BOXES: Partial<Record<ScreenId, Box>> = {
   settings: { x: 40, y: 260, w: 460, h: 370 },
   wave: { x: 60, y: 770, w: 420, h: 130 },
   upgrade: { x: 30, y: 230, w: 480, h: 500 },
-  pause: { x: 50, y: 360, w: 440, h: 240 },
   won: { x: 50, y: 330, w: 440, h: 300 },
   lost: { x: 50, y: 330, w: 440, h: 300 },
 };

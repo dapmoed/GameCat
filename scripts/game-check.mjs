@@ -1,9 +1,12 @@
 /**
- * Проверка игры в настоящем Chrome: меню настроек, мышь, касание и размеры окна.
+ * Проверка игры в настоящем Chrome: меню настроек, пауза, мышь, касание и
+ * размеры окна.
  *
  * Скрипт открывает игру в установленном Chrome, проверяет экран настроек
- * (пункты реагируют на нажатие мышью и касанием, значения видны и меняются),
+ * (пункты реагируют на нажатие мышью и касанием, значения видно и меняются),
  * начинает партию, жмёт на врага и проверяет, что кот отреагировал. Отдельно
+ * проверяется, что кнопка паузы открывает меню настроек с пунктом «Вернуться»
+ * и что смена сложности в паузе действует на идущую партию. В конце
  * проверяется, что поле целиком помещается в окно на четырёх размерах.
  */
 import { fileURLToPath } from 'node:url';
@@ -20,6 +23,10 @@ const server = await createServer({
   logLevel: 'warn',
 });
 await server.listen();
+
+// Размеры кнопок шкал берём из того же конфига, который рисует игру: иначе
+// проверка жала бы мимо кнопки паузы.
+const screen = await server.ssrLoadModule('/src/config/screen.ts');
 
 const url = new URL('/index.html', server.resolvedUrls.local[0]);
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -258,6 +265,95 @@ async function checkSound(page, label) {
   return played;
 }
 
+/**
+ * Жмёт на кнопку паузы в шкалах.
+ *
+ * @param page страница
+ * @param useTouch жать касанием, а не мышью
+ */
+async function tapPause(page, useTouch) {
+  const target = await page.evaluate((rect) => {
+    const box = document.getElementById('game').getBoundingClientRect();
+    const scale = box.width / 540;
+    return {
+      x: box.left + (rect.x + rect.w / 2) * scale,
+      y: box.top + (rect.y + rect.h / 2) * scale,
+    };
+  }, screen.HUD.pause);
+
+  if (useTouch) await page.touchscreen.tap(target.x, target.y);
+  else await page.mouse.click(target.x, target.y);
+  await page.waitForTimeout(150);
+}
+
+/**
+ * Проверяет кнопку паузы: она открывает меню настроек, партия при этом стоит,
+ * смена сложности действует на партию сразу, а «Вернуться» её продолжает.
+ *
+ * @param page страница
+ * @param useTouch жать касанием, а не мышью
+ * @param label как называть устройство ввода в отчёте
+ */
+async function checkPauseMenu(page, useTouch, label) {
+  await tapPause(page, useTouch);
+
+  const opened = await page.evaluate(() => ({
+    screen: window.game.screen.id,
+    options: window.game.screen.options.map((option) => ({
+      id: option.id,
+      label: option.label,
+    })),
+  }));
+  const first = opened.options[0];
+  console.log(
+    `${label}, пауза: экран «${opened.screen}», первый пункт «${first?.label ?? ''}»` +
+      (opened.screen === 'settings' && first?.id === 'resume'
+        ? ' — открылось меню настроек'
+        : ' — меню настроек не открылось'),
+  );
+
+  // Партия стоит: время не идёт, пока открыто меню.
+  const timeBefore = await page.evaluate(() => window.game.state.time);
+  await page.waitForTimeout(500);
+  const timeAfter = await page.evaluate(() => window.game.state.time);
+  console.log(
+    `${label}, партия на паузе: время ${timeBefore.toFixed(2)} → ${timeAfter.toFixed(2)}` +
+      (timeBefore === timeAfter ? ' — стоит' : ' — идёт'),
+  );
+
+  // Сложность, сменённая в паузе, действует на идущую партию сразу.
+  const before = await page.evaluate(() => ({
+    difficulty: window.game.state.difficulty,
+    maxHealth: window.game.state.cat.maxHealth,
+  }));
+  const miss = await tapOption(page, 'difficulty', useTouch);
+  if (miss) console.log(`${label}, сложность в паузе: ${miss}`);
+  const after = await page.evaluate(() => ({
+    difficulty: window.game.state.difficulty,
+    maxHealth: window.game.state.cat.maxHealth,
+    option: window.game.screen.options.find((option) => option.id === 'difficulty')?.value,
+  }));
+  console.log(
+    `${label}, сложность в паузе: «${before.difficulty}» → «${after.difficulty}»,` +
+      ` запас здоровья ${before.maxHealth} → ${after.maxHealth}` +
+      (after.difficulty === before.difficulty ? ' — не изменилась' : ' — действует на партию'),
+  );
+
+  // «Вернуться» закрывает меню и снимает партию с паузы.
+  const resumeMiss = await tapOption(page, 'resume', useTouch);
+  if (resumeMiss) console.log(`${label}, «Вернуться»: ${resumeMiss}`);
+  const resumed = await page.evaluate(() => ({
+    screen: window.game.screen.id,
+    time: window.game.state.time,
+  }));
+  await page.waitForTimeout(400);
+  const later = await page.evaluate(() => window.game.state.time);
+  console.log(
+    `${label}, «Вернуться»: экран «${resumed.screen}», время ${resumed.time.toFixed(2)} → ${later.toFixed(2)}` +
+      (resumed.screen === 'settings' ? ' — меню не закрылось' : ' — партия пошла'),
+  );
+}
+
 try {
   // Мышь на экране компьютера.
   const desktop = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -267,6 +363,7 @@ try {
   await checkSettingsMenu(page, false, 'мышь');
   await waitForEnemy(page);
   console.log('мышь, 1280×900:', await tapFirstEnemy(page, false));
+  await checkPauseMenu(page, false, 'мышь');
   await checkFinalScreen(page, false);
 
   // Настройки переживают перезагрузку страницы.
@@ -297,6 +394,7 @@ try {
   await checkSettingsMenu(phonePage, true, 'касание');
   await waitForEnemy(phonePage);
   console.log('касание, 390×844:', await tapFirstEnemy(phonePage, true));
+  await checkPauseMenu(phonePage, true, 'касание');
   await checkFinalScreen(phonePage, true);
   await phone.close();
 

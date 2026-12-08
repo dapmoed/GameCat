@@ -1,15 +1,21 @@
 /**
- * Сложность партии: множители игровых чисел. Бэклог B3.
+ * Сложность партии: множители игровых чисел. Бэклог B3, B4.
  *
- * Сложность живёт в состоянии партии (`state.difficulty`) и выбрана до её
- * старта, поэтому действует всю партию. Модуль собирает числа одним местом:
- * правила берут множитель отсюда и не знают, откуда он взялся.
+ * Сложность живёт в состоянии партии (`state.difficulty`). Обычно её выбирают
+ * до старта, но переключить можно и в паузе — тогда она действует сразу на
+ * партию, которая идёт. Модуль собирает числа одним местом: правила берут
+ * множитель отсюда и не знают, откуда он взялся.
  *
  * Множители принимают идентификатор сложности, а не состояние: здоровье и
  * сытость кота считаются в момент создания партии, когда состояния ещё нет.
+ * Пересчёт уже идущей партии — отдельная функция `setDifficulty`: там нужна
+ * и сама партия, и её улучшения.
  */
+import type { GameState } from './state';
 import type { DifficultyDef, DifficultyId } from '../config/difficulty';
 import { difficultyDef } from '../config/difficulty';
+import { CAT } from '../config/cat';
+import { UPGRADES } from '../config/upgrades';
 import { WAVES } from '../config/waves';
 
 /**
@@ -82,4 +88,65 @@ export function difficultyCatHealth(id: DifficultyId, base: number): number {
  */
 export function difficultyCatHunger(id: DifficultyId, base: number): number {
   return Math.round(base * difficultyOf(id).catHunger);
+}
+
+/**
+ * Меняет сложность партии, которая уже идёт.
+ *
+ * Сложность лежит в состоянии партии, поэтому её можно сменить посреди боя:
+ * запас кота, урон от укуса и скорость врагов читаются из состояния каждый
+ * шаг и меняются сразу. Состав волны уже собран, поэтому число врагов и
+ * предметов меняется со следующей волны.
+ *
+ * @param state партия
+ * @param id новая сложность
+ */
+export function setDifficulty(state: GameState, id: DifficultyId): void {
+  if (state.difficulty === id) return;
+
+  const oldMaxHealth = state.cat.maxHealth;
+  const oldMaxHunger = state.cat.maxHunger;
+
+  state.difficulty = id;
+
+  // Запас кота — это база по сложности плюс то, что дали улучшения. Бонусы
+  // улучшений уже взяты, поэтому они переносятся как есть.
+  state.cat.maxHealth = difficultyCatHealth(id, CAT.maxHealth) + upgradeBonus(state, 'healthMax');
+  state.cat.maxHunger = difficultyCatHunger(id, CAT.maxHunger) + upgradeBonus(state, 'hungerMax');
+
+  // Текущее здоровье и сытость идут вместе с запасом: кот не должен ни
+  // получить бесплатное здоровье, ни погибнуть от смены настройки.
+  state.cat.health = rescale(state.cat.health, oldMaxHealth, state.cat.maxHealth);
+  state.cat.hunger = rescale(state.cat.hunger, oldMaxHunger, state.cat.maxHunger);
+}
+
+/**
+ * Прибавка к запасу кота от уже взятых улучшений.
+ *
+ * @param state партия
+ * @param key что считаем: запас здоровья или запас сытости
+ */
+function upgradeBonus(state: GameState, key: 'healthMax' | 'hungerMax'): number {
+  let bonus = 0;
+  for (const upgrade of UPGRADES) {
+    const perLevel = upgrade.effect[key];
+    if (!perLevel) continue;
+    bonus += perLevel * (state.upgrades[upgrade.id] ?? 0);
+  }
+  return bonus;
+}
+
+/**
+ * Пересчитывает текущее значение под новый запас.
+ *
+ * Доля остаётся прежней, значение — в границах нового запаса.
+ *
+ * @param value текущее значение
+ * @param oldMax старый запас
+ * @param newMax новый запас
+ */
+function rescale(value: number, oldMax: number, newMax: number): number {
+  if (oldMax <= 0) return Math.max(0, Math.min(value, newMax));
+  const scaled = (value / oldMax) * newMax;
+  return Math.round(Math.max(0, Math.min(newMax, scaled)));
 }

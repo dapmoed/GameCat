@@ -27,6 +27,9 @@ await server.listen();
 const url = new URL('/index.html', server.resolvedUrls.local[0]);
 const browser = await chromium.launch({ channel: 'chrome' });
 
+// Размеры кнопок шкал берём из того же конфига, который рисует игру.
+const screen = await server.ssrLoadModule('/src/config/screen.ts');
+
 /** Положение холста на странице и масштаб логических пикселей. */
 async function canvasBox(page) {
   return page.evaluate(() => {
@@ -70,6 +73,16 @@ async function tapOption(page, id, useTouch = false) {
   const y = box.top + target.y * box.scale;
   if (useTouch) await page.touchscreen.tap(x, y);
   else await page.mouse.click(x, y);
+}
+
+/** Жмёт по кнопке паузы в шкалах: она открывает меню настроек. */
+async function tapPause(page) {
+  const box = await canvasBox(page);
+  const rect = screen.HUD.pause;
+  await page.mouse.click(
+    box.left + (rect.x + rect.w / 2) * box.scale,
+    box.top + (rect.y + rect.h / 2) * box.scale,
+  );
 }
 
 /** Жмёт по карточке улучшения на экране выбора. */
@@ -134,6 +147,13 @@ try {
     await page.waitForTimeout(700);
   }
   await page.screenshot({ path: path.join(shotsDir, 'game-fight.png') });
+
+  // Пауза открывает меню настроек: там вместо «Старт» пункт «Вернуться».
+  await tapPause(page);
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: path.join(shotsDir, 'game-pause.png') });
+  await tapOption(page, 'resume');
+  await page.waitForTimeout(250);
 
   // Досчитать волну до конца: ждём, пока кот доест врагов.
   for (let i = 0; i < 40; i++) {

@@ -1,5 +1,5 @@
 /**
- * Экраны игры. Раздел дизайна 6.8, бэклог B3.
+ * Экраны игры. Раздел дизайна 6.8, бэклог B3, B4.
  */
 import { describe, it, expect } from 'vitest';
 import { createGameState } from '../../src/core/state';
@@ -16,7 +16,7 @@ import { startWave } from '../../src/core/waves';
 describe('экраны', () => {
   it('до старта партии обычного экрана нет: партию начинает меню настроек', () => {
     const state = createGameState(1);
-    const model = screenModel(state, false);
+    const model = screenModel(state);
     expect(model.id).toBe('none');
     expect(model.visible).toBe(false);
   });
@@ -24,25 +24,16 @@ describe('экраны', () => {
   it('перед волной показывается её номер', () => {
     const state = createGameState(1);
     startWave(state, 3);
-    const model = screenModel(state, false);
+    const model = screenModel(state);
     expect(model.id).toBe('wave');
     expect(model.title).toContain('3');
-  });
-
-  it('на паузе показывается экран паузы', () => {
-    const state = createGameState(1);
-    startWave(state, 1);
-    state.phase = 'fight';
-    const model = screenModel(state, true);
-    expect(model.id).toBe('pause');
-    expect(model.button).toBe('Продолжить');
   });
 
   it('после волны показываются три улучшения', () => {
     const state = createGameState(1);
     state.phase = 'upgrade';
     const offer = offerUpgrades(state);
-    const model = screenModel(state, false, offer);
+    const model = screenModel(state, offer);
     expect(model.id).toBe('upgrade');
     expect(model.cards).toHaveLength(3);
     expect(model.cards[0].name.length).toBeGreaterThan(0);
@@ -51,15 +42,15 @@ describe('экраны', () => {
   it('победа и поражение показывают итог', () => {
     const state = createGameState(1);
     state.phase = 'won';
-    expect(screenModel(state, false).id).toBe('won');
+    expect(screenModel(state).id).toBe('won');
     state.phase = 'lost';
-    expect(screenModel(state, false).id).toBe('lost');
+    expect(screenModel(state).id).toBe('lost');
   });
 
   it('в бою экрана нет', () => {
     const state = createGameState(1);
     state.phase = 'fight';
-    const model = screenModel(state, false);
+    const model = screenModel(state);
     expect(model.visible).toBe(false);
   });
 });
@@ -70,6 +61,20 @@ describe('экран настроек', () => {
     expect(model.id).toBe('settings');
     expect(model.visible).toBe(true);
     expect(model.options.map((option) => option.id)).toEqual(['start', 'difficulty', 'sound']);
+  });
+
+  it('во время партии вместо старта показывает возврат', () => {
+    // Кнопка паузы ведёт в меню настроек, и там партию ждёт пункт «Вернуться».
+    const model = settingsScreen({ difficulty: 'normal', sound: true }, true);
+    expect(model.options.map((option) => option.id)).toEqual(['resume', 'difficulty', 'sound']);
+    const first = model.options[0];
+    expect(first.label).toBe('Вернуться');
+  });
+
+  it('на финальном экране в меню снова старт, а не возврат', () => {
+    // Партии, к которой есть «Вернуться», уже нет: финал — это не партия.
+    const model = settingsScreen({ difficulty: 'normal', sound: true }, false);
+    expect(model.options[0].id).toBe('start');
   });
 
   it('показывает текущую сложность и состояние звука', () => {
@@ -96,7 +101,7 @@ describe('экран настроек', () => {
   it('на финальном экране есть пункт «Настройки»', () => {
     const state = createGameState(1);
     state.phase = 'won';
-    const model = screenModel(state, false);
+    const model = screenModel(state);
     expect(model.options.map((option) => option.id)).toEqual(['settings']);
   });
 
