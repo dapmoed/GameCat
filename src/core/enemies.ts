@@ -12,12 +12,12 @@
 import type { EnemyState, GameState, Vec } from './state';
 import type { EnemyKind } from '../config/enemies';
 import { ENEMIES } from '../config/enemies';
-import { WAVES } from '../config/waves';
 import { CAT } from '../config/cat';
 import { SCREEN } from '../config/screen';
 import type { FurnitureEdge } from '../config/rooms';
 import { damageCat, feedCat } from './cat';
 import { effectiveBiteDamage } from './upgrades';
+import { difficultyBiteDamage, difficultySpeedMultiplier } from './difficulty';
 import { clearedEdge, outwardDirection } from './placement';
 
 /** Насколько сильно таракан уходит в сторону от прямой к центру, рад. */
@@ -97,7 +97,7 @@ export function killEnemy(state: GameState, enemy: EnemyState): void {
 
 /** Обновляет всех врагов: движение, укусы, воровство, уход за край. */
 export function updateEnemies(state: GameState, dt: number): void {
-  const multiplier = WAVES.speedMultiplier(state.wave.number);
+  const multiplier = difficultySpeedMultiplier(state.difficulty, state.wave.number);
   const survivors: EnemyState[] = [];
 
   for (const enemy of state.enemies) {
@@ -197,7 +197,8 @@ function actOnCat(state: GameState, enemy: EnemyState, dt: number): void {
     // Сравнение с допуском: время накапливается шагами, и на ровном
     // периоде таймер может остаться на крошечном остатке.
     if (enemy.biteTimer <= TIMER_EPS) {
-      damageCat(state, effectiveBiteDamage(state, def.bite.damage));
+      const damage = difficultyBiteDamage(state.difficulty, def.bite.damage);
+      damageCat(state, effectiveBiteDamage(state, damage));
       // После действия — пауза `CAT.minActionDelay`.
       enemy.biteTimer = Math.max(def.bite.every, CAT.minActionDelay);
     }

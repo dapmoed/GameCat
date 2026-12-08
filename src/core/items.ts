@@ -15,6 +15,7 @@ import { gameRng } from './state';
 import { addBuff } from './eating';
 import { feedCat, healCat } from './cat';
 import { effectiveItemsPerWave } from './upgrades';
+import { difficultyEnemyCount } from './difficulty';
 
 /**
  * Отступ от мебели, px: предмет не должен лежать на краю тумбы.
@@ -41,7 +42,7 @@ export function spawnItemsForWave(state: GameState, wave: number): void {
   const room = state.wave.room;
   const count = itemsPerWave(state);
   const rng = gameRng(state);
-  const waveLength = waveLengthSeconds(wave);
+  const waveLength = waveLengthSeconds(state, wave);
 
   for (let i = 0; i < count; i++) {
     const kind = pickItemKind(state, room, rng);
@@ -93,9 +94,14 @@ export function applyItem(state: GameState, item: ItemState): void {
   state.stats.itemsUsed += 1;
 }
 
-/** Длина волны в секундах: столько времени, пока появляются враги. */
-export function waveLengthSeconds(wave: number): number {
-  return WAVES.enemyCount(wave) * WAVES.spawnInterval(wave);
+/**
+ * Длина волны в секундах: столько времени, пока появляются враги.
+ *
+ * Длина считается по числу врагов волны при сложности партии: на лёгкой волна
+ * короче, на сложной — длиннее.
+ */
+export function waveLengthSeconds(state: GameState, wave: number): number {
+  return difficultyEnemyCount(state.difficulty, wave) * WAVES.spawnInterval(wave);
 }
 
 /** Вид предмета для комнаты: из её списка, без повторов. */

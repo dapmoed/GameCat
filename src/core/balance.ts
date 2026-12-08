@@ -6,6 +6,8 @@
  */
 import type { CatAge } from '../config/cat';
 import type { BotStrategy } from './bot';
+import type { DifficultyId } from '../config/difficulty';
+import { DEFAULT_DIFFICULTY, difficultyName } from '../config/difficulty';
 import { runMany } from './run';
 import type { RunSummary } from './run';
 
@@ -13,6 +15,8 @@ import type { RunSummary } from './run';
 export interface BalanceReport {
   /** Стратегия. */
   strategy: BotStrategy;
+  /** Сложность партии. */
+  difficulty: DifficultyId;
   /** Сколько партий сыграно. */
   games: number;
   /** Доля побед, 0..1. */
@@ -44,10 +48,12 @@ export function balanceReport(
   seeds: number[],
   maxSeconds: number,
   strategy: BotStrategy,
+  difficulty: DifficultyId = DEFAULT_DIFFICULTY,
 ): BalanceReport {
-  const summary: RunSummary = runMany(seeds, maxSeconds, strategy);
+  const summary: RunSummary = runMany(seeds, maxSeconds, strategy, difficulty);
   return {
     strategy,
+    difficulty,
     games: summary.games,
     winRate: summary.winRate,
     averageWave: summary.averageWave,
@@ -58,21 +64,29 @@ export function balanceReport(
   };
 }
 
-/** Отчёт по всем стратегиям. */
+/** Отчёт по всем стратегиям на одной сложности. */
 export function balanceReports(
   seeds: number[],
   maxSeconds: number,
   strategies: readonly BotStrategy[] = STRATEGIES,
+  difficulty: DifficultyId = DEFAULT_DIFFICULTY,
 ): BalanceReport[] {
-  return strategies.map((strategy) => balanceReport(seeds, maxSeconds, strategy));
+  return strategies.map((strategy) => balanceReport(seeds, maxSeconds, strategy, difficulty));
 }
 
-/** Текстовый отчёт: доли побед, средние волны и причины гибели. */
+/**
+ * Текстовый отчёт: доли побед, средние волны и причины гибели.
+ *
+ * Сложность печатается отдельным столбцом: по нему видно, что лёгкая партия
+ * выигрывается чаще обычной, а сложная — реже.
+ */
 export function balanceText(reports: BalanceReport[]): string {
   const lines: string[] = [];
   lines.push(`Игр на стратегию: ${reports[0]?.games ?? 0}`);
   lines.push('');
-  lines.push('стратегия          доля побед  средняя волна  волна гибели  возраст (волны)');
+  lines.push(
+    'сложность        стратегия          доля побед  средняя волна  волна гибели  возраст (волны)',
+  );
   for (const report of reports) {
     const ages = ['teen', 'adult', 'senior']
       .map((age) => {
@@ -81,7 +95,8 @@ export function balanceText(reports: BalanceReport[]): string {
       })
       .join(' / ');
     lines.push(
-      `${STRATEGY_NAMES[report.strategy].padEnd(18)} ${(report.winRate * 100).toFixed(0).padStart(6)} %` +
+      `${difficultyName(report.difficulty).padEnd(18)} ${STRATEGY_NAMES[report.strategy].padEnd(18)} ` +
+        `${(report.winRate * 100).toFixed(0).padStart(6)} %` +
         `  ${report.averageWave.toFixed(1).padStart(12)}` +
         `  ${report.averageDeathWave.toFixed(1).padStart(12)}` +
         `  ${ages}`,
@@ -95,7 +110,9 @@ export function balanceText(reports: BalanceReport[]): string {
       .sort((a, b) => b[1] - a[1])
       .map(([cause, count]) => `${cause} — ${count}`)
       .join(', ');
-    lines.push(`${STRATEGY_NAMES[report.strategy]}: ${causes || '—'}`);
+    lines.push(
+      `${difficultyName(report.difficulty)}, ${STRATEGY_NAMES[report.strategy]}: ${causes || '—'}`,
+    );
   }
   return lines.join('\n');
 }

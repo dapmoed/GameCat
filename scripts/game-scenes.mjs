@@ -126,9 +126,9 @@ async function prepare(page) {
   await page.goto(url.href, { waitUntil: 'load' });
   await page.waitForTimeout(400);
 
-  // Кнопка «Играть» — на холсте: жмём по её нарисованному прямоугольнику.
+  // Пункт «Старт» нарисован на холсте: жмём по его прямоугольнику.
   const button = await page.evaluate(() => {
-    const rect = window.game.screenButtonRect();
+    const rect = window.game.screenOptionRectById('start');
     if (!rect) return null;
     const box = document.getElementById('game').getBoundingClientRect();
     const scale = box.width / 540;
@@ -137,7 +137,7 @@ async function prepare(page) {
       y: box.top + (rect.y + rect.h / 2) * scale,
     };
   });
-  if (!button) throw new Error('на экране меню нет кнопки');
+  if (!button) throw new Error('на экране настроек нет пункта «Старт»');
   await page.mouse.click(button.x, button.y);
   await page.waitForTimeout(300);
 

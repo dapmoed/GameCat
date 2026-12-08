@@ -17,6 +17,7 @@ import { spawnItemsForWave } from './items';
 import { effectiveBuffShare as buffShare } from './upgrades';
 import { bossAlive, shouldSpawnBoss, spawnBoss } from './boss';
 import { randomSpawnPlace } from './placement';
+import { difficultyEnemyCount } from './difficulty';
 
 /** Комната волны: кухня, потом кладовая, потом чердак. */
 export function waveRoom(wave: number): RoomId {
@@ -36,11 +37,23 @@ export function waveEnemyCount(wave: number): number {
   return WAVES.enemyCount(wave);
 }
 
+/**
+ * Сколько врагов в волне при сложности партии.
+ *
+ * Сложность меняет число врагов: на лёгкой их меньше, на сложной больше.
+ *
+ * @param state партия
+ * @param wave номер волны
+ */
+export function waveEnemyCountFor(state: GameState, wave: number): number {
+  return difficultyEnemyCount(state.difficulty, wave);
+}
+
 /** Состав волны: список видов врагов. */
 export function waveComposition(state: GameState, wave: number): EnemyKind[] {
   const room = waveRoom(wave);
   const mix = WAVES.mix[room];
-  const total = WAVES.enemyCount(wave);
+  const total = waveEnemyCountFor(state, wave);
   const rng = gameRng(state);
 
   const poisonShare = wave >= WAVES.poisonFromWave ? mix.poison : 0;
@@ -96,7 +109,7 @@ export function startWave(state: GameState, wave: number): void {
     spawned: 0,
     eaten: 0,
     killed: 0,
-    total: WAVES.enemyCount(wave),
+    total: waveEnemyCountFor(state, wave),
     bossSpawned: false,
     nextSpawnIn: WAVES.spawnInterval(wave),
     introTimer: WAVES.introTime,

@@ -12,6 +12,7 @@ import { CAT, STAGE_ORDER } from '../config/cat';
 import { ABILITIES } from '../config/abilities';
 import { WAVES } from '../config/waves';
 import { gameRng } from './state';
+import { difficultyItemsDelta } from './difficulty';
 
 /** Сколько улучшений предлагается за волну. */
 export const OFFER_COUNT = 3;
@@ -116,10 +117,16 @@ export function effectiveBuffShare(state: GameState): number {
   return WAVES.buffShare + 0.25 * upgradeLevel(state, 'luck');
 }
 
-/** Сколько скрытых предметов появляется за волну. */
+/**
+ * Сколько скрытых предметов появляется за волну.
+ *
+ * Число предметов зависит от улучшения «Чутьё» и от сложности партии: на
+ * лёгкой предметов на один больше, на сложной — на один меньше.
+ */
 export function effectiveItemsPerWave(state: GameState): number {
   const sense = upgradeLevel(state, 'sense');
-  return WAVES.itemsPerWave.min + sense + (WAVES.itemsPerWave.max - WAVES.itemsPerWave.min);
+  const base = WAVES.itemsPerWave.min + sense + (WAVES.itemsPerWave.max - WAVES.itemsPerWave.min);
+  return Math.max(WAVES.itemsPerWave.min, base + difficultyItemsDelta(state.difficulty));
 }
 
 /** Насколько заметен блик предмета: улучшение «Чутьё». */

@@ -1,9 +1,10 @@
 /**
- * Проверка игры в настоящем Chrome: мышь, касание и размеры окна.
+ * Проверка игры в настоящем Chrome: меню настроек, мышь, касание и размеры окна.
  *
- * Скрипт открывает игру в установленном Chrome, жмёт на врага мышью и
- * касанием и проверяет, что кот отреагировал. Отдельно проверяет, что поле
- * целиком помещается в окно на четырёх размерах.
+ * Скрипт открывает игру в установленном Chrome, проверяет экран настроек
+ * (пункты реагируют на нажатие мышью и касанием, значения видны и меняются),
+ * начинает партию, жмёт на врага и проверяет, что кот отреагировал. Отдельно
+ * проверяется, что поле целиком помещается в окно на четырёх размерах.
  */
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -24,14 +25,18 @@ const url = new URL('/index.html', server.resolvedUrls.local[0]);
 const browser = await chromium.launch({ channel: 'chrome' });
 
 /**
- * Жмёт по главной кнопке текущего экрана.
+ * Жмёт по пункту меню на экране.
  *
  * Экран рисуется на холсте, поэтому нажать нужно по холсту. Прямоугольник
- * кнопки берётся у самой игры — из того же кода, который её рисует.
+ * пункта берётся у самой игры — из того же кода, который его рисует.
+ *
+ * @param page страница
+ * @param id идентификатор пункта: `start`, `difficulty`, `sound`
+ * @param useTouch жать касанием, а не мышью
  */
-async function tapScreenButton(page, useTouch) {
-  const target = await page.evaluate(() => {
-    const rect = window.game.screenButtonRect();
+async function tapOption(page, id, useTouch) {
+  const target = await page.evaluate((optionId) => {
+    const rect = window.game.screenOptionRectById(optionId);
     if (!rect) return null;
     const box = document.getElementById('game').getBoundingClientRect();
     const scale = box.width / 540;
@@ -39,15 +44,29 @@ async function tapScreenButton(page, useTouch) {
       x: box.left + (rect.x + rect.w / 2) * scale,
       y: box.top + (rect.y + rect.h / 2) * scale,
     };
-  });
-  if (!target) return 'на экране нет кнопки';
+  }, id);
+  if (!target) return `на экране нет пункта «${id}»`;
 
   if (useTouch) await page.touchscreen.tap(target.x, target.y);
   else await page.mouse.click(target.x, target.y);
   await page.waitForTimeout(150);
+  return null;
+}
 
-  const started = await page.evaluate(() => window.game.state.phase !== 'menu');
-  return started ? 'партия началась' : 'партия не началась';
+/** Показывает пункты экрана настроек: подпись и значение. */
+async function readOptions(page) {
+  return page.evaluate(() =>
+    window.game.screen.options.map((option) => ({
+      id: option.id,
+      label: option.label,
+      value: option.value,
+    })),
+  );
+}
+
+/** Текущие настройки игры. */
+async function readSettings(page) {
+  return page.evaluate(() => ({ ...window.game.settings }));
 }
 
 /** Жмёт на первого врага и проверяет реакцию кота. */
@@ -82,14 +101,188 @@ async function waitForEnemy(page) {
   await page.waitForFunction(() => window.game.state.enemies.length > 0, null, { timeout: 20000 });
 }
 
+/**
+ * Проверяет экран настроек на настоящем устройстве ввода.
+ *
+ * Пункты должны показывать значение и менять его по нажатию, а «Старт» —
+ * начинать партию с выбранной сложностью.
+ *
+ * @param page страница
+ * @param useTouch жать касанием, а не мышью
+ * @param label как называть устройство ввода в отчёте
+ */
+async function checkSettingsMenu(page, useTouch, label) {
+  const options = await readOptions(page);
+  const ids = options.map((option) => option.id).join(', ');
+  console.log(`${label}, пункты меню: ${ids}`);
+
+  const before = await readSettings(page);
+  const miss = await tapOption(page, 'difficulty', useTouch);
+  if (miss) console.log(`${label}, сложность: ${miss}`);
+  const afterDifficulty = await readSettings(page);
+  console.log(
+    `${label}, сложность: ${before.difficulty} → ${afterDifficulty.difficulty}` +
+      (before.difficulty === afterDifficulty.difficulty ? ' — не изменилась' : ' — изменилась'),
+  );
+
+  const soundMiss = await tapOption(page, 'sound', useTouch);
+  if (soundMiss) console.log(`${label}, звук: ${soundMiss}`);
+  const afterSound = await readSettings(page);
+  console.log(
+    `${label}, звук: ${before.sound ? 'вкл' : 'выкл'} → ${afterSound.sound ? 'вкл' : 'выкл'}` +
+      (before.sound === afterSound.sound ? ' — не изменился' : ' — изменился'),
+  );
+
+  // Значение сложности видно рядом с подписью — оно и есть «текущее значение».
+  const shown = await readOptions(page);
+  const difficultyOption = shown.find((option) => option.id === 'difficulty');
+  const soundOption = shown.find((option) => option.id === 'sound');
+  console.log(
+    `${label}, на экране: сложность «${difficultyOption?.value ?? ''}», звук «${soundOption?.value ?? ''}»`,
+  );
+
+  const startMiss = await tapOption(page, 'start', useTouch);
+  if (startMiss) console.log(`${label}, старт: ${startMiss}`);
+  const started = await page.evaluate(() => ({
+    phase: window.game.state.phase,
+    difficulty: window.game.state.difficulty,
+  }));
+  console.log(
+    `${label}, старт: фаза «${started.phase}», сложность партии «${started.difficulty}»` +
+      (started.phase === 'menu' ? ' — партия не началась' : ''),
+  );
+
+  // Звук в меню выключили выше: за партию не должно прозвучать ни одного сигнала.
+  await page.waitForTimeout(800);
+  const played = await checkSound(page, `${label}, звук выключен`);
+  console.log(
+    played === 0 ? 'ни одного сигнала — звук заглушён' : 'сигналы прозвучали — звук не заглушён',
+  );
+}
+
+/**
+ * Проверяет финальный экран: «Ещё раз» начинает партию сразу, а «Настройки»
+ * возвращают в меню настроек.
+ *
+ * @param page страница
+ * @param useTouch жать касанием, а не мышью
+ */
+async function checkFinalScreen(page, useTouch) {
+  // Доводим партию до победы: врагов нет, волна последняя.
+  await page.evaluate(() => {
+    const app = window.game;
+    app.state.phase = 'won';
+    app.state.wave.number = 5;
+  });
+  await page.waitForTimeout(150);
+
+  const options = await readOptions(page);
+  console.log(
+    'финальный экран, пункты: ' +
+      (options.map((option) => option.id).join(', ') || 'нет') +
+      ', экран «' +
+      (await page.evaluate(() => window.game.screen.id)) +
+      '»',
+  );
+
+  // «Ещё раз» — главная кнопка экрана: новая партия идёт сразу.
+  const button = await page.evaluate(() => {
+    const rect = window.game.screenButtonRect();
+    if (!rect) return null;
+    const box = document.getElementById('game').getBoundingClientRect();
+    const scale = box.width / 540;
+    return {
+      x: box.left + (rect.x + rect.w / 2) * scale,
+      y: box.top + (rect.y + rect.h / 2) * scale,
+    };
+  });
+  if (!button) {
+    console.log('финальный экран: кнопки «Ещё раз» нет');
+    return;
+  }
+  if (useTouch) await page.touchscreen.tap(button.x, button.y);
+  else await page.mouse.click(button.x, button.y);
+  await page.waitForTimeout(250);
+
+  const again = await page.evaluate(() => ({
+    phase: window.game.state.phase,
+    difficulty: window.game.state.difficulty,
+    screen: window.game.screen.id,
+  }));
+  console.log(
+    `«Ещё раз»: фаза «${again.phase}», сложность «${again.difficulty}», экран «${again.screen}»` +
+      (again.phase === 'menu' || again.screen === 'settings'
+        ? ' — партия не началась сразу'
+        : ' — партия пошла сразу'),
+  );
+
+  // «Настройки» на финальном экране возвращают в меню настроек.
+  await page.evaluate(() => {
+    const app = window.game;
+    app.state.phase = 'lost';
+  });
+  await page.waitForTimeout(150);
+  const miss = await tapOption(page, 'settings', useTouch);
+  if (miss) console.log('«Настройки»:', miss);
+  const back = await page.evaluate(() => window.game.screen.id);
+  console.log(`«Настройки»: экран «${back}»${back === 'settings' ? '' : ' — не открылся'}`);
+
+  // Включаем звук обратно и начинаем партию: теперь сигналы должны звучать.
+  await tapOption(page, 'sound', useTouch);
+  const soundOn = await page.evaluate(() => window.game.settings.sound);
+  console.log(`звук в меню настроек: ${soundOn ? 'включён' : 'выключен'}`);
+  await tapOption(page, 'start', useTouch);
+
+  // Ждём врага и жмём на него: так случается укус — и сигнал.
+  await waitForEnemy(page);
+  await tapFirstEnemy(page, useTouch);
+  await page.waitForTimeout(1500);
+  const played = await checkSound(page, 'звук включён');
+  console.log(
+    played > 0 ? 'сигналы играют' : 'сигналы не играют — звук включён, но молчит',
+  );
+}
+
+/**
+ * Проверяет, что выключенный звук действительно заглушает сигналы.
+ *
+ * Считаются только реально сыгранные сигналы, поэтому при выключенном звуке
+ * счётчик обязан остаться нулевым, а при включённом — расти.
+ *
+ * @param page страница
+ * @param label как называть устройство ввода в отчёте
+ */
+async function checkSound(page, label) {
+  const played = await page.evaluate(() => window.game.soundsPlayed);
+  console.log(`${label}, сигналов сыграно: ${played}`);
+  return played;
+}
+
 try {
   // Мышь на экране компьютера.
   const desktop = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await desktop.newPage();
   await page.goto(url.href, { waitUntil: 'load' });
-  console.log('мышь, кнопка меню:', await tapScreenButton(page, false));
+  await page.waitForTimeout(300);
+  await checkSettingsMenu(page, false, 'мышь');
   await waitForEnemy(page);
   console.log('мышь, 1280×900:', await tapFirstEnemy(page, false));
+  await checkFinalScreen(page, false);
+
+  // Настройки переживают перезагрузку страницы.
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForTimeout(300);
+  const restored = await readSettings(page);
+  const stored = await readOptions(page);
+  console.log(
+    'после перезагрузки: сложность «' +
+      restored.difficulty +
+      '», звук «' +
+      (restored.sound ? 'вкл' : 'выкл') +
+      '», на экране «' +
+      (stored.find((option) => option.id === 'difficulty')?.value ?? '') +
+      '»',
+  );
   await desktop.close();
 
   // Касание на экране телефона.
@@ -100,9 +293,11 @@ try {
   });
   const phonePage = await phone.newPage();
   await phonePage.goto(url.href, { waitUntil: 'load' });
-  console.log('касание, кнопка меню:', await tapScreenButton(phonePage, true));
+  await phonePage.waitForTimeout(300);
+  await checkSettingsMenu(phonePage, true, 'касание');
   await waitForEnemy(phonePage);
   console.log('касание, 390×844:', await tapFirstEnemy(phonePage, true));
+  await checkFinalScreen(phonePage, true);
   await phone.close();
 
   // Поле помещается в окно на разных размерах.

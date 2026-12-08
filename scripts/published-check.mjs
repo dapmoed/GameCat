@@ -36,8 +36,16 @@ try {
   }));
   console.log('меню:', JSON.stringify(menu));
 
-  // Нажать кнопку «играть» на холсте.
-  const button = await page.evaluate(() => window.game.screenButtonRect());
+  // Нажать пункт «Старт» на холсте.
+  const button = await page.evaluate(() => window.game.screenOptionRectById('start'));
+  // На опубликованной версии до бэклога B3 такого пункта нет: об этом лучше
+  // сказать прямо, чем упасть с «не может прочитать свойство null».
+  if (!button) {
+    console.log('на первом экране нет пункта «Старт» — опубликованная версия старше этой сборки');
+    await context.close();
+    await browser.close();
+    process.exit(1);
+  }
   const box = await page.evaluate(() => {
     const rect = document.getElementById('game').getBoundingClientRect();
     return { left: rect.left, top: rect.top, width: rect.width };

@@ -18,29 +18,47 @@ import { renderSound } from './sounds';
 
 /** Проигрыватель звуков. */
 export interface Player {
-  /** Проигрывает звук с указанным идентификатором. */
-  play(id: SoundId): void;
+  /**
+   * Проигрывает звук с указанным идентификатором.
+   *
+   * @returns сыграл ли сигнал: выключенный звук и отсутствие WebAudio
+   *   означают, что сигнала не было.
+   */
+  play(id: SoundId): boolean;
+  /** Включает или выключает звук: выключенный проигрыватель молчит. */
+  setEnabled(enabled: boolean): void;
+  /** Включён ли звук. */
+  enabled(): boolean;
 }
 
 /** Громкость общей шины: сумма звуков не должна обрезаться. */
 const MASTER_GAIN = 0.5;
 
-/** Создаёт проигрыватель: контекст и буферы появляются при первом звуке. */
+/**
+ * Создаёт проигрыватель: контекст и буферы появляются при первом звуке.
+ *
+ * Пока звук выключен, проигрыватель молчит и не создаёт аудиоконтекст вовсе:
+ * выключенный звук не должен оставлять после себя ни звука, ни работы.
+ */
 export function createPlayer(): Player {
   let ctx: AudioContext | null = null;
   let master: GainNode | null = null;
+  let isEnabled = true;
   const buffers = new Map<SoundId, AudioBuffer>();
 
   return {
-    play(id: SoundId): void {
+    play(id: SoundId): boolean {
+      // Выключенный звук: сигнал не играет вовсе.
+      if (!isEnabled) return false;
+
       // WebAudio может отсутствовать: тогда звук просто не играет.
-      if (typeof AudioContext === 'undefined') return;
+      if (typeof AudioContext === 'undefined') return false;
       if (!ctx) {
         try {
           ctx = new AudioContext();
         } catch {
           ctx = null;
-          return;
+          return false;
         }
         master = ctx.createGain();
         master.gain.value = MASTER_GAIN;
@@ -61,6 +79,19 @@ export function createPlayer(): Player {
       source.buffer = buffer;
       source.connect(master ?? ctx.destination);
       source.start();
+      return true;
+    },
+
+    setEnabled(enabled: boolean): void {
+      isEnabled = enabled;
+      // Уже играющий сигнал глушится на общей шине, а не обрывом.
+      if (master && ctx) {
+        master.gain.value = enabled ? MASTER_GAIN : 0;
+      }
+    },
+
+    enabled(): boolean {
+      return isEnabled;
     },
   };
 }

@@ -48,19 +48,28 @@ async function tapLogical(page, x, y) {
 }
 
 /**
- * Жмёт по главной кнопке текущего экрана.
+ * Жмёт по пункту меню на экране.
  *
- * Прямоугольник берётся у самой игры: там же, где кнопка рисуется, — так
- * нажатие гарантированно попадает в кнопку, а не в её видимую часть.
+ * Прямоугольник берётся у самой игры: там же, где пункт рисуется, — так
+ * нажатие гарантированно попадает в пункт, а не в его видимую часть.
+ *
+ * @param page страница
+ * @param id идентификатор пункта: `start`, `difficulty`, `sound`
+ * @param useTouch жать касанием, а не мышью
  */
-async function tapScreenButton(page) {
-  const target = await page.evaluate(() => {
-    const rect = window.game.screenButtonRect();
+async function tapOption(page, id, useTouch = false) {
+  const target = await page.evaluate((optionId) => {
+    const rect = window.game.screenOptionRectById(optionId);
     if (!rect) return null;
     return { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };
-  });
-  if (!target) throw new Error('на экране нет главной кнопки');
-  await tapLogical(page, target.x, target.y);
+  }, id);
+  if (!target) throw new Error(`на экране нет пункта «${id}»`);
+
+  const box = await canvasBox(page);
+  const x = box.left + target.x * box.scale;
+  const y = box.top + target.y * box.scale;
+  if (useTouch) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
 }
 
 /** Жмёт по карточке улучшения на экране выбора. */
@@ -100,10 +109,16 @@ try {
   const page = await desktop.newPage();
   await page.goto(url.href, { waitUntil: 'load' });
   await page.waitForTimeout(400);
+  // Первый экран игры — меню настроек.
   await page.screenshot({ path: path.join(shotsDir, 'game-menu.png') });
 
+  // Переключить сложность, чтобы было видно значение пункта.
+  await tapOption(page, 'difficulty');
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: path.join(shotsDir, 'game-settings.png') });
+
   // Начать партию и повоесить: экран волны, справка о врагах, затем бой.
-  await tapScreenButton(page);
+  await tapOption(page, 'start');
   await page.waitForTimeout(600);
   await page.screenshot({ path: path.join(shotsDir, 'game-wave.png') });
 
@@ -148,7 +163,7 @@ try {
   await phonePage.goto(url.href, { waitUntil: 'load' });
   await phonePage.waitForTimeout(400);
   await phonePage.screenshot({ path: path.join(shotsDir, 'game-phone-menu.png') });
-  await tapScreenButton(phonePage);
+  await tapOption(phonePage, 'start', true);
   await phonePage.waitForTimeout(2200);
   await phonePage.screenshot({ path: path.join(shotsDir, 'game-phone-fight.png') });
   await phone.close();

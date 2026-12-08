@@ -7,8 +7,11 @@ import type { EnemyKind } from '../config/enemies';
 import type { BuffKind } from '../config/enemies';
 import type { ItemKind } from '../config/items';
 import type { FurnitureEdge, RoomId } from '../config/rooms';
+import type { DifficultyId } from '../config/difficulty';
+import { DEFAULT_DIFFICULTY } from '../config/difficulty';
 import { CAT, STAGE_ORDER } from '../config/cat';
 import { SCREEN } from '../config/screen';
+import { difficultyCatHealth, difficultyCatHunger } from './difficulty';
 import type { Rng, RngState } from './rng';
 import { createBoundRng } from './rng';
 
@@ -182,6 +185,8 @@ export interface GameStats {
 export interface GameState {
   /** Зерно генератора. */
   seed: number;
+  /** Сложность партии: выбрана до старта и действует всю партию. */
+  difficulty: DifficultyId;
   /** Состояние генератора: сохраняется, чтобы партию можно было повторить. */
   rng: RngState;
   /** Игровое время, с. */
@@ -220,10 +225,22 @@ export function gameRng(state: GameState): Rng {
   );
 }
 
-/** Создаёт начальное состояние партии. */
-export function createGameState(seed: number): GameState {
+/**
+ * Создаёт начальное состояние партии.
+ *
+ * Сложность входит в состояние и умножает числа кота: запас здоровья и сытости
+ * считаются сразу по выбранной сложности.
+ *
+ * @param seed зерно партии
+ * @param difficulty сложность партии
+ */
+export function createGameState(seed: number, difficulty: DifficultyId = DEFAULT_DIFFICULTY): GameState {
+  const maxHealth = difficultyCatHealth(difficulty, CAT.maxHealth);
+  const maxHunger = difficultyCatHunger(difficulty, CAT.maxHunger);
+
   return {
     seed,
+    difficulty,
     rng: seed >>> 0,
     time: 0,
     phase: 'menu',
@@ -231,10 +248,10 @@ export function createGameState(seed: number): GameState {
       x: SCREEN.catX,
       y: SCREEN.catY,
       age: STAGE_ORDER[0],
-      health: CAT.maxHealth,
-      maxHealth: CAT.maxHealth,
-      hunger: CAT.maxHunger,
-      maxHunger: CAT.maxHunger,
+      health: maxHealth,
+      maxHealth,
+      hunger: maxHunger,
+      maxHunger,
       xp: 0,
       poisonUntil: 0,
       buffs: [],

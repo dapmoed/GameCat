@@ -101,8 +101,15 @@ try {
   }));
   console.log('меню:', JSON.stringify(menu));
 
-  // Начать партию: кнопка экрана нарисована на холсте, поэтому жмём туда.
-  const button = await page.evaluate(() => window.game.screenButtonRect());
+  // Начать партию: пункт «Старт» нарисован на холсте, поэтому жмём туда.
+  const button = await page.evaluate(() => window.game.screenOptionRectById('start'));
+  if (!button) {
+    console.log('на первом экране нет пункта «Старт» — сборка старше этой версии игры');
+    await desktop.close();
+    server.close();
+    await browser.close();
+    process.exit(1);
+  }
   const box = await page.evaluate(() => {
     const rect = document.getElementById('game').getBoundingClientRect();
     return { left: rect.left, top: rect.top, width: rect.width };
@@ -114,7 +121,7 @@ try {
   );
   await page.waitForTimeout(500);
   const started = await page.evaluate(() => window.game.state.phase);
-  console.log('после нажатия кнопки, фаза:', started);
+  console.log('после нажатия «Старт», фаза:', started);
 
   // Дождаться врага и проверить реакцию кота.
   await page.waitForFunction(() => window.game.state.enemies.length > 0, null, { timeout: 20000 });

@@ -1,9 +1,13 @@
 /**
- * Экраны игры: меню, «Волна N», выбор улучшения, пауза, победа, поражение.
+ * Экраны игры: меню настроек, «Волна N», выбор улучшения, пауза, победа,
+ * поражение.
  *
  * Модуль отвечает за то, что показать: какой экран открыт, какой у него
- * заголовок и какие карточки улучшений внутри, — и рисует экран пиксельными
- * спрайтами из `src/art/ui.ts`.
+ * заголовок, какие карточки улучшений и какие пункты меню внутри, — и рисует
+ * экран пиксельными спрайтами из `src/art/ui.ts`.
+ *
+ * Пункты меню — настоящие элементы управления: по ним нажимают, они показывают
+ * текущее значение и меняются по нажатию.
  *
  * Текст на экранах остаётся системным шрифтом: в картинках его нет.
  */
@@ -13,12 +17,14 @@ import { panelSprite, buttonSprite, upgradeIconSprite, UPGRADE_IDS } from '../ar
 import type { UpgradeId } from '../art/ui';
 import type { GameState } from '../core/state';
 import type { UpgradeDef } from '../config/upgrades';
+import type { DifficultyId } from '../config/difficulty';
+import { difficultyName } from '../config/difficulty';
 import { waveRoomName } from '../core/waves';
 import { SCREEN } from '../config/screen';
 import { PALETTE } from '../config/palette';
 
 /** Какой экран открыт. */
-export type ScreenId = 'none' | 'menu' | 'wave' | 'upgrade' | 'pause' | 'won' | 'lost';
+export type ScreenId = 'none' | 'settings' | 'wave' | 'upgrade' | 'pause' | 'won' | 'lost';
 
 /** Карточка улучшения на экране выбора. */
 export interface UpgradeCard {
@@ -36,6 +42,16 @@ export interface UpgradeCard {
   maxLevel: number;
 }
 
+/** Пункт меню: на него нажимают, он показывает значение. */
+export interface ScreenOption {
+  /** Идентификатор пункта: `start`, `difficulty`, `sound` или `settings`. */
+  id: string;
+  /** Подпись пункта. */
+  label: string;
+  /** Текущее значение пункта; пустая строка — значения нет. */
+  value: string;
+}
+
 /** Что показывать на экране. */
 export interface ScreenModel {
   /** Какой экран. */
@@ -46,13 +62,51 @@ export interface ScreenModel {
   subtitle: string;
   /** Карточки улучшений — только на экране улучшения. */
   cards: UpgradeCard[];
+  /** Пункты меню — только на экране настроек. */
+  options: ScreenOption[];
   /** Надпись на главной кнопке; пустая строка — кнопки нет. */
   button: string;
   /** Показывать ли экран. */
   visible: boolean;
 }
 
-/** Считает модель экрана по состоянию партии. */
+/** Значения, которые показывает экран настроек. */
+export interface SettingsView {
+  /** Выбранная сложность. */
+  difficulty: DifficultyId;
+  /** Включён ли звук. */
+  sound: boolean;
+}
+
+/**
+ * Экран настроек: сложность, звук и старт партии.
+ *
+ * Сложность переключается по нажатию по кругу, звук включается и выключается.
+ *
+ * @param settings текущие настройки
+ */
+export function settingsScreen(settings: SettingsView): ScreenModel {
+  return {
+    id: 'settings',
+    title: 'GameCat',
+    subtitle: 'Кот ест тех, кто ползёт к нему. Нажимай на врагов!',
+    cards: [],
+    options: [
+      { id: 'start', label: 'Старт', value: '' },
+      { id: 'difficulty', label: 'Сложность', value: difficultyName(settings.difficulty) },
+      { id: 'sound', label: 'Звук', value: settings.sound ? 'Вкл' : 'Выкл' },
+    ],
+    button: '',
+    visible: true,
+  };
+}
+
+/**
+ * Считает модель экрана по состоянию партии.
+ *
+ * Экран настроек считается отдельно (`settingsScreen`): он зависит не от
+ * партии, а от настроек игрока.
+ */
 export function screenModel(
   state: GameState,
   paused: boolean,
@@ -64,22 +118,13 @@ export function screenModel(
       title: 'Пауза',
       subtitle: 'Кот ждёт, когда вы вернётесь',
       cards: [],
+      options: [],
       button: 'Продолжить',
       visible: true,
     };
   }
 
   switch (state.phase) {
-    case 'menu':
-      return {
-        id: 'menu',
-        title: 'GameCat',
-        subtitle: 'Кот ест тех, кто ползёт к нему. Нажимай на врагов!',
-        cards: [],
-        button: 'Играть',
-        visible: true,
-      };
-
     case 'intro':
       return {
         id: 'wave',
@@ -89,6 +134,7 @@ export function screenModel(
             ? `${waveRoomName(state.wave.number)} · нажимай на врагов`
             : waveRoomName(state.wave.number),
         cards: [],
+        options: [],
         button: '',
         visible: true,
       };
@@ -106,6 +152,7 @@ export function screenModel(
           level: state.upgrades[upgrade.id] ?? 0,
           maxLevel: upgrade.maxLevel,
         })),
+        options: [],
         button: '',
         visible: true,
       };
@@ -116,6 +163,7 @@ export function screenModel(
         title: 'Победа!',
         subtitle: `Кот прошёл все ${state.wave.number} волн и съел ${state.stats.kills} врагов`,
         cards: [],
+        options: [{ id: 'settings', label: 'Настройки', value: '' }],
         button: 'Ещё раз',
         visible: true,
       };
@@ -126,12 +174,21 @@ export function screenModel(
         title: 'Поражение',
         subtitle: `Кот не дотянул до волны ${state.wave.number}`,
         cards: [],
+        options: [{ id: 'settings', label: 'Настройки', value: '' }],
         button: 'Ещё раз',
         visible: true,
       };
 
     default:
-      return { id: 'none', title: '', subtitle: '', cards: [], button: '', visible: false };
+      return {
+        id: 'none',
+        title: '',
+        subtitle: '',
+        cards: [],
+        options: [],
+        button: '',
+        visible: false,
+      };
   }
 }
 
@@ -156,12 +213,14 @@ export interface Box {
  * панели в шкалах. Объявление волны стоит внизу: кот и поле остаются видны.
  */
 const SCREEN_BOXES: Partial<Record<ScreenId, Box>> = {
-  menu: { x: 50, y: 320, w: 440, h: 320 },
+  // Панель настроек по высоте трёх пунктов: пустое место под ними выглядело бы
+  // как недорисованный экран.
+  settings: { x: 40, y: 260, w: 460, h: 370 },
   wave: { x: 60, y: 770, w: 420, h: 130 },
   upgrade: { x: 30, y: 230, w: 480, h: 500 },
   pause: { x: 50, y: 360, w: 440, h: 240 },
-  won: { x: 50, y: 360, w: 440, h: 240 },
-  lost: { x: 50, y: 360, w: 440, h: 240 },
+  won: { x: 50, y: 330, w: 440, h: 300 },
+  lost: { x: 50, y: 330, w: 440, h: 300 },
 };
 
 /** Размер кнопки экрана в логических px. */
@@ -173,8 +232,15 @@ const CARD_ICON_PAD = 12;
 /** Размер карточки улучшения и её отступы, логические px. */
 const CARD = { height: 104, gap: 12, offsetX: 20, offsetY: 130 } as const;
 
+/** Размер пункта меню и его отступы, логические px. */
+const OPTION = { height: 56, gap: 12, offsetX: 20, offsetY: 130 } as const;
+
 /** Что нажато на экране. */
-export type ScreenHit = { type: 'button' } | { type: 'card'; id: string } | null;
+export type ScreenHit =
+  | { type: 'button' }
+  | { type: 'card'; id: string }
+  | { type: 'option'; id: string }
+  | null;
 
 /**
  * Прямоугольник главной кнопки экрана.
@@ -237,6 +303,52 @@ function cardRect(box: Box, index: number): Box {
 }
 
 /**
+ * Прямоугольник пункта меню по его номеру.
+ *
+ * @param model модель экрана
+ * @param index номер пункта
+ * @returns прямоугольник или null, если такого пункта нет
+ */
+export function screenOptionRect(model: ScreenModel, index: number): Box | null {
+  if (!model.visible) return null;
+  const box = SCREEN_BOXES[model.id];
+  if (!box) return null;
+  if (index < 0 || index >= model.options.length) return null;
+  return optionRect(box, index);
+}
+
+/**
+ * Прямоугольник пункта меню по его идентификатору.
+ *
+ * Ищет по имени (`start`, `difficulty`, `sound`), а не по номеру: иначе
+ * добавление пункта в меню сдвинуло бы проверки в браузере.
+ *
+ * @param model модель экрана
+ * @param id идентификатор пункта
+ * @returns прямоугольник или null, если такого пункта нет
+ */
+export function screenOptionRectById(model: ScreenModel, id: string): Box | null {
+  const index = model.options.findIndex((option) => option.id === id);
+  if (index < 0) return null;
+  return screenOptionRect(model, index);
+}
+
+/**
+ * Прямоугольник пункта меню.
+ *
+ * @param box панель экрана
+ * @param index номер пункта
+ */
+function optionRect(box: Box, index: number): Box {
+  return {
+    x: box.x + OPTION.offsetX,
+    y: box.y + OPTION.offsetY + index * (OPTION.height + OPTION.gap),
+    w: box.w - 40,
+    h: OPTION.height,
+  };
+}
+
+/**
  * Что нажато на экране.
  *
  * Экран рисуется на холсте, поэтому и нажатия считаются по холсту: тот же
@@ -262,6 +374,13 @@ export function screenHit(model: ScreenModel, x: number, y: number): ScreenHit {
     const rect = cardRect(box, index);
     if (x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h) {
       return { type: 'card', id: model.cards[index].id };
+    }
+  }
+
+  for (let index = 0; index < model.options.length; index++) {
+    const rect = optionRect(box, index);
+    if (x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h) {
+      return { type: 'option', id: model.options[index].id };
     }
   }
 
@@ -312,6 +431,8 @@ export function drawScreen(ctx: DrawCtx, model: ScreenModel): void {
 
   if (model.cards.length > 0) drawUpgradeCards(ctx, model, box);
 
+  if (model.options.length > 0) drawOptions(ctx, model, box);
+
   if (model.button) {
     const rect = buttonRect(box);
     drawSprite(ctx, buttonSprite(model.button, false, rect.w, rect.h), rect.x / 2, rect.y / 2);
@@ -319,6 +440,36 @@ export function drawScreen(ctx: DrawCtx, model: ScreenModel): void {
     ctx.font = 'bold 20px system-ui, sans-serif';
     ctx.fillText(model.button, rect.x + rect.w / 2, rect.y + rect.h / 2 + 1);
   }
+}
+
+/**
+ * Пункты меню: подпись слева, текущее значение справа.
+ *
+ * Пункт нарисован кнопкой, поэтому на него видно, что на него нажимают. Значение
+ * показано рядом с подписью, поэтому видно, что именно выбрано.
+ */
+function drawOptions(ctx: DrawCtx, model: ScreenModel, box: Box): void {
+  model.options.forEach((option, index) => {
+    const rect = optionRect(box, index);
+
+    drawSprite(ctx, buttonSprite(option.label, false, rect.w, rect.h), rect.x / 2, rect.y / 2);
+
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = PALETTE.hud.text;
+    ctx.font = 'bold 20px system-ui, sans-serif';
+
+    if (option.value) {
+      // Подпись слева, значение справа: оба читаются с одного пункта.
+      ctx.textAlign = 'left';
+      ctx.fillText(option.label, rect.x + 18, rect.y + rect.h / 2 + 1);
+
+      ctx.textAlign = 'right';
+      ctx.fillText(option.value, rect.x + rect.w - 18, rect.y + rect.h / 2 + 1);
+    } else {
+      ctx.textAlign = 'center';
+      ctx.fillText(option.label, rect.x + rect.w / 2, rect.y + rect.h / 2 + 1);
+    }
+  });
 }
 
 /**

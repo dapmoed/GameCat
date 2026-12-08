@@ -27,6 +27,10 @@ import type { HelpCard } from './help';
 import { drawScreen, screenHit, screenModel, screenButtonRect, screenCardRect } from './screens';
 import type { ScreenModel } from './screens';
 import type { Box } from './screens';
+import { settingsScreen, screenOptionRect, screenOptionRectById } from './screens';
+import type { GameSettings } from './settings';
+import { loadSettings, saveSettings } from './settings';
+import { menuOptionId, settingsAfterOption } from './menu';
 import { addEffect, pruneEffects } from './effects';
 import type { EffectList } from './effects';
 import { detectEvents, eatenPlace, takeSnapshot } from './events';
@@ -79,6 +83,18 @@ export class App {
   /** Проигрыватель звуков: сигналы на события партии. */
   private readonly sound: Player = createPlayer();
 
+  /** Настройки игрока: сложность и звук. Читаются из хранилища при запуске. */
+  settings: GameSettings = loadSettings();
+
+  /**
+   * Открыт ли экран настроек.
+   *
+   * Первый экран игры — меню настроек. После победы или поражения игра
+   * сразу начинает новую партию с теми же настройками, а в меню настроек
+   * возвращаются только осознанно — через пункт «Настройки» на финальном экране.
+   */
+  private settingsOpen = true;
+
   /** Сколько сигналов сыграно: проверка в браузере. */
   soundsPlayed = 0;
 
@@ -102,6 +118,7 @@ export class App {
     title: '',
     subtitle: '',
     cards: [],
+    options: [],
     button: '',
     visible: false,
   };
@@ -114,7 +131,9 @@ export class App {
   constructor(deps: AppDeps) {
     this.canvas = deps.canvas;
     this.overlay = deps.overlay;
-    this.state = createGameState(deps.seed ?? 1);
+    this.state = createGameState(deps.seed ?? 1, this.settings.difficulty);
+    // Выключенный звук действует сразу: партия начинается молча.
+    this.sound.setEnabled(this.settings.sound);
     this.ctx = fitCanvas(this.canvas, SCREEN.width, SCREEN.height, 1);
     this.buildOverlay();
     this.resize();
@@ -243,10 +262,15 @@ export class App {
     return kinds;
   }
 
-  /** Играет сигнал и считает его. */
+  /**
+   * Играет сигнал и считает его.
+   *
+   * Считаются только реально сыгранные сигналы: при выключенном звуке их нет,
+   * и по счётчику видно, что звук действительно заглушён, а не просто не
+   * слышно в наушниках.
+   */
   private play(id: GameEvent): void {
-    this.soundsPlayed += 1;
-    this.sound.play(id);
+    if (this.sound.play(id)) this.soundsPlayed += 1;
   }
 
   /** Показывает эффект по событию партии. */
@@ -286,7 +310,10 @@ export class App {
     ctx.save();
 
     drawFrame(ctx, this.state, this.state.time, this.effects);
-    drawHud(ctx, hudModel(this.state));
+
+    // Шкалы принадлежат партии, а партии ещё нет: до старта показывать
+    // «Волна 1» и «Убито 0 из 3» значит показывать то, чего не было.
+    if (!this.settingsOpen) drawHud(ctx, hudModel(this.state));
 
     if (this.helpCard) {
       const left = this.helpUntil - this.state.time;
@@ -315,9 +342,10 @@ export class App {
         this.chooseUpgrade(hit.id);
         return;
       }
-      // В меню партия начинается и по нажатию на панель: если нажатие на кнопку
-      // потерялось, игрок всё равно может начать игру.
-      if (this.screen.id === 'menu') this.newGame();
+      if (hit?.type === 'option') {
+        this.applyOption(hit.id);
+        return;
+      }
       return;
     }
 
@@ -380,6 +408,71 @@ export class App {
     return screenCardRect(this.screen, index);
   }
 
+  /**
+   * Прямоугольник пункта меню по его номеру, логические px.
+   *
+   * Проверки в браузере берут координаты отсюда — из того же кода, который
+   * рисует пункт, — и потому не расходятся с картинкой.
+   */
+  screenOptionRect(index: number): Box | null {
+    return screenOptionRect(this.screen, index);
+  }
+
+  /**
+   * Прямоугольник пункта меню по его идентификатору, логические px.
+   *
+   * Нужен проверкам в браузере: пункт ищется по имени (`start`, `difficulty`,
+   * `sound`), а не по номеру — иначе добавление пункта ломало бы скрипты.
+   *
+   * @param id идентификатор пункта
+   */
+  screenOptionRectById(id: string): Box | null {
+    return screenOptionRectById(this.screen, id);
+  }
+
+  /**
+   * Применяет пункт меню.
+   *
+   * Пункты экрана настроек: «Старт» начинает партию, «Сложность»
+   * переключается по кругу, «Звук» включается и выключается. Пункт «Настройки»
+   * на финальном экране возвращает в меню настроек.
+   *
+   * @param id идентификатор пункта
+   */
+  private applyOption(id: string): void {
+    switch (menuOptionId(id)) {
+      case 'start':
+        this.newGame();
+        return;
+      case 'difficulty':
+      case 'sound': {
+        // Настройки меняются в одном месте: так «Сложность» и «Звук» ведут
+        // себя одинаково и не расходятся между собой.
+        const next = settingsAfterOption(this.settings, id);
+        this.settings = next;
+        this.sound.setEnabled(next.sound);
+        saveSettings(next);
+        return;
+      }
+      case 'settings':
+        this.openSettings();
+        return;
+      default:
+        return;
+    }
+  }
+
+  /**
+   * Открывает меню настроек.
+   *
+   * Меню настроек — первый экран игры; в него возвращаются осознанно, с
+   * финального экрана. Партия при этом остаётся на своём месте: её состояние
+   * не трогается, пока игрок не нажмёт «Старт».
+   */
+  openSettings(): void {
+    this.settingsOpen = true;
+  }
+
   /** Ставит игру на паузу и снимает с неё. */
   togglePause(): void {
     if (this.state.phase === 'menu' || this.state.phase === 'won' || this.state.phase === 'lost') {
@@ -388,9 +481,17 @@ export class App {
     this.paused = !this.paused;
   }
 
-  /** Начинает новую партию. */
+  /**
+   * Начинает новую партию с текущими настройками.
+   *
+   * Сложность выбрана до старта и действует всю партию: партия создаётся с
+   * ней, а улучшения и волны её не меняют.
+   */
   newGame(): void {
-    this.state = createGameState((Math.floor(Date.now() % 100000) + 1) >>> 0);
+    this.state = createGameState(
+      (Math.floor(Date.now() % 100000) + 1) >>> 0,
+      this.settings.difficulty,
+    );
     this.effects = [];
     this.paused = false;
     this.offer = [];
@@ -398,6 +499,7 @@ export class App {
     this.helpQueue = [];
     this.helpCard = null;
     this.helpWave = 0;
+    this.settingsOpen = false;
     startWave(this.state, 1);
   }
 
@@ -458,7 +560,10 @@ export class App {
     }
     if (state.phase !== 'upgrade') this.offer = [];
 
-    const model = screenModel(state, this.paused, this.offer);
+    // Меню настроек — первый экран игры и то, куда возвращаются осознанно.
+    const model = this.settingsOpen
+      ? settingsScreen(this.settings)
+      : screenModel(state, this.paused, this.offer);
     // Модель нужна и для отрисовки, и для нажатий: без неё экран не рисуется
     // и нажатие не попадает в кнопку.
     this.screen = model;
@@ -511,18 +616,8 @@ export class App {
     button.textContent = model.button;
     button.hidden = model.button === '';
     button.onclick = (): void => {
-      if (model.id === 'menu') this.newGame();
-      else if (model.id === 'pause') this.paused = false;
+      if (model.id === 'pause') this.paused = false;
       else if (model.id === 'won' || model.id === 'lost') this.newGame();
-    };
-
-    // В меню партия начинается и по нажатию на панель: если нажатие на кнопку
-    // потерялось, игрок всё равно может начать игру.
-    screen.onclick = (event: MouseEvent): void => {
-      if (model.id !== 'menu') return;
-      const target = event.target as HTMLElement | null;
-      if (target && target.closest('.screen-button')) return;
-      this.newGame();
     };
   }
 }

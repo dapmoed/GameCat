@@ -7,6 +7,8 @@
  */
 import type { GameState } from './state';
 import type { CatAge } from '../config/cat';
+import type { DifficultyId } from '../config/difficulty';
+import { DEFAULT_DIFFICULTY } from '../config/difficulty';
 import { createGameState, gameRng } from './state';
 import { advance } from './step';
 import { startWave, startNextWave } from './waves';
@@ -87,8 +89,9 @@ export function runGame(
   seed: number,
   maxSeconds: number,
   strategy: BotStrategy = 'careful',
+  difficulty: DifficultyId = DEFAULT_DIFFICULTY,
 ): RunResult {
-  const state = createGameState(seed);
+  const state = createGameState(seed, difficulty);
   startWave(state, 1);
 
   const rng = gameRng(state);
@@ -148,8 +151,9 @@ export function runMany(
   seeds: number[],
   maxSeconds: number,
   strategy: BotStrategy = 'careful',
+  difficulty: DifficultyId = DEFAULT_DIFFICULTY,
 ): RunSummary {
-  const results = seeds.map((seed) => runGame(seed, maxSeconds, strategy));
+  const results = seeds.map((seed) => runGame(seed, maxSeconds, strategy, difficulty));
 
   const wins = results.filter((result) => result.outcome === 'won').length;
   const losses = results.filter((result) => result.outcome === 'lost').length;
