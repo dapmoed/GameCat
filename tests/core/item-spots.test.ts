@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { FIND_SPOTS, FINDS, ROOM_FINDS } from '../../src/config/items';
 import { SCREEN, HUD } from '../../src/config/screen';
 import { CARD } from '../../src/game/help';
+import { FURNITURE } from '../../src/config/rooms';
 import { MANIFEST } from '../../src/redesign/manifest';
 import type { RoomId } from '../../src/config/rooms';
 
@@ -71,6 +72,34 @@ describe('места находок', () => {
           y + R < CARD.y ||
           y - R > CARD.y + CARD.h;
         expect(outsideCard).toBe(true);
+      }
+    }
+  });
+
+  it('каждая находка лежит на мебели, а не на пустом полу', () => {
+    for (const room of ROOMS) {
+      for (const spot of FIND_SPOTS[room]) {
+        const x = spot.x * 2;
+        const y = spot.y * 2;
+        const onFurniture = FURNITURE[room].some(
+          (rect) => x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h,
+        );
+        expect(onFurniture, `${room}: ${spot.x},${spot.y}`).toBe(true);
+      }
+    }
+  });
+
+  it('вещь целиком помещается в полосу мебели и не свисает с края', () => {
+    for (const room of ROOMS) {
+      for (const spot of FIND_SPOTS[room]) {
+        const x = spot.x * 2;
+        const y = spot.y * 2;
+        const inside = FURNITURE[room].some(
+          (rect) =>
+            x - R / 2 >= rect.x && x + R / 2 <= rect.x + rect.w &&
+            y - R / 2 >= rect.y && y + R / 2 <= rect.y + rect.h,
+        );
+        expect(inside, `${room}: ${spot.x},${spot.y}`).toBe(true);
       }
     }
   });

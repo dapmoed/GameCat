@@ -73,6 +73,8 @@ export interface FindEntry extends FrameEntry {
   name: string;
   /** Комната, в которой вещь лежит. */
   room: string;
+  /** Вариант под комнату: вещь подкрашена в её цвета. */
+  variant?: FrameEntry;
   /** Контур для наведения. */
   outline: FrameEntry;
 }
@@ -185,6 +187,7 @@ for (const item of MANIFEST.furnitureItems) {
 for (const find of MANIFEST.finds) {
   remember(find);
   remember(find.outline);
+  if (find.variant) remember(find.variant);
 }
 for (const extra of MANIFEST.extras) remember(extra);
 for (const room of MANIFEST.rooms) {
@@ -233,9 +236,14 @@ export function itemPath(kind: ItemKind, room: RoomId): string | undefined {
   return variant?.png ?? entry.png;
 }
 
-/** Файл находки: вид вещи, её спрайт. */
+/**
+ * Файл находки: вид вещи в цветах своей комнаты.
+ *
+ * Игра рисует подкрашенный вариант: так находка не вылезает из обстановки.
+ */
 export function findPath(kind: FindKind): string | undefined {
-  return FIND_ENTRIES.get(kind)?.png;
+  const entry = FIND_ENTRIES.get(kind);
+  return entry?.variant?.png ?? entry?.png;
 }
 
 /** Файл контура находки для наведения. */

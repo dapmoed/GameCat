@@ -1,5 +1,5 @@
 {
-  "assets": 187,
+  "assets": 232,
   "characterFrames": 44,
   "results": [
     {
@@ -438,6 +438,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/kitchen-mint-kitchen.png",
+      "bytes": 609,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/kitchen-milk.png",
       "bytes": 579,
       "checks_passed": true
@@ -445,6 +450,11 @@
     {
       "png": "sprites/finds/kitchen-milk-outline.png",
       "bytes": 168,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-milk-kitchen.png",
+      "bytes": 544,
       "checks_passed": true
     },
     {
@@ -458,6 +468,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/kitchen-compass-kitchen.png",
+      "bytes": 640,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/kitchen-fish.png",
       "bytes": 539,
       "checks_passed": true
@@ -465,6 +480,11 @@
     {
       "png": "sprites/finds/kitchen-fish-outline.png",
       "bytes": 175,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-fish-kitchen.png",
+      "bytes": 517,
       "checks_passed": true
     },
     {
@@ -478,6 +498,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/kitchen-honey-kitchen.png",
+      "bytes": 691,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/kitchen-cookies.png",
       "bytes": 697,
       "checks_passed": true
@@ -485,6 +510,11 @@
     {
       "png": "sprites/finds/kitchen-cookies-outline.png",
       "bytes": 162,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-cookies-kitchen.png",
+      "bytes": 669,
       "checks_passed": true
     },
     {
@@ -498,6 +528,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/kitchen-vitamin-kitchen.png",
+      "bytes": 525,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/kitchen-tea.png",
       "bytes": 607,
       "checks_passed": true
@@ -505,6 +540,11 @@
     {
       "png": "sprites/finds/kitchen-tea-outline.png",
       "bytes": 171,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-tea-kitchen.png",
+      "bytes": 600,
       "checks_passed": true
     },
     {
@@ -518,6 +558,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/kitchen-spoon-kitchen.png",
+      "bytes": 490,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/kitchen-pan.png",
       "bytes": 519,
       "checks_passed": true
@@ -525,6 +570,11 @@
     {
       "png": "sprites/finds/kitchen-pan-outline.png",
       "bytes": 169,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-pan-kitchen.png",
+      "bytes": 492,
       "checks_passed": true
     },
     {
@@ -538,6 +588,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/kitchen-board-kitchen.png",
+      "bytes": 649,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/kitchen-grinder.png",
       "bytes": 645,
       "checks_passed": true
@@ -545,6 +600,11 @@
     {
       "png": "sprites/finds/kitchen-grinder-outline.png",
       "bytes": 172,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-grinder-kitchen.png",
+      "bytes": 640,
       "checks_passed": true
     },
     {
@@ -558,6 +618,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/kitchen-lid-kitchen.png",
+      "bytes": 501,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/kitchen-pot.png",
       "bytes": 721,
       "checks_passed": true
@@ -565,6 +630,11 @@
     {
       "png": "sprites/finds/kitchen-pot-outline.png",
       "bytes": 163,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-pot-kitchen.png",
+      "bytes": 649,
       "checks_passed": true
     },
     {
@@ -578,6 +648,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/kitchen-towel-kitchen.png",
+      "bytes": 654,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/pantry-cinnamon.png",
       "bytes": 522,
       "checks_passed": true
@@ -585,6 +660,11 @@
     {
       "png": "sprites/finds/pantry-cinnamon-outline.png",
       "bytes": 169,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-cinnamon-pantry.png",
+      "bytes": 500,
       "checks_passed": true
     },
     {
@@ -598,6 +678,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/pantry-jam-pantry.png",
+      "bytes": 652,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/pantry-hourglass.png",
       "bytes": 623,
       "checks_passed": true
@@ -605,6 +690,11 @@
     {
       "png": "sprites/finds/pantry-hourglass-outline.png",
       "bytes": 165,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-hourglass-pantry.png",
+      "bytes": 609,
       "checks_passed": true
     },
     {
@@ -618,6 +708,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/pantry-cheese-pantry.png",
+      "bytes": 604,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/pantry-driedfish.png",
       "bytes": 413,
       "checks_passed": true
@@ -625,6 +720,11 @@
     {
       "png": "sprites/finds/pantry-driedfish-outline.png",
       "bytes": 153,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-driedfish-pantry.png",
+      "bytes": 403,
       "checks_passed": true
     },
     {
@@ -638,6 +738,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/pantry-pickles-pantry.png",
+      "bytes": 588,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/pantry-vitamin.png",
       "bytes": 614,
       "checks_passed": true
@@ -645,6 +750,11 @@
     {
       "png": "sprites/finds/pantry-vitamin-outline.png",
       "bytes": 175,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-vitamin-pantry.png",
+      "bytes": 578,
       "checks_passed": true
     },
     {
@@ -658,6 +768,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/pantry-mill-pantry.png",
+      "bytes": 659,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/pantry-tray.png",
       "bytes": 554,
       "checks_passed": true
@@ -665,6 +780,11 @@
     {
       "png": "sprites/finds/pantry-tray-outline.png",
       "bytes": 163,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-tray-pantry.png",
+      "bytes": 526,
       "checks_passed": true
     },
     {
@@ -678,6 +798,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/pantry-can-pantry.png",
+      "bytes": 609,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/pantry-rollingpin.png",
       "bytes": 499,
       "checks_passed": true
@@ -685,6 +810,11 @@
     {
       "png": "sprites/finds/pantry-rollingpin-outline.png",
       "bytes": 153,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-rollingpin-pantry.png",
+      "bytes": 480,
       "checks_passed": true
     },
     {
@@ -698,6 +828,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/pantry-basket-pantry.png",
+      "bytes": 705,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/pantry-tin.png",
       "bytes": 604,
       "checks_passed": true
@@ -705,6 +840,11 @@
     {
       "png": "sprites/finds/pantry-tin-outline.png",
       "bytes": 147,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-tin-pantry.png",
+      "bytes": 577,
       "checks_passed": true
     },
     {
@@ -718,6 +858,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/pantry-tongs-pantry.png",
+      "bytes": 503,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/pantry-cloth.png",
       "bytes": 602,
       "checks_passed": true
@@ -725,6 +870,11 @@
     {
       "png": "sprites/finds/pantry-cloth-outline.png",
       "bytes": 173,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-cloth-pantry.png",
+      "bytes": 584,
       "checks_passed": true
     },
     {
@@ -738,6 +888,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/attic-mouse-attic.png",
+      "bytes": 586,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/attic-honey.png",
       "bytes": 631,
       "checks_passed": true
@@ -745,6 +900,11 @@
     {
       "png": "sprites/finds/attic-honey-outline.png",
       "bytes": 156,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-honey-attic.png",
+      "bytes": 607,
       "checks_passed": true
     },
     {
@@ -758,6 +918,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/attic-telescope-attic.png",
+      "bytes": 637,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/attic-sausage.png",
       "bytes": 529,
       "checks_passed": true
@@ -765,6 +930,11 @@
     {
       "png": "sprites/finds/attic-sausage-outline.png",
       "bytes": 175,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-sausage-attic.png",
+      "bytes": 487,
       "checks_passed": true
     },
     {
@@ -778,6 +948,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/attic-sourcream-attic.png",
+      "bytes": 584,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/attic-apples.png",
       "bytes": 530,
       "checks_passed": true
@@ -785,6 +960,11 @@
     {
       "png": "sprites/finds/attic-apples-outline.png",
       "bytes": 163,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-apples-attic.png",
+      "bytes": 497,
       "checks_passed": true
     },
     {
@@ -798,6 +978,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/attic-vitamin-attic.png",
+      "bytes": 562,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/attic-book.png",
       "bytes": 737,
       "checks_passed": true
@@ -805,6 +990,11 @@
     {
       "png": "sprites/finds/attic-book-outline.png",
       "bytes": 176,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-book-attic.png",
+      "bytes": 677,
       "checks_passed": true
     },
     {
@@ -818,6 +1008,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/attic-lantern-attic.png",
+      "bytes": 590,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/attic-doll.png",
       "bytes": 751,
       "checks_passed": true
@@ -825,6 +1020,11 @@
     {
       "png": "sprites/finds/attic-doll-outline.png",
       "bytes": 172,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-doll-attic.png",
+      "bytes": 710,
       "checks_passed": true
     },
     {
@@ -838,6 +1038,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/attic-glasses-attic.png",
+      "bytes": 432,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/attic-frame.png",
       "bytes": 460,
       "checks_passed": true
@@ -845,6 +1050,11 @@
     {
       "png": "sprites/finds/attic-frame-outline.png",
       "bytes": 158,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-frame-attic.png",
+      "bytes": 442,
       "checks_passed": true
     },
     {
@@ -858,6 +1068,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/attic-block-attic.png",
+      "bytes": 598,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/attic-figurine.png",
       "bytes": 710,
       "checks_passed": true
@@ -868,6 +1083,11 @@
       "checks_passed": true
     },
     {
+      "png": "sprites/finds/attic-figurine-attic.png",
+      "bytes": 667,
+      "checks_passed": true
+    },
+    {
       "png": "sprites/finds/attic-keys.png",
       "bytes": 686,
       "checks_passed": true
@@ -875,6 +1095,11 @@
     {
       "png": "sprites/finds/attic-keys-outline.png",
       "bytes": 214,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-keys-attic.png",
+      "bytes": 659,
       "checks_passed": true
     },
     {

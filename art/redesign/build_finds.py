@@ -26,6 +26,9 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build  # noqa: E402  — помощники нарезки из основного скрипта
 
+# Сила подкраски находки под комнату: чем больше, тем труднее её заметить.
+FIND_BLEND = 0.72
+
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "source"
 CONFIG = ROOT.parent.parent / "src" / "config" / "items.ts"
@@ -62,7 +65,13 @@ def main():
             outline = build.export(
                 build.outline_sprite(image), f"{filename}-outline.png", (12, 12),
                 f"source/finds-{room}.png")
-            entries.append({**base, "id": kind, "name": name, "room": room, "outline": outline})
+            # Вариант под комнату: вещь подкрашивается в её цвета и не вылезает
+            # из обстановки — иначе находку видно сразу.
+            tinted = build.tinted(image, build.ROOMS[room][3], FIND_BLEND)
+            variant = build.export(
+                tinted, f"{filename}-{room}.png", (12, 12), f"source/finds-{room}.png")
+            entries.append({**base, "id": kind, "name": name, "room": room,
+                            "variant": variant, "outline": outline})
 
     manifest_path = ROOT / "manifest.json"
     manifest = json.loads(manifest_path.read_text())

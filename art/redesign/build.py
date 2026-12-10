@@ -192,13 +192,19 @@ def furniture_items():
     return entries
 
 
-def tinted(image, color):
+def tinted(image, color, blend=0.56):
+    """Подкрасить картинку под цвета комнаты.
+
+    Сила подкраски задаётся `blend`: чем она больше, тем сильнее вещь
+    теряется в обстановке. Для предметов еды хватает половины, для спрятанных
+    находок нужно больше.
+    """
     rgb = image.convert("RGB")
     # Blend toward room colors while keeping highlights and the silhouette.
     gray = ImageOps.grayscale(rgb)
     palette = ImageOps.colorize(gray, tuple(int(c * 0.52) for c in color),
                                tuple(round(c + (255 - c) * 0.41) for c in color))
-    mixed = Image.blend(rgb, palette, 0.56).convert("RGBA")
+    mixed = Image.blend(rgb, palette, blend).convert("RGBA")
     alpha = image.getchannel("A")
     return Image.composite(mixed, Image.new("RGBA", image.size), alpha)
 
@@ -378,7 +384,11 @@ def verify(manifest):
     assets += [*manifest["items"], *manifest["extras"], *manifest["rooms"]]
     assets += [frame for item in manifest["items"] for frame in item["variants"]]
     assets += [frame for item in manifest["furnitureItems"] for frame in (item, item["outline"])]
-    assets += [frame for find in manifest.get("finds", []) for frame in (find, find["outline"])]
+    for find in manifest.get("finds", []):
+        assets += [find, find["outline"]]
+        # Вариант находки под комнату проверяется как обычный ассет.
+        if find.get("variant"):
+            assets.append(find["variant"])
     assets += [frame for room in manifest["rooms"] for frame in room["decoys"]]
     assets += [room["props"] for room in manifest["rooms"]]
     results = []
