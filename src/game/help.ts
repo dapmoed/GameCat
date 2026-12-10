@@ -36,7 +36,7 @@ export function helpCard(kind: EnemyKind): HelpCard {
 }
 
 /** Прямоугольник карточки на поле. */
-const CARD = { x: 20, y: 176, w: 500, h: 132 };
+export const CARD = { x: 20, y: 176, w: 500, h: 132 };
 
 /** Точка закрыта карточкой справки. */
 export function helpCardCovers(x: number, y: number): boolean {

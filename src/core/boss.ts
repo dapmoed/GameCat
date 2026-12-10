@@ -33,9 +33,9 @@ export function bossState(state: GameState): EnemyState | null {
  * на нужную долю.
  */
 export function shouldSpawnBoss(state: GameState): boolean {
-  if (state.wave.number !== WAVES.boss.wave) return false;
+  if (state.wave.room !== 'attic') return false;
   if (state.wave.bossSpawned) return false;
-  return state.wave.spawned >= state.wave.total * WAVES.boss.afterShare;
+  return state.roomFound >= 10;
 }
 
 /** Выпускает крысу из-под мебели. Она не входит в счёт врагов волны. */

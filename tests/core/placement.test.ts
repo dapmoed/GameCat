@@ -79,6 +79,7 @@ describe('появление врага', () => {
 
   it('враг выходит из-под мебели и бежит вдоль неё к коту', () => {
     const state = createGameState(3);
+    state.phase = 'fight';
     state.wave.room = 'kitchen';
     const place = randomSpawnPlace(createRng(5), 'kitchen', 'mouse')!;
     const enemy = spawnEnemy(state, 'mouse', place.x, place.y, place.edge, place.rail);
@@ -93,6 +94,7 @@ describe('появление врага', () => {
 
   it('враг вылезает из-под мебели и потом ползёт к коту', () => {
     const state = createGameState(3);
+    state.phase = 'fight';
     state.wave.room = 'kitchen';
     const place = randomSpawnPlace(createRng(5), 'kitchen', 'mouse')!;
     const enemy = spawnEnemy(state, 'mouse', place.x, place.y, place.edge);
@@ -129,6 +131,7 @@ describe('выход из-под мебели', () => {
 
   it('враг выходит из-под кромки целиком, а не только центром', () => {
     const state = createGameState(3);
+    state.phase = 'fight';
     state.wave.room = 'kitchen';
     const place = randomSpawnPlace(createRng(5), 'kitchen', 'mouse')!;
     const enemy = spawnEnemy(state, 'mouse', place.x, place.y, place.edge, place.rail);
@@ -161,6 +164,7 @@ describe('выход из-под мебели', () => {
 
   it('дошёл до рельса — больше не привязан к мебели', () => {
     const state = createGameState(3);
+    state.phase = 'fight';
     state.wave.room = 'kitchen';
     const place = randomSpawnPlace(createRng(5), 'kitchen', 'mouse')!;
     const enemy = spawnEnemy(state, 'mouse', place.x, place.y, place.edge, place.rail);

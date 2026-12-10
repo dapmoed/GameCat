@@ -32,6 +32,7 @@ describe('возраст кота', () => {
 
   it('при смене возраста кот лечится на CAT.stageHeal', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.health = 40;
     state.cat.xp = CAT.xpThresholds.teen;
     updateAge(state);
@@ -41,6 +42,7 @@ describe('возраст кота', () => {
 
   it('лечение не превышает запас здоровья', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.xp = CAT.xpThresholds.teen;
     updateAge(state);
     expect(state.cat.health).toBe(CAT.maxHealth);
@@ -48,6 +50,7 @@ describe('возраст кота', () => {
 
   it('возраст растёт по мере накопления опыта', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.xp = CAT.xpThresholds.adult;
     updateAge(state);
     expect(state.cat.age).toBe('adult');
@@ -58,6 +61,7 @@ describe('возраст кота', () => {
 
   it('способности накапливаются: у пожилого доступны все три', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.xp = CAT.xpThresholds.senior;
     updateAge(state);
     expect(hasAbility(state, 'ball')).toBe(true);
@@ -67,6 +71,7 @@ describe('возраст кота', () => {
 
   it('котёнок не умеет ни одной способности', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     expect(hasAbility(state, 'ball')).toBe(false);
     expect(hasAbility(state, 'yell')).toBe(false);
     expect(hasAbility(state, 'laser')).toBe(false);
@@ -76,6 +81,7 @@ describe('возраст кота', () => {
 describe('крик', () => {
   it('оглушает врагов в радиусе 170 на 3 с', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.xp = CAT.xpThresholds.adult;
     updateAge(state);
     const near = spawnEnemy(state, 'mouse', SCREEN.catX + 100, SCREEN.catY);
@@ -85,6 +91,7 @@ describe('крик', () => {
 
   it('далёкие враги не оглушаются', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.xp = CAT.xpThresholds.adult;
     updateAge(state);
     const far = spawnEnemy(state, 'mouse', SCREEN.catX + 300, SCREEN.catY);
@@ -94,6 +101,7 @@ describe('крик', () => {
 
   it('оглушённый враг не ползёт и не кусает', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.xp = CAT.xpThresholds.adult;
     updateAge(state);
     const enemy = spawnEnemy(state, 'mouse', SCREEN.catX + 20, SCREEN.catY);
@@ -107,6 +115,7 @@ describe('крик', () => {
 
   it('после оглушения враг снова ползёт', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.xp = CAT.xpThresholds.adult;
     updateAge(state);
     const enemy = spawnEnemy(state, 'mouse', SCREEN.catX + 200, SCREEN.catY);
@@ -118,6 +127,7 @@ describe('крик', () => {
 
   it('крик перезаряжается 12 с', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.xp = CAT.xpThresholds.adult;
     updateAge(state);
     expect(useYell(state)).toBe(true);
@@ -133,6 +143,7 @@ describe('крик', () => {
 describe('бросок клубка', () => {
   it('клубок не бросается по близкой цели', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.xp = CAT.xpThresholds.teen;
     updateAge(state);
     const enemy = spawnEnemy(state, 'mouse', SCREEN.catX + 100, SCREEN.catY);
@@ -142,6 +153,7 @@ describe('бросок клубка', () => {
 
   it('клубок не бросается по слишком далёкой цели', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.xp = CAT.xpThresholds.teen;
     updateAge(state);
     const enemy = spawnEnemy(state, 'mouse', SCREEN.catX, SCREEN.catY - 460);
@@ -150,6 +162,7 @@ describe('бросок клубка', () => {
 
   it('клубок бросается по цели в нужной дистанции', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.xp = CAT.xpThresholds.teen;
     updateAge(state);
     const enemy = spawnEnemy(state, 'mouse', SCREEN.catX, SCREEN.catY - 300);
@@ -159,6 +172,7 @@ describe('бросок клубка', () => {
 
   it('клубок летит со скоростью 900 px/с', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.xp = CAT.xpThresholds.teen;
     updateAge(state);
     const enemy = spawnEnemy(state, 'mouse', SCREEN.catX, SCREEN.catY - 300);
@@ -173,7 +187,9 @@ describe('бросок клубка', () => {
 
   it('клубок убивает обычного врага, но не даёт сытости и опыта', () => {
     const withBall = createGameState(1);
+    withBall.phase = 'fight';
     const plain = createGameState(1);
+    plain.phase = 'fight';
     for (const state of [withBall, plain]) {
       state.cat.xp = CAT.xpThresholds.teen;
       updateAge(state);
@@ -190,6 +206,7 @@ describe('бросок клубка', () => {
 
   it('по крысе клубок считается одним попаданием', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.xp = CAT.xpThresholds.teen;
     updateAge(state);
     const rat = spawnEnemy(state, 'rat', SCREEN.catX, SCREEN.catY - 300);
@@ -201,6 +218,7 @@ describe('бросок клубка', () => {
 
   it('клубок недоступен котёнку', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     const enemy = spawnEnemy(state, 'mouse', SCREEN.catX, SCREEN.catY - 300);
     expect(useBall(state, enemy.id)).toBe(false);
   });
@@ -209,6 +227,7 @@ describe('бросок клубка', () => {
 describe('лазер', () => {
   it('выжигает ближайшего ядовитого врага', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.xp = CAT.xpThresholds.senior;
     updateAge(state);
     spawnEnemy(state, 'goldMouse', SCREEN.catX + 100, SCREEN.catY);
@@ -220,6 +239,7 @@ describe('лазер', () => {
 
   it('без ядовитых выжигает самого быстрого', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.xp = CAT.xpThresholds.senior;
     updateAge(state);
     spawnEnemy(state, 'mouse', SCREEN.catX + 100, SCREEN.catY);
@@ -231,6 +251,7 @@ describe('лазер', () => {
 
   it('лазер срабатывает раз в 5 с', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.xp = CAT.xpThresholds.senior;
     updateAge(state);
     spawnEnemy(state, 'mouse', SCREEN.catX + 240, SCREEN.catY);
@@ -245,6 +266,7 @@ describe('лазер', () => {
 
   it('по крысе лазер считается одним попаданием', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.xp = CAT.xpThresholds.senior;
     updateAge(state);
     const rat = spawnEnemy(state, 'rat', SCREEN.catX + 300, SCREEN.catY);
@@ -255,6 +277,7 @@ describe('лазер', () => {
 
   it('лазер не даёт опыта и сытости', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.xp = CAT.xpThresholds.senior;
     updateAge(state);
     spawnEnemy(state, 'poisonMouse', SCREEN.catX + 300, SCREEN.catY);
@@ -266,6 +289,7 @@ describe('лазер', () => {
 
   it('лазер недоступен котёнку и взрослому', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     const enemy = spawnEnemy(state, 'mouse', SCREEN.catX + 300, SCREEN.catY);
     expect(useLaser(state)).toBe(false);
     state.cat.xp = CAT.xpThresholds.adult;

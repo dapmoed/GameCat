@@ -104,7 +104,7 @@ const SCENES = [
   {
     id: 'upgrade',
     title: 'выбор улучшения',
-    code: 's.phase = "upgrade";',
+    code: 's.phase = "upgrade"; s.roomFound = 15; s.roomOffer = ["health", "paws", "sense"];',
     expect: 'карточки улучшений',
   },
   {
@@ -113,9 +113,9 @@ const SCENES = [
     // Рекорд перед партией: у игрока его ещё нет, поэтому итог — новый рекорд.
     record: 0,
     code:
-      's.phase = "won"; s.wave.number = 15; s.wave.killed = 23; s.wave.total = 23;' +
+      's.phase = "won"; s.wave.number = 11; s.wave.room = "attic"; s.roomFound = 15; s.wave.killed = 23; s.wave.total = 23;' +
       ' s.stats.kills = 23; s.stats.enemyScore = 385;' +
-      ' s.stats.itemsUsed = 14; s.stats.wavesCleared = 15; s.cat.health = 72; s.cat.hunger = 55;',
+      ' s.stats.itemsUsed = 45; s.stats.wavesCleared = 3; s.cat.health = 72; s.cat.hunger = 55;',
     expect: 'экран победы с очками',
   },
   {

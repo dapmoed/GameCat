@@ -12,7 +12,6 @@ import { CAT, STAGE_ORDER } from '../config/cat';
 import { ABILITIES } from '../config/abilities';
 import { WAVES } from '../config/waves';
 import { gameRng } from './state';
-import { difficultyItemsDelta } from './difficulty';
 
 /** Сколько улучшений предлагается за волну. */
 export const OFFER_COUNT = 3;
@@ -117,8 +116,7 @@ export function effectiveBuffShare(state: GameState): number {
   return WAVES.buffShare + 0.25 * upgradeLevel(state, 'luck');
 }
 
-/** Сколько полезных вещей получит следующая волна. */
-export function effectiveItemsPerWave(state: GameState): number {
-  const sense = upgradeLevel(state, 'sense');
-  return WAVES.itemsPerWave.rewards + difficultyItemsDelta(state.difficulty) + sense;
+/** Интервал между подсказками с учётом «Чутья». */
+export function hintInterval(state: GameState): number {
+  return Math.max(6, 12 - 3 * upgradeLevel(state, 'sense'));
 }

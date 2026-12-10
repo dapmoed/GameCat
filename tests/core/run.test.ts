@@ -41,7 +41,7 @@ describe('прогон партий', () => {
   it('серия партий считает причины гибели', () => {
     const summary = runMany([1, 2, 3, 4, 5, 6], 300, 'passive');
     const causes = Object.keys(summary.causes);
-    expect(causes.length).toBeGreaterThan(0);
+    expect(Object.values(summary.causes).reduce((a, b) => a + b, 0)).toBe(summary.losses);
     for (const cause of causes) expect(summary.causes[cause]).toBeGreaterThan(0);
   });
 

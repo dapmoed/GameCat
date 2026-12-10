@@ -61,14 +61,7 @@ export function difficultyBiteDamage(id: DifficultyId, base: number): number {
   return base * difficultyOf(id).biteDamage;
 }
 
-/**
- * Прибавка к числу предметов за волну.
- *
- * @param id сложность
- */
-export function difficultyItemsDelta(id: DifficultyId): number {
-  return difficultyOf(id).itemsPerWave;
-}
+
 
 /**
  * Запас здоровья кота при этой сложности.

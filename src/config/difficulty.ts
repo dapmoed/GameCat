@@ -8,7 +8,6 @@
  *   - враги: число врагов в волне и их скорость;
  *   - кот: запас здоровья и запас сытости;
  *   - урон: урон от укуса;
- *   - предметы: прибавка к числу предметов за волну.
  *
  * Числа подобраны прогоном бота: лёгкая сложность поднимает долю побед, сложная
  * опускает. Подробности — в отчёте по бэклогу B3.
@@ -33,8 +32,6 @@ export interface DifficultyDef {
   catHunger: number;
   /** Множитель урона от укуса. */
   biteDamage: number;
-  /** Прибавка к числу предметов за волну. */
-  itemsPerWave: number;
 }
 
 /**
@@ -53,7 +50,6 @@ export const DIFFICULTIES: readonly DifficultyDef[] = [
     catHealth: 1.3,
     catHunger: 1.2,
     biteDamage: 0.7,
-    itemsPerWave: 1,
   },
   {
     id: 'normal',
@@ -64,7 +60,6 @@ export const DIFFICULTIES: readonly DifficultyDef[] = [
     catHealth: 1,
     catHunger: 1,
     biteDamage: 1,
-    itemsPerWave: 0,
   },
   {
     id: 'hard',
@@ -75,7 +70,6 @@ export const DIFFICULTIES: readonly DifficultyDef[] = [
     catHealth: 0.8,
     catHunger: 1,
     biteDamage: 1.3,
-    itemsPerWave: -1,
   },
 ];
 

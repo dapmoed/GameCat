@@ -5,22 +5,23 @@
  * переводит нажатия в действия правил. Шаг симуляции фиксированный (1/60 с),
  * а кадр браузера копит время и делает целое число шагов.
  */
-import type { GameState, Vec } from '../core/state';
+import type { GameState } from '../core/state';
 import { createGameState } from '../core/state';
 import type { EnemyKind } from '../config/enemies';
 import { WAVES } from '../config/waves';
 import { step, STEP } from '../core/step';
-import { startWave, startNextWave } from '../core/waves';
+import { startWave } from '../core/waves';
+import { chooseRoomUpgrade } from '../core/rooms';
 import { requestTarget } from '../core/lunge';
 import { applyItem } from '../core/items';
 import { useBall, useYell } from '../core/abilities';
-import { applyUpgrade, offerUpgrades } from '../core/upgrades';
+import { upgradeDef } from '../core/upgrades';
 import type { UpgradeDef } from '../config/upgrades';
 import { setDifficulty } from '../core/difficulty';
 import { SCREEN } from '../config/screen';
 import { ROOM_NAMES } from '../config/rooms';
 import { fitCanvas, fitScreen } from '../render/canvas';
-import { hitTest, hoveredItemId, pointerToLogical } from './input';
+import { hitTest, pointerToLogical } from './input';
 import { drawFrame } from './render';
 import { hudModel, drawHud } from './hud';
 import type { HudModel } from './hud';
@@ -75,6 +76,7 @@ export class App {
   private readonly canvas: HTMLCanvasElement;
   private readonly overlay: HTMLElement;
   private readonly ctx: CanvasRenderingContext2D;
+  private readonly seed: number | undefined;
 
   /** Состояние партии — ядро. */
   state: GameState;
@@ -166,13 +168,13 @@ export class App {
     score: null,
   };
 
-  private mousePoint: Vec | null = null;
   private scale = 1;
   private accumulator = 0;
   private lastFrame = 0;
   private running = false;
 
   constructor(deps: AppDeps) {
+    this.seed = deps.seed;
     this.canvas = deps.canvas;
     this.overlay = deps.overlay;
     this.state = createGameState(deps.seed ?? 1, this.settings.difficulty);
@@ -204,7 +206,6 @@ export class App {
    * на полпикселя экрана, и края спрайтов становились полупрозрачными.
    */
   resize(): void {
-    this.mousePoint = null;
     const fit = fitScreen(window.innerWidth, window.innerHeight);
     this.scale = fit.scale;
 
@@ -281,6 +282,10 @@ export class App {
       this.helpQueue = this.newEnemiesOfWave(state);
     }
 
+    if (state.enemies.some((enemy) => enemy.kind === WAVES.boss.kind) &&
+        !this.seenEnemies.has(WAVES.boss.kind) && !this.helpQueue.includes(WAVES.boss.kind)) {
+      this.helpQueue.push(WAVES.boss.kind);
+    }
     if (this.helpCard && state.time >= this.helpUntil) this.helpCard = null;
 
     if (!this.helpCard) {
@@ -299,10 +304,6 @@ export class App {
     for (const kind of state.wave.composition) {
       if (this.seenEnemies.has(kind)) continue;
       if (!kinds.includes(kind)) kinds.push(kind);
-    }
-    // Крыса-босс приходит вне состава волны — справка о ней тоже нужна.
-    if (state.wave.number === WAVES.boss.wave && !this.seenEnemies.has(WAVES.boss.kind)) {
-      kinds.push(WAVES.boss.kind);
     }
     return kinds;
   }
@@ -354,10 +355,7 @@ export class App {
     const ctx = this.ctx;
     ctx.save();
 
-    const pointer = this.mousePoint;
-    const highlighted = pointer && !this.settingsOpen && !this.paused && !this.itemCovered(pointer.x, pointer.y)
-      ? hoveredItemId(this.state, pointer.x, pointer.y)
-      : null;
+    const highlighted = this.state.hintItemId;
     drawFrame(ctx, this.state, this.state.time, this.effects, highlighted);
 
     // Шкалы принадлежат партии, а партии ещё нет: до старта показывать
@@ -426,12 +424,19 @@ export class App {
       const item = state.items.find((entry) => entry.id === hit.itemId);
       if (!item) return;
       const { hunger, health } = state.cat;
+      const before = takeSnapshot(state);
+      const previousAge = state.cat.age;
       const reward = applyItem(state, item.id);
       if (!reward) {
         addEffect(this.effects, 'miss', state.time, { x: item.x, y: item.y });
         return;
       }
+      if (state.cat.age !== previousAge) addEffect(this.effects, 'age', state.time, { text: AGE_TEXT[state.cat.age] });
       this.play(reward.buff ? 'buff' : 'pickup');
+      for (const event of detectEvents(before, state)) {
+        if (event === 'waveEnd' || event === 'win') this.play(event);
+      }
+      if (state.phase !== 'fight') this.updateScreen();
       addEffect(this.effects, reward.buff ? 'itemBuff' : 'pickup', state.time, {
         x: item.x,
         y: item.y,
@@ -638,7 +643,7 @@ export class App {
    */
   newGame(): void {
     this.state = createGameState(
-      (Math.floor(Date.now() % 100000) + 1) >>> 0,
+      (this.seed ?? (Math.floor(Date.now() % 100000) + 1)) >>> 0,
       this.settings.difficulty,
     );
     this.effects = [];
@@ -659,10 +664,13 @@ export class App {
 
   /** Применяет улучшение и начинает следующую волну. */
   chooseUpgrade(id: string): void {
-    if (this.state.phase !== 'upgrade') return;
-    applyUpgrade(this.state, id);
+    if (this.state.phase !== 'upgrade' || !this.offer.some((upgrade) => upgrade.id === id)) return;
+    if (!chooseRoomUpgrade(this.state, id)) return;
     this.offer = [];
-    startNextWave(this.state);
+    this.effects = [];
+    this.helpCard = null;
+    this.helpQueue = [];
+    this.updateScreen();
   }
 
   /**
@@ -675,7 +683,6 @@ export class App {
    */
   private bindInput(): void {
     const onPointer = (event: PointerEvent): void => {
-      if (event.pointerType !== 'mouse') this.mousePoint = null;
       const rect = this.canvas.getBoundingClientRect();
       const band = EDGE_BAND;
       if (
@@ -693,11 +700,6 @@ export class App {
       );
     };
     window.addEventListener('pointerdown', onPointer);
-    this.canvas.addEventListener('pointermove', (event) => {
-      if (event.pointerType !== 'mouse') return;
-      this.mousePoint = pointerToLogical(event.clientX, event.clientY, this.canvas.getBoundingClientRect(), this.scale);
-    });
-    this.canvas.addEventListener('pointerleave', () => { this.mousePoint = null; });
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
@@ -725,7 +727,7 @@ export class App {
   private updateScreen(): void {
     const state = this.state;
     if (state.phase === 'upgrade' && this.offer.length === 0) {
-      this.offer = offerUpgrades(state);
+      this.offer = state.roomOffer.map(upgradeDef).filter((entry): entry is UpgradeDef => entry !== undefined);
     }
     if (state.phase !== 'upgrade') this.offer = [];
 

@@ -10,7 +10,7 @@ import type { GameStorage } from './storage';
 import { browserStorage } from './storage';
 
 /** Ключ рекорда в хранилище. */
-export const RECORD_KEY = `${STORAGE_PREFIX}record`;
+export const RECORD_KEY = `${STORAGE_PREFIX}record-hidden-items-v1`;
 
 /** Рекорд, когда его ещё нет. */
 export const NO_RECORD = 0;

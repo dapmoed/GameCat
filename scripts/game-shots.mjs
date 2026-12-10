@@ -155,21 +155,23 @@ try {
   await tapOption(page, 'resume');
   await page.waitForTimeout(250);
 
-  // Досчитать волну до конца: ждём, пока кот доест врагов.
-  for (let i = 0; i < 40; i++) {
+  // Собираем все находки через реальные нажатия на холст.
+  for (let i = 0; i < 15; i++) {
     const state = await readState(page);
-    if (state.phase !== 'fight' && state.phase !== 'intro') break;
-    const enemy = state.enemies[0];
-    if (enemy) await tapEnemy(page, box, enemy);
-    await page.waitForTimeout(700);
+    if (state.phase !== 'fight') break;
+    const item = state.items[0];
+    if (!item) throw new Error('находки закончились до перехода');
+    await tapLogical(page, item.x, item.y);
+    await page.waitForTimeout(100);
   }
+  if ((await readState(page)).phase !== 'upgrade') throw new Error('нет экрана улучшения');
   await page.screenshot({ path: path.join(shotsDir, 'game-upgrade.png') });
 
   // Выбрать улучшение: карточка на холсте должна принимать нажатие.
   await tapScreenCard(page, 0);
   await page.waitForTimeout(600);
   const afterUpgrade = await readState(page);
-  console.log('после выбора улучшения: фаза', afterUpgrade.phase, 'волна', afterUpgrade.wave);
+  console.log('после выбора улучшения: фаза', afterUpgrade.phase, 'комната кладовая');
   await page.screenshot({ path: path.join(shotsDir, 'game-wave2.png') });
   await desktop.close();
 

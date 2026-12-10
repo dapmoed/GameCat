@@ -6,7 +6,6 @@ import { createGameState } from '../../src/core/state';
 import { advance } from '../../src/core/step';
 import {
   startWave,
-  updateWaves,
   waveComposition,
   waveEnemyCount,
   waveFinished,
@@ -15,8 +14,7 @@ import {
 import { WAVES } from '../../src/config/waves';
 import { SCREEN } from '../../src/config/screen';
 import type { EnemyKind } from '../../src/config/enemies';
-import { bossState } from '../../src/core/boss';
-import { hitEnemy } from '../../src/core/lunge';
+import { applyItem } from '../../src/core/items';
 import { behindEdge } from '../../src/core/placement';
 
 describe('комнаты волн', () => {
@@ -59,30 +57,13 @@ describe('состав волны', () => {
     expect(poison / total).toBeCloseTo(0.25, 1);
   });
 
-  it('до третьей волны ядовитых нет', () => {
+  it('в комнатах доступны ядовитые враги и враги с баффами', () => {
     const state = createGameState(1);
-    const kinds = waveComposition(state, 2);
-    expect(kinds.some((k) => k === 'poisonMouse' || k === 'poisonCockroach')).toBe(false);
-  });
-
-  it('с третьей волны ядовитые есть', () => {
-    const state = createGameState(1);
-    const kinds = waveComposition(state, 3);
-    expect(kinds.some((k) => k === 'poisonMouse' || k === 'poisonCockroach')).toBe(true);
-  });
-
-  it('в первой волне врагов с баффами нет, со второй — около 8 %', () => {
-    const state = createGameState(1);
-    const first = waveComposition(state, 1);
-    expect(
-      first.some((k) => k === 'boostMouse' || k === 'goldMouse' || k === 'fullCockroach'),
-    ).toBe(false);
-
-    const second = waveComposition(state, 2);
-    const buffs = second.filter(
-      (k) => k === 'boostMouse' || k === 'goldMouse' || k === 'fullCockroach',
-    ).length;
-    expect(buffs / second.length).toBeCloseTo(WAVES.buffShare, 1);
+    for (const wave of [1, 6, 11]) {
+      const kinds = waveComposition(state, wave);
+      expect(kinds.some((k) => k === 'poisonMouse' || k === 'poisonCockroach')).toBe(true);
+      expect(kinds.some((k) => k === 'boostMouse' || k === 'goldMouse' || k === 'fullCockroach')).toBe(true);
+    }
   });
 
   it('враги с баффами заменяют обычных, а не добавляются', () => {
@@ -119,7 +100,7 @@ describe('ход волны', () => {
     startWave(state, 1);
     advance(state, WAVES.introTime + 0.1);
     expect(state.enemies).toHaveLength(1);
-    advance(state, WAVES.spawnInterval(1));
+    advance(state, 3);
     expect(state.enemies).toHaveLength(2);
   });
 
@@ -145,28 +126,19 @@ describe('ход волны', () => {
     expect(waveFinished(state)).toBe(false);
   });
 
-  it('после последней волны партия закончена', () => {
+  it('последняя находка сразу завершает чердак', () => {
     const state = createGameState(1);
-    startWave(state, WAVES.total);
+    startWave(state, 11);
     state.phase = 'fight';
-    state.wave.spawned = state.wave.total;
-    state.wave.eaten = state.wave.total;
-    updateWaves(state, 1 / 60);
-    // В последней волне появляется крыса: пока она жива, партия не кончена.
-    const boss = bossState(state);
-    expect(boss).not.toBeNull();
-    for (let i = 0; i < 5; i++) hitEnemy(state, boss!);
-    updateWaves(state, 1 / 60);
+    for (const item of [...state.items]) applyItem(state, item.id);
     expect(state.phase).toBe('won');
   });
 
-  it('промежуточная волна зовёт выбрать улучшение', () => {
+  it('сбор 15 находок предлагает улучшение', () => {
     const state = createGameState(1);
     startWave(state, 1);
     state.phase = 'fight';
-    state.wave.spawned = state.wave.total;
-    state.wave.eaten = state.wave.total;
-    updateWaves(state, 1 / 60);
+    for (const item of [...state.items]) applyItem(state, item.id);
     expect(state.phase).toBe('upgrade');
   });
 });

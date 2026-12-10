@@ -13,9 +13,11 @@ export type ItemKind =
   | 'sausage'
   | 'sourCream';
 
-export interface ItemDef {
+export type ItemReward = ItemKind | 'ordinary';
+
+export interface ItemDef<K extends ItemReward = ItemKind> {
   /** Вид предмета. */
-  kind: ItemKind;
+  kind: K;
   /** Название для интерфейса. */
   name: string;
   /** В каких комнатах предмет лежит. */
@@ -56,7 +58,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     kind: 'vitamin',
     name: 'Витаминка',
-    rooms: ['kitchen', 'pantry'],
+    rooms: ['kitchen', 'pantry', 'attic'],
     hunger: 0,
     health: 25,
     buff: null,
@@ -113,42 +115,39 @@ interface ItemSpot {
   sprites: readonly ItemSprite[];
 }
 
-/** Места на поверхностях. Запас нужен для пяти уровней «Чутья». */
+/** Центры находок на боковых предметах мебели в координатах арта 270 × 480. */
 export const ITEM_SPOTS: Record<RoomId, readonly ItemSpot[]> = {
   kitchen: [
-    { x: 182, y: 74, sprites: ['cup', 'plate'] }, // столешница
-    { x: 211, y: 124, sprites: ['cup'] }, // полка у плиты
-    { x: 31, y: 270, sprites: ['plate', 'cup'] }, // верх холодильника
-    { x: 216, y: 353, sprites: ['cup', 'plate'] }, // стол
-    { x: 197, y: 398, sprites: ['plate'] }, // табурет
-    { x: 149, y: 71, sprites: ['plate'] }, // столешница рядом со стопкой тарелок
-    { x: 246, y: 145, sprites: ['plate'] }, // плита
-    { x: 31, y: 128, sprites: ['plate'] }, // полка с фруктами
-    { x: 29, y: 172, sprites: ['cup'] }, // полка с книгами
-    { x: 29, y: 211, sprites: ['plate', 'cup'] }, // полка с банками
+    { x: 33, y: 174, sprites: ['cup'] }, { x: 22, y: 211, sprites: ['plate'] },
+    { x: 43, y: 247, sprites: ['cup'] }, { x: 24, y: 283, sprites: ['plate'] },
+    { x: 42, y: 319, sprites: ['cup'] }, { x: 21, y: 355, sprites: ['plate'] },
+    { x: 43, y: 393, sprites: ['cup'] }, { x: 26, y: 435, sprites: ['plate'] },
+    { x: 243, y: 179, sprites: ['plate'] }, { x: 225, y: 215, sprites: ['cup'] },
+    { x: 245, y: 253, sprites: ['plate'] }, { x: 225, y: 289, sprites: ['cup'] },
+    { x: 242, y: 326, sprites: ['plate'] }, { x: 217, y: 365, sprites: ['cup'] },
+    { x: 195, y: 405, sprites: ['plate'] },
   ],
   pantry: [
-    { x: 30, y: 93, sprites: ['jar'] }, // верхняя боковая полка
-    { x: 29, y: 197, sprites: ['sack'] }, // край ящика
-    { x: 245, y: 275, sprites: ['jar', 'sack'] }, // полка
-    { x: 248, y: 320, sprites: ['sack', 'jar'] }, // нижняя полка
-    { x: 190, y: 372, sprites: ['sack', 'jar'] }, // стол с весами
-    { x: 26, y: 142, sprites: ['jar'] }, // полка с банкой
-    { x: 27, y: 245, sprites: ['sack'] }, // край ящика с овощами
-    { x: 45, y: 387, sprites: ['jar'] }, // левый стол
-    { x: 241, y: 123, sprites: ['jar'] }, // полка с банками
-    { x: 246, y: 228, sprites: ['sack'] }, // корзина
+    { x: 23, y: 175, sprites: ['jar'] }, { x: 39, y: 212, sprites: ['sack'] },
+    { x: 24, y: 248, sprites: ['jar'] }, { x: 39, y: 284, sprites: ['sack'] },
+    { x: 23, y: 320, sprites: ['jar'] }, { x: 39, y: 356, sprites: ['sack'] },
+    { x: 32, y: 394, sprites: ['jar'] }, { x: 23, y: 434, sprites: ['sack'] },
+    { x: 244, y: 177, sprites: ['jar'] }, { x: 225, y: 213, sprites: ['sack'] },
+    { x: 244, y: 250, sprites: ['jar'] }, { x: 226, y: 286, sprites: ['sack'] },
+    { x: 244, y: 323, sprites: ['jar'] }, { x: 223, y: 359, sprites: ['sack'] },
+    { x: 190, y: 399, sprites: ['jar'] },
   ],
   attic: [
-    { x: 33, y: 181, sprites: ['spool', 'box'] }, // столик с салфеткой
-    { x: 36, y: 263, sprites: ['box', 'spool'] }, // полка с поездом
-    { x: 245, y: 242, sprites: ['box', 'spool'] }, // верх правой тумбы
-    { x: 184, y: 376, sprites: ['spool', 'box'] }, // швейный стол
-    { x: 238, y: 435, sprites: ['box'] }, // табурет
-    { x: 115, y: 43, sprites: ['box'] }, // крышка сундука
-    { x: 33, y: 116, sprites: ['spool'] }, // полка с кувшином
-    { x: 31, y: 314, sprites: ['box'] }, // полка с игрушками
-    { x: 243, y: 294, sprites: ['spool', 'box'] }, // правая полка
-    { x: 225, y: 374, sprites: ['spool'] }, // у швейной машинки
+    { x: 24, y: 174, sprites: ['spool'] }, { x: 43, y: 210, sprites: ['box'] },
+    { x: 25, y: 246, sprites: ['spool'] }, { x: 45, y: 282, sprites: ['box'] },
+    { x: 24, y: 318, sprites: ['spool'] }, { x: 43, y: 355, sprites: ['box'] },
+    { x: 23, y: 391, sprites: ['spool'] }, { x: 42, y: 428, sprites: ['box'] },
+    { x: 242, y: 177, sprites: ['box'] }, { x: 224, y: 214, sprites: ['spool'] },
+    { x: 244, y: 251, sprites: ['box'] }, { x: 225, y: 288, sprites: ['spool'] },
+    { x: 244, y: 324, sprites: ['box'] }, { x: 225, y: 371, sprites: ['spool'] },
+    { x: 184, y: 400, sprites: ['box'] },
   ],
 };
+
+/** Обычная находка использует внешний вид мебели и не имеет отдельного спрайта еды. */
+export const ORDINARY_ITEM: ItemDef<'ordinary'> = { kind: 'ordinary', name: 'Находка', rooms: ['kitchen', 'pantry', 'attic'], hunger: 0, health: 0, buff: null };

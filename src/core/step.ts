@@ -12,6 +12,7 @@ import { updateLunge } from './lunge';
 import { updateWaves } from './waves';
 import { updateAbilities, updateAge } from './abilities';
 import { checkOutcome } from './boss';
+import { updateRoomHint } from './rooms';
 
 /** Длительность шага симуляции, с. */
 export const STEP = 1 / 60;
@@ -22,15 +23,18 @@ export const STEP = 1 / 60;
  */
 export function step(state: GameState, dt: number): void {
   // Партия, которая кончилась, больше не живёт.
-  if (state.phase === 'won' || state.phase === 'lost') return;
+  if (state.phase !== 'intro' && state.phase !== 'fight') return;
 
   state.time += dt;
   updateCat(state, dt);
   updateEnemies(state, dt);
+  // Смерть фиксируется до взросления: лечение при смене возраста не оживляет кота.
+  if (checkOutcome(state) === 'lost') return;
   updateLunge(state, dt);
   updateAge(state);
   updateAbilities(state, dt);
   updateWaves(state, dt);
+  if (state.phase === 'fight') updateRoomHint(state);
   checkOutcome(state);
 }
 

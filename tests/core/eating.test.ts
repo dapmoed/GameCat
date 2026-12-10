@@ -12,6 +12,7 @@ import { CAT } from '../../src/config/cat';
 describe('съедание', () => {
   it('обычный враг даёт сытость и опыт', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.hunger = 50;
     const enemy = spawnEnemy(state, 'mouse', 100, 100);
     eatEnemy(state, enemy);
@@ -21,6 +22,7 @@ describe('съедание', () => {
 
   it('сытость не превышает запас', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     const enemy = spawnEnemy(state, 'mouse', 100, 100);
     eatEnemy(state, enemy);
     expect(state.cat.hunger).toBe(CAT.maxHunger);
@@ -28,6 +30,7 @@ describe('съедание', () => {
 
   it('ядовитый враг отравляет и не даёт сытости', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     const enemy = spawnEnemy(state, 'poisonMouse', 100, 100);
     const before = state.cat.health;
     eatEnemy(state, enemy);
@@ -38,6 +41,7 @@ describe('съедание', () => {
 
   it('отравление не копится, а обновляет срок', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     const enemy = spawnEnemy(state, 'poisonMouse', 100, 100);
     eatEnemy(state, enemy);
     const first = state.cat.poisonUntil;
@@ -49,6 +53,7 @@ describe('съедание', () => {
 
   it('враг с баффом выдаёт бафф нужной силы и срока', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     const enemy = spawnEnemy(state, 'boostMouse', 100, 100);
     eatEnemy(state, enemy);
     expect(hasBuff(state, 'haste')).toBe(true);
@@ -61,6 +66,7 @@ describe('съедание', () => {
 
   it('бафф «Опыт ×2» удваивает опыт, полученный после него', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     const enemy = spawnEnemy(state, 'goldMouse', 100, 100);
     eatEnemy(state, enemy);
     // Собственный опыт золотой мыши не удваивается: удваивается то, что
@@ -71,6 +77,7 @@ describe('съедание', () => {
 
   it('бафф «Сытость» останавливает падение сытости', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     const enemy = spawnEnemy(state, 'fullCockroach', 100, 100);
     eatEnemy(state, enemy);
     const before = state.cat.hunger;
@@ -80,6 +87,7 @@ describe('съедание', () => {
 
   it('после срока баффа сытость снова падает', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     const enemy = spawnEnemy(state, 'fullCockroach', 100, 100);
     eatEnemy(state, enemy);
     advance(state, ENEMIES.fullCockroach.buff!.duration + 1);
@@ -91,6 +99,7 @@ describe('съедание', () => {
 
   it('яд и бафф не мешают друг другу', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     const poison = spawnEnemy(state, 'poisonCockroach', 100, 100);
     eatEnemy(state, poison);
     expect(state.cat.health).toBe(CAT.maxHealth - ENEMIES.poisonCockroach.poison!.damage);

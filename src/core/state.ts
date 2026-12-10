@@ -5,7 +5,7 @@
 import type { CatAge } from '../config/cat';
 import type { EnemyKind } from '../config/enemies';
 import type { BuffKind } from '../config/enemies';
-import type { ItemKind, ItemSprite } from '../config/items';
+import type { ItemReward, ItemSprite } from '../config/items';
 import type { FurnitureEdge, RoomId } from '../config/rooms';
 import type { DifficultyId } from '../config/difficulty';
 import { DEFAULT_DIFFICULTY } from '../config/difficulty';
@@ -139,6 +139,7 @@ export interface ItemState extends Vec {
   id: number;
   sprite: ItemSprite;
   room: RoomId;
+  reward: ItemReward;
 }
 
 /** Состояние волны. */
@@ -219,7 +220,16 @@ export interface GameState {
   /** Предметы. */
   items: ItemState[];
   /** Содержимое подбираемых вещей по ID. */
-  itemRewards: Partial<Record<number, ItemKind>>;
+  itemRewards: Partial<Record<number, ItemReward>>;
+  /** Сколько вещей найдено в текущей комнате. */
+  roomFound: number;
+  roomOffer: string[];
+  roomUpgradeSelected: boolean;
+  itemsByRoom: Record<RoomId, number>;
+  roomEnemyScore: number;
+  hintItemId: number | null;
+  hintStartedAt: number;
+  lastFindOrHintAt: number;
   /** Волна. */
   wave: WaveState;
   /** Уровни улучшений по идентификатору. */
@@ -288,6 +298,14 @@ export function createGameState(seed: number, difficulty: DifficultyId = DEFAULT
     projectiles: [],
     items: [],
     itemRewards: {},
+    roomFound: 0,
+    roomOffer: [],
+    roomUpgradeSelected: false,
+    itemsByRoom: { kitchen: 0, pantry: 0, attic: 0 },
+    roomEnemyScore: 0,
+    hintItemId: null,
+    hintStartedAt: 0,
+    lastFindOrHintAt: 0,
     wave: {
       number: 1,
       room: 'kitchen',

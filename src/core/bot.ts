@@ -12,7 +12,7 @@ import { ENEMIES } from '../config/enemies';
 import { SCREEN } from '../config/screen';
 import { gameRng } from './state';
 import { canUseAbility } from './abilities';
-import { effectiveBallRange, offerUpgrades } from './upgrades';
+import { effectiveBallRange, upgradeDef } from './upgrades';
 
 /** Стратегия бота. */
 export type BotStrategy = 'passive' | 'careful' | 'human';
@@ -59,7 +59,7 @@ export function botActions(
   checkedDecor?: ReadonlySet<number>,
 ): BotAction[] {
   if (state.phase === 'upgrade') {
-    const offer = offerUpgrades(state);
+    const offer = state.roomOffer.map(upgradeDef).filter((entry) => entry !== undefined);
     if (offer.length === 0) return [];
     const choice = chooseUpgrade(offer);
     return [{ type: 'upgrade', id: choice.id }];
@@ -90,9 +90,10 @@ export function botActions(
   }
 
   // Осторожный пользуется контуром под мышью, человекоподобный пробует вслепую.
-  if (state.phase === 'fight' && strategy !== 'passive' && state.cat.hunger < HUNGRY_AT) {
+  if (state.phase === 'fight' && strategy !== 'passive') {
     const item = nearestItem(state, strategy, checkedDecor);
-    if (item && wantsItem(state, strategy)) {
+    const urgentThreat = state.enemies.some((enemy) => centerDistance(enemy) < 160);
+    if (item && !urgentThreat && wantsItem(state, strategy)) {
       actions.push({ type: 'item', itemId: item.id });
     }
   }
@@ -154,11 +155,11 @@ function pickEnemies(state: GameState, strategy: BotStrategy, limit: number): En
 /** На ощупь бот пропускает вещи, которые уже проверил. */
 function nearestItem(
   state: GameState,
-  strategy: BotStrategy,
+  _strategy: BotStrategy,
   checkedDecor?: ReadonlySet<number>,
 ): ItemState | null {
   const visible = state.items.filter(({ id }) =>
-    strategy === 'careful' ? state.itemRewards[id] !== undefined : !checkedDecor?.has(id),
+    !checkedDecor?.has(id),
   );
   if (visible.length === 0) return null;
   return visible.reduce((best, item) =>

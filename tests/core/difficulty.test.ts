@@ -8,13 +8,12 @@ import {
   difficultyCatHealth,
   difficultyCatHunger,
   difficultyEnemyCount,
-  difficultyItemsDelta,
   difficultySpeedMultiplier,
   setDifficulty,
 } from '../../src/core/difficulty';
 import { createGameState } from '../../src/core/state';
 import { startWave, waveEnemyCountFor } from '../../src/core/waves';
-import { effectiveItemsPerWave } from '../../src/core/upgrades';
+import { hintInterval } from '../../src/core/upgrades';
 import { WAVES } from '../../src/config/waves';
 
 describe('таблица сложностей', () => {
@@ -31,7 +30,6 @@ describe('таблица сложностей', () => {
     expect(normal.catHealth).toBe(1);
     expect(normal.catHunger).toBe(1);
     expect(normal.biteDamage).toBe(1);
-    expect(normal.itemsPerWave).toBe(0);
   });
 
   it('сложности переключаются по кругу', () => {
@@ -52,7 +50,6 @@ describe('множители сложности', () => {
     expect(difficultyCatHealth('easy', 100)).toBe(130);
     expect(difficultyCatHunger('easy', 100)).toBe(120);
     expect(difficultyBiteDamage('easy', 10)).toBeCloseTo(7, 6);
-    expect(difficultyItemsDelta('easy')).toBe(1);
   });
 
   it('сложная: врагов больше, кот слабее, кусают сильнее', () => {
@@ -61,7 +58,6 @@ describe('множители сложности', () => {
     expect(difficultyCatHealth('hard', 100)).toBe(80);
     expect(difficultyCatHunger('hard', 100)).toBe(100);
     expect(difficultyBiteDamage('hard', 10)).toBeCloseTo(13, 6);
-    expect(difficultyItemsDelta('hard')).toBe(-1);
   });
 
   it('число врагов в волне остаётся целым', () => {
@@ -108,21 +104,16 @@ describe('сложность в состоянии партии', () => {
     expect(easy.wave.composition).toHaveLength(easy.wave.total);
   });
 
-  it('число предметов за волну зависит от сложности', () => {
-    const easy = createGameState(1, 'easy');
-    const normal = createGameState(1, 'normal');
-    const hard = createGameState(1, 'hard');
-
-    expect(effectiveItemsPerWave(easy)).toBe(effectiveItemsPerWave(normal) + 1);
-    expect(effectiveItemsPerWave(hard)).toBe(effectiveItemsPerWave(normal) - 1);
+  it('количество находок не зависит от сложности и Чутья', () => {
+    for (const difficulty of DIFFICULTY_ORDER) {
+      const state = createGameState(1, difficulty);
+      state.upgrades.sense = 5;
+      startWave(state, 1);
+      expect(state.items).toHaveLength(15);
+      expect(hintInterval(state)).toBe(6);
+    }
   });
 
-  it('улучшение «Чутьё» работает на любой сложности', () => {
-    const hard = createGameState(1, 'hard');
-    const plain = effectiveItemsPerWave(hard);
-    hard.upgrades.sense = 2;
-    expect(effectiveItemsPerWave(hard)).toBe(plain + 2);
-  });
 });
 
 describe('смена сложности на ходу партии', () => {
@@ -182,7 +173,7 @@ describe('смена сложности на ходу партии', () => {
     // Текущая волна уже собрана, а следующая считается по новой сложности.
     expect(state.wave.total).toBe(before);
     expect(waveEnemyCountFor(state, 5)).toBeGreaterThan(before);
-    expect(effectiveItemsPerWave(state)).toBe(effectiveItemsPerWave(createGameState(1, 'normal')) - 1);
+    expect(state.items).toHaveLength(15);
   });
 
   it('та же сложность ничего не меняет', () => {

@@ -32,6 +32,7 @@ describe('состояние партии', () => {
 describe('фиксированный шаг', () => {
   it('шаг увеличивает время ровно на 1/60 с', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     step(state, STEP);
     expect(state.time).toBeCloseTo(STEP, 10);
     step(state, STEP);
@@ -40,6 +41,7 @@ describe('фиксированный шаг', () => {
 
   it('advance даёт целое число шагов', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     advance(state, 1);
     expect(state.time).toBeCloseTo(60 * STEP, 10);
     expect(state.time).toBeCloseTo(1, 10);
@@ -47,6 +49,7 @@ describe('фиксированный шаг', () => {
 
   it('дробный остаток шага отбрасывается', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     advance(state, 0.5);
     expect(state.time).toBeCloseTo(30 * STEP, 10);
     expect(state.time).toBeCloseTo(0.5, 10);
@@ -54,6 +57,7 @@ describe('фиксированный шаг', () => {
 
   it('нулевое время не двигает партию', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     advance(state, 0);
     expect(state.time).toBe(0);
   });

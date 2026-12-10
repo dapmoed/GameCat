@@ -29,7 +29,7 @@ describe('очки партии', () => {
 
     const score = scoreBreakdown(state);
     expect(score.enemies).toBe(
-      SCORE.enemy.gold + SCORE.enemy.poison + SCORE.enemy.boss,
+      Math.min(150, SCORE.enemy.gold + SCORE.enemy.poison + SCORE.enemy.boss),
     );
   });
 

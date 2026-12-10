@@ -173,6 +173,7 @@ const ITEM_POSITIONS: Record<RoomId, readonly { x: number; y: number }[]> = {
     { x: 190, y: 915 },
     { x: 290, y: 915 },
     { x: 390, y: 915 },
+    { x: 480, y: 915 },
   ],
 };
 
@@ -185,7 +186,7 @@ const ITEM_POSITIONS: Record<RoomId, readonly { x: number; y: number }[]> = {
 const ITEM_ORDER: Record<RoomId, readonly SheetSlotKind[]> = {
   kitchen: ['item', 'decoy', 'item', 'decoy', 'decoy', 'item', 'item'],
   pantry: ['decoy', 'item', 'decoy', 'item', 'item', 'decoy', 'item'],
-  attic: ['item', 'item', 'decoy', 'decoy', 'item', 'decoy', 'item'],
+  attic: ['item', 'item', 'decoy', 'decoy', 'item', 'decoy', 'item', 'item'],
 };
 
 /** Что стоит в слоте полосы предметов. */

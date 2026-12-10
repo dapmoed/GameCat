@@ -175,15 +175,17 @@ async function checkSettingsMenu(page, useTouch, label) {
  * @param useTouch жать касанием, а не мышью
  */
 async function checkFinalScreen(page, useTouch) {
-  // Доводим партию до победы: врагов нет, волна последняя.
+  // Готовим итоговое состояние, чтобы проверить элементы результата.
   await page.evaluate(() => {
     const app = window.game;
     app.state.phase = 'won';
-    app.state.wave.number = 15;
+    app.state.wave.number = 11;
+    app.state.wave.room = 'attic';
+    app.state.roomFound = 15;
     app.state.stats.kills = 23;
     app.state.stats.enemyScore = 270;
-    app.state.stats.itemsUsed = 14;
-    app.state.stats.wavesCleared = 15;
+    app.state.stats.itemsUsed = 45;
+    app.state.stats.wavesCleared = 3;
   });
   await page.waitForTimeout(150);
 
@@ -255,7 +257,7 @@ async function checkFinalScreen(page, useTouch) {
     hudScore: window.game.hudModel().score,
     final: window.game.screen.score,
     record: window.game.record,
-    stored: window.localStorage.getItem('gamecat.record'),
+    stored: window.localStorage.getItem('gamecat.record-hidden-items-v1'),
   }));
   console.log(
     `в бою: счёт на шкалах ${scoreBefore} → ${inRun.hudScore}, ` +
@@ -309,11 +311,13 @@ async function checkRecordReset(page, useTouch) {
   await page.evaluate(() => {
     const app = window.game;
     app.state.phase = 'won';
-    app.state.wave.number = 15;
+    app.state.wave.number = 11;
+    app.state.wave.room = 'attic';
+    app.state.roomFound = 15;
     app.state.stats.kills = 23;
     app.state.stats.enemyScore = 270;
-    app.state.stats.itemsUsed = 14;
-    app.state.stats.wavesCleared = 15;
+    app.state.stats.itemsUsed = 45;
+    app.state.stats.wavesCleared = 3;
   });
   await page.waitForTimeout(200);
 
@@ -326,7 +330,7 @@ async function checkRecordReset(page, useTouch) {
 
   const after = await page.evaluate(() => ({
     record: window.game.record,
-    stored: window.localStorage.getItem('gamecat.record'),
+    stored: window.localStorage.getItem('gamecat.record-hidden-items-v1'),
     options: window.game.screen.options.map((option) => option.id),
   }));
   console.log(
@@ -470,7 +474,7 @@ try {
   // Рекорд хранится в браузере: перезагрузка его не стирает.
   const record = await page.evaluate(() => ({
     record: window.game.record,
-    stored: window.localStorage.getItem('gamecat.record'),
+    stored: window.localStorage.getItem('gamecat.record-hidden-items-v1'),
   }));
   console.log(
     `после перезагрузки: рекорд ${record.record}, в хранилище ${record.stored ?? 'нет'}`,

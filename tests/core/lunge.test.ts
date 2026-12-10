@@ -13,6 +13,7 @@ import { SCREEN } from '../../src/config/screen';
 describe('очередь целей', () => {
   it('цель принимается в очередь', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     const enemy = spawnEnemy(state, 'mouse', 0, 480);
     expect(requestTarget(state, enemy.id)).toBe(true);
     expect(state.cat.targetQueue).toEqual([enemy.id]);
@@ -20,6 +21,7 @@ describe('очередь целей', () => {
 
   it('очередь держит до трёх целей', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     const ids = [0, 1, 2, 3].map((i) => spawnEnemy(state, 'mouse', i * 10, 100).id);
     expect(requestTarget(state, ids[0])).toBe(true);
     expect(requestTarget(state, ids[1])).toBe(true);
@@ -30,12 +32,14 @@ describe('очередь целей', () => {
 
   it('несуществующая цель не принимается', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     expect(requestTarget(state, 999)).toBe(false);
     expect(state.cat.targetQueue).toHaveLength(0);
   });
 
   it('одну и ту же цель дважды не ставят', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     const enemy = spawnEnemy(state, 'mouse', 0, 480);
     expect(requestTarget(state, enemy.id)).toBe(true);
     expect(requestTarget(state, enemy.id)).toBe(false);
@@ -45,6 +49,7 @@ describe('очередь целей', () => {
 describe('бросок', () => {
   it('кот бежит к цели со скоростью броска', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     const enemy = spawnEnemy(state, 'mouse', 0, 480);
     requestTarget(state, enemy.id);
     advance(state, 1 / 60);
@@ -56,6 +61,7 @@ describe('бросок', () => {
 
   it('кот кусает врага и возвращается в центр', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     const enemy = spawnEnemy(state, 'mouse', 200, 480);
     requestTarget(state, enemy.id);
     advance(state, 2);
@@ -70,6 +76,7 @@ describe('бросок', () => {
 
   it('бросок длится не дольше CAT.lungeMaxTime', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     // Крыса быстро ползёт прочь, но бросок всё равно ограничен по времени.
     const rat = spawnEnemy(state, 'rat', 0, 480);
     requestTarget(state, rat.id);
@@ -80,6 +87,7 @@ describe('бросок', () => {
 
   it('кот возвращается, если цель исчезла', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     const enemy = spawnEnemy(state, 'mouse', 0, 480);
     requestTarget(state, enemy.id);
     advance(state, 0.2);
@@ -91,6 +99,7 @@ describe('бросок', () => {
 
   it('врагу с пятью попаданиями нужно пять укусов', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     const rat = spawnEnemy(state, 'rat', SCREEN.catX, SCREEN.catY);
     expect(rat.hp).toBe(ENEMIES.rat.hits);
     for (let i = 0; i < 4; i++) {

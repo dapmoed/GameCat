@@ -22,12 +22,12 @@ describe('экраны', () => {
     expect(model.visible).toBe(false);
   });
 
-  it('перед волной показывается её номер', () => {
+  it('перед комнатой показывается её название', () => {
     const state = createGameState(1);
     startWave(state, 3);
     const model = screenModel(state);
     expect(model.id).toBe('wave');
-    expect(model.title).toContain('3');
+    expect(model.title).toContain('Кухня');
   });
 
   it('после волны показываются три улучшения', () => {
@@ -62,7 +62,7 @@ describe('экраны', () => {
     expect(score!.lines.map((line) => line.label)).toEqual([
       'враги',
       'предметы',
-      'волны',
+      'комнаты',
       'бонусы',
     ]);
   });

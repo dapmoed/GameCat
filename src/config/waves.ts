@@ -23,8 +23,6 @@ export interface WavesDef {
   readonly buffShare: number;
   /** Босс. */
   readonly boss: { readonly wave: number; readonly afterShare: number; readonly kind: EnemyKind };
-  /** Число полезных вещей и общий размер базовой раскладки. */
-  readonly itemsPerWave: { readonly slots: number; readonly rewards: number };
   /** Сколько длится объявление волны перед её началом, с. */
   readonly introTime: number;
   /** Какой обычный враг заменяется врагом с баффом. */
@@ -69,8 +67,6 @@ export const WAVES: WavesDef = {
   buffFromWave: 2,
   buffShare: 0.08,
   boss: { wave: 15, afterShare: 0.6, kind: 'rat' },
-  // Дизайн 6.4: пять вещей, три полезные на обычной сложности.
-  itemsPerWave: { slots: 5, rewards: 3 },
   // Дизайн 6.8: перед волной идёт «Волна N» — 1,5 с.
   introTime: 1.5,
   // Дизайн 6.5: враги с баффами заменяют обычных.

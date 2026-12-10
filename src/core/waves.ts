@@ -13,7 +13,7 @@ import { WAVES } from '../config/waves';
 import type { RoomId } from '../config/rooms';
 import { ROOM_NAMES } from '../config/rooms';
 import { spawnEnemy } from './enemies';
-import { clearWaveItems, spawnItemsForWave } from './items';
+import { spawnItemsForWave } from './items';
 import { effectiveBuffShare as buffShare } from './upgrades';
 import { bossAlive, shouldSpawnBoss, spawnBoss } from './boss';
 import { randomSpawnPlace } from './placement';
@@ -56,8 +56,8 @@ export function waveComposition(state: GameState, wave: number): EnemyKind[] {
   const total = waveEnemyCountFor(state, wave);
   const rng = gameRng(state);
 
-  const poisonShare = wave >= WAVES.poisonFromWave ? mix.poison : 0;
-  const buffShare = wave >= WAVES.buffFromWave ? effectiveBuffShare(state) : 0;
+  const poisonShare = mix.poison;
+  const buffShare = effectiveBuffShare(state);
 
   const poisonCount = Math.round((total * poisonShare) / 100);
   const rest = total - poisonCount;
@@ -103,6 +103,17 @@ export function effectiveBuffShare(state: GameState): number {
 
 /** Начинает волну: объявление, потом бой. */
 export function startWave(state: GameState, wave: number): void {
+  state.roomEnemyScore = 0;
+  state.enemies = [];
+  state.projectiles = [];
+  state.cat.targetQueue = [];
+  state.cat.currentTarget = null;
+  state.cat.lungePhase = 'idle';
+  state.cat.lungeTimer = 0;
+  state.cat.biteTimer = 0;
+  state.cat.laserTarget = null;
+  state.cat.x = 270;
+  state.cat.y = 480;
   state.wave = {
     number: wave,
     room: waveRoom(wave),
@@ -122,7 +133,8 @@ export function startWave(state: GameState, wave: number): void {
 
 /** Следующая волна: вызывается после выбора улучшения. */
 export function startNextWave(state: GameState): void {
-  startWave(state, state.wave.number + 1);
+  if (state.phase !== 'upgrade' || !state.roomUpgradeSelected) return;
+  startWave(state, state.wave.room === 'kitchen' ? 6 : 11);
 }
 
 /** Волна закончена: все враги появились и съедены, убиты или убежали. */
@@ -147,21 +159,17 @@ export function updateWaves(state: GameState, dt: number): void {
 
   if (state.phase !== 'fight') return;
 
+  const roomIndex = { kitchen: 0, pantry: 1, attic: 2 }[state.wave.room];
+  const difficultyDelta = { easy: -1, normal: 0, hard: 1 }[state.difficulty];
+  const limit = 3 + roomIndex + difficultyDelta;
+  const ordinaryCount = state.enemies.filter((enemy) => enemy.kind !== 'rat').length;
   state.wave.nextSpawnIn -= dt;
-  if (state.wave.nextSpawnIn <= 0 && state.wave.spawned < state.wave.total) {
-    spawnWaveEnemy(state);
-    state.wave.nextSpawnIn = WAVES.spawnInterval(state.wave.number);
+  if (state.wave.nextSpawnIn <= 0) {
+    if (ordinaryCount < limit) spawnWaveEnemy(state);
+    // Не копим очередь выходов, пока поле заполнено.
+    state.wave.nextSpawnIn = [3, 2.5, 2][roomIndex];
   }
-
   if (shouldSpawnBoss(state)) spawnBoss(state);
-
-  if (waveFinished(state)) {
-    // Волна пройдена: её номер идёт в счёт очков. Счётчик растёт один раз на
-    // волну: фаза меняется, и волна больше не проверяется.
-    state.stats.wavesCleared += 1;
-    clearWaveItems(state);
-    state.phase = state.wave.number >= WAVES.total ? 'won' : 'upgrade';
-  }
 }
 
 /** Появляется следующий враг волны: из-под мебели, вид по составу. */

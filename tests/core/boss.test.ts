@@ -16,7 +16,7 @@ import {
 import { startWave } from '../../src/core/waves';
 import { damageCat } from '../../src/core/cat';
 import { ENEMIES } from '../../src/config/enemies';
-import { WAVES } from '../../src/config/waves';
+import { applyItem } from '../../src/core/items';
 
 /** Партия на пятнадцатой волне, в бою. */
 function waveFifteen(): ReturnType<typeof createGameState> {
@@ -27,22 +27,14 @@ function waveFifteen(): ReturnType<typeof createGameState> {
 }
 
 describe('крыса-босс', () => {
-  it('крыса нужна только в пятнадцатой волне', () => {
-    const state = createGameState(1);
-    state.wave.number = 14;
-    state.wave.spawned = 100;
-    expect(shouldSpawnBoss(state)).toBe(false);
-    state.wave.number = 15;
-    expect(shouldSpawnBoss(state)).toBe(true);
-  });
-
-  it('крыса ждёт, пока появится 60 % врагов волны', () => {
+  it('крыса появляется на чердаке после десятой находки', () => {
     const state = waveFifteen();
-    const needed = Math.ceil(state.wave.total * WAVES.boss.afterShare);
-    state.wave.spawned = needed - 1;
+    state.roomFound = 9;
     expect(shouldSpawnBoss(state)).toBe(false);
-    state.wave.spawned = needed;
+    state.roomFound = 10;
     expect(shouldSpawnBoss(state)).toBe(true);
+    state.wave.room = 'pantry';
+    expect(shouldSpawnBoss(state)).toBe(false);
   });
 
   it('крыса не входит в счёт врагов волны', () => {
@@ -87,17 +79,13 @@ describe('крыса-босс', () => {
 });
 
 describe('исход партии', () => {
-  it('победа: пятнадцатая волна зачищена вместе с крысой', () => {
+  it('победа не требует побеждать живую крысу', () => {
     const state = waveFifteen();
-    state.wave.spawned = state.wave.total;
-    state.wave.eaten = state.wave.total;
-    advance(state, 1 / 60);
-    // Крыса появляется в последней волне: пока она жива, партия не кончена.
-    const boss = bossState(state);
-    expect(boss).not.toBeNull();
-    for (let i = 0; i < 5; i++) hitEnemy(state, boss!);
-    advance(state, 1 / 60);
+    const boss = spawnBoss(state);
+    for (const item of [...state.items]) applyItem(state, item.id);
     expect(state.phase).toBe('won');
+    expect(bossAlive(state)).toBe(true);
+    expect(bossState(state)).toBe(boss);
     expect(checkOutcome(state)).toBe('won');
   });
 

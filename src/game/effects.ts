@@ -6,7 +6,7 @@
  * когда время вышло.
  */
 import type { EffectKind } from '../config/effects';
-import type { ItemDef } from '../config/items';
+import type { ItemDef, ItemReward } from '../config/items';
 import { EFFECTS } from '../config/effects';
 
 /** Один эффект. */
@@ -74,7 +74,7 @@ export function effectLeft(effect: Effect, now: number): number {
 }
 
 /** Подпись раскрывает содержимое только после успешного подбора. */
-export function pickupText(item: ItemDef, hunger: number, health: number): string {
+export function pickupText(item: ItemDef<ItemReward>, hunger: number, health: number): string {
   if (item.buff) {
     const { kind, strength, duration } = item.buff;
     const label = {
@@ -82,10 +82,11 @@ export function pickupText(item: ItemDef, hunger: number, health: number): strin
       full: 'Сытость не падает',
       doubleXp: `Опыт ×${strength}`,
     }[kind];
-    return `${label} · ${duration} с`;
+    return `${item.name}: ${label} · ${duration} с`;
   }
   if (item.health > 0) {
-    return health > 0 ? `+${health} к здоровью` : 'Здоровье полное';
+    return health > 0 ? `${item.name}: +${health} к здоровью` : `${item.name}: здоровье полное`;
   }
-  return hunger > 0 ? `+${hunger} к сытости` : 'Кот сыт';
+  if (item.hunger > 0) return hunger > 0 ? `${item.name}: +${hunger} к сытости` : `${item.name}: кот сыт`;
+  return item.name;
 }

@@ -7,17 +7,19 @@
  */
 import type { GameState } from './state';
 import type { CatAge } from '../config/cat';
+import type { RoomId } from '../config/rooms';
 import type { DifficultyId } from '../config/difficulty';
 import { DEFAULT_DIFFICULTY } from '../config/difficulty';
 import { createGameState, gameRng } from './state';
 import { advance } from './step';
-import { startWave, startNextWave } from './waves';
+import { startWave } from './waves';
+import { chooseRoomUpgrade } from './rooms';
 import { requestTarget } from './lunge';
 import { applyItem } from './items';
 import { useBall, useLaser, useYell } from './abilities';
-import { applyUpgrade } from './upgrades';
 import { scoreBreakdown } from './score';
 import { botActions } from './bot';
+import { targetAt } from './interaction';
 import type { BotAction, BotStrategy } from './bot';
 
 /** Исход одной партии. */
@@ -39,6 +41,7 @@ export interface RunResult {
   kills: number;
   /** Сколько предметов взято. */
   itemsUsed: number;
+  itemsByRoom: Record<RoomId, number>;
   /** Уровни улучшений. */
   upgrades: Record<string, number>;
   /** На какой волне кот стал подростком, взрослым и пожилым. */
@@ -77,6 +80,8 @@ export interface RunSummary {
   averageScore: number;
   /** Среднее число подобранных вещей. */
   averageItemsUsed: number;
+  averageSeconds: number;
+  averageItemsByRoom: Record<RoomId, number>;
 }
 
 /** Шаг симуляции, с. */
@@ -111,13 +116,13 @@ export function runGame(
   for (let i = 0; i < maxSteps; i++) {
     if (state.phase === 'won' || state.phase === 'lost') break;
 
-    if (state.time >= nextThink) {
+    if (state.phase === 'upgrade' || state.time >= nextThink) {
       nextThink = state.time + thinkInterval(strategy, rng);
       const actions = botActions(state, strategy, undefined, checkedDecor);
       for (const action of actions) {
         // Человекоподобный бот иногда промахивается.
         const miss =
-          strategy === 'human' && action.type === 'target' && !rng.chance(1 - MISS_CHANCE);
+          strategy === 'human' && (action.type === 'target' || action.type === 'item') && !rng.chance(1 - MISS_CHANCE);
         if (action.type === 'upgrade' || !miss) applyBotAction(state, action, checkedDecor);
       }
     }
@@ -139,6 +144,7 @@ export function runGame(
     hunger: Math.round(state.cat.hunger),
     kills: state.stats.kills,
     itemsUsed: state.stats.itemsUsed,
+    itemsByRoom: { ...state.itemsByRoom },
     upgrades: { ...state.upgrades },
     ageWaves,
     // Причина гибели пишется в партию ядром: отчёт и штраф за яд считают
@@ -200,17 +206,25 @@ export function runMany(
     upgrades,
     averageScore: average(results.map((result) => result.score)),
     averageItemsUsed: average(results.map((result) => result.itemsUsed)),
+    averageSeconds: average(results.map((result) => result.seconds)),
+    averageItemsByRoom: { kitchen: average(results.map((r) => r.itemsByRoom.kitchen)), pantry: average(results.map((r) => r.itemsByRoom.pantry)), attic: average(results.map((r) => r.itemsByRoom.attic)) },
   };
 }
 
 /** Применяет решение бота к партии. */
 function applyBotAction(state: GameState, action: BotAction, checkedDecor: Set<number>): void {
+  void checkedDecor;
   switch (action.type) {
     case 'target':
       requestTarget(state, action.enemyId);
       return;
     case 'item':
-      if (!applyItem(state, action.itemId)) checkedDecor.add(action.itemId);
+      {
+        const item = state.items.find((entry) => entry.id === action.itemId);
+        if (!item) return;
+        const hit = targetAt(state, item.x, item.y);
+        if (hit?.type === 'item' && hit.itemId === item.id) applyItem(state, item.id);
+      }
       return;
     case 'ability':
       if (action.kind === 'yell') useYell(state);
@@ -218,15 +232,15 @@ function applyBotAction(state: GameState, action: BotAction, checkedDecor: Set<n
       if (action.kind === 'ball' && action.enemyId !== undefined) useBall(state, action.enemyId);
       return;
     case 'upgrade':
-      applyUpgrade(state, action.id);
-      if (state.phase === 'upgrade') startNextWave(state);
+      chooseRoomUpgrade(state, action.id);
       return;
   }
 }
 
 /** Интервал между решениями: человекоподобный бот думает медленнее. */
 function thinkInterval(strategy: BotStrategy, rng: ReturnType<typeof gameRng>): number {
-  if (strategy === 'human') return rng.range(0.25, 0.4);
+  if (strategy === 'human') return rng.range(0.8, 1.3);
+  if (strategy === 'careful') return 0.8;
   return THINK_INTERVAL;
 }
 

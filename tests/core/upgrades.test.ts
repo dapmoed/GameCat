@@ -11,7 +11,7 @@ import {
   effectiveBallRange,
   effectiveBiteDamage,
   effectiveBuffShare,
-  effectiveItemsPerWave,
+  hintInterval,
   effectiveLaserPeriod,
   effectiveLungeSpeed,
   effectivePoisonDamage,
@@ -32,6 +32,7 @@ import { WAVES } from '../../src/config/waves';
 describe('предложение улучшений', () => {
   it('предлагаются три разных улучшения', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     const offer = offerUpgrades(state);
     expect(offer).toHaveLength(3);
     expect(new Set(offer.map((u) => u.id)).size).toBe(3);
@@ -45,6 +46,7 @@ describe('предложение улучшений', () => {
 
   it('недоступные по возрасту не предлагаются', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     const ids = availableUpgrades(state).map((u) => u.id);
     expect(ids).not.toContain('accuracy');
     expect(ids).not.toContain('voice');
@@ -53,6 +55,7 @@ describe('предложение улучшений', () => {
 
   it('улучшения по возрасту открываются вместе с ним', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.age = 'teen';
     expect(availableUpgrades(state).map((u) => u.id)).toContain('accuracy');
     expect(availableUpgrades(state).map((u) => u.id)).not.toContain('voice');
@@ -64,6 +67,7 @@ describe('предложение улучшений', () => {
 
   it('взятые до максимума не предлагаются', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     for (let i = 0; i < 5; i++) applyUpgrade(state, 'health');
     expect(upgradeLevel(state, 'health')).toBe(5);
     expect(availableUpgrades(state).map((u) => u.id)).not.toContain('health');
@@ -71,6 +75,7 @@ describe('предложение улучшений', () => {
 
   it('уровень не превышает максимум', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     for (let i = 0; i < 8; i++) applyUpgrade(state, 'health');
     expect(upgradeLevel(state, 'health')).toBe(5);
   });
@@ -79,6 +84,7 @@ describe('предложение улучшений', () => {
 describe('эффекты улучшений', () => {
   it('«Крепкое здоровье» добавляет запас и здоровье', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.health = 50;
     applyUpgrade(state, 'health');
     expect(state.cat.maxHealth).toBe(CAT.maxHealth + 20);
@@ -87,6 +93,7 @@ describe('эффекты улучшений', () => {
 
   it('«Большой желудок» добавляет запас и сытость', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     state.cat.hunger = 50;
     applyUpgrade(state, 'stomach');
     expect(state.cat.maxHunger).toBe(CAT.maxHunger + 20);
@@ -95,6 +102,7 @@ describe('эффекты улучшений', () => {
 
   it('«Быстрые лапы» умножают скорость броска на 1,15 за уровень', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     expect(effectiveLungeSpeed(state)).toBeCloseTo(CAT.lungeSpeed, 6);
     applyUpgrade(state, 'paws');
     expect(effectiveLungeSpeed(state)).toBeCloseTo(CAT.lungeSpeed * 1.15, 6);
@@ -104,6 +112,7 @@ describe('эффекты улучшений', () => {
 
   it('«Толстая шкура» снижает урон от укуса на 12 % за уровень', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     expect(effectiveBiteDamage(state, 10)).toBeCloseTo(10, 6);
     applyUpgrade(state, 'hide');
     expect(effectiveBiteDamage(state, 10)).toBeCloseTo(8.8, 6);
@@ -111,6 +120,7 @@ describe('эффекты улучшений', () => {
 
   it('«Толстая шкура» действительно слабее кусает', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     applyUpgrade(state, 'hide');
     spawnEnemy(state, 'mouse', SCREEN.catX, SCREEN.catY);
     const health = state.cat.health;
@@ -120,6 +130,7 @@ describe('эффекты улучшений', () => {
 
   it('«Крепкий желудок» слабее яд и короче отравление', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     applyUpgrade(state, 'gut');
     expect(effectivePoisonDamage(state, 15)).toBeCloseTo(12, 6);
     expect(effectivePoisonDuration(state, 6)).toBe(5);
@@ -130,15 +141,17 @@ describe('эффекты улучшений', () => {
     expect(state.cat.poisonUntil).toBeCloseTo(state.time + 5, 5);
   });
 
-  it('«Чутьё» добавляет предмет в волне', () => {
+  it('«Чутьё» сокращает интервал подсказки', () => {
     const state = createGameState(1);
-    expect(effectiveItemsPerWave(state)).toBe(WAVES.itemsPerWave.rewards);
+    state.phase = 'fight';
+    expect(hintInterval(state)).toBe(12);
     applyUpgrade(state, 'sense');
-    expect(effectiveItemsPerWave(state)).toBe(WAVES.itemsPerWave.rewards + 1);
+    expect(hintInterval(state)).toBe(9);
   });
 
   it('«Удача» повышает долю врагов с баффами', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     expect(effectiveBuffShare(state)).toBeCloseTo(WAVES.buffShare, 6);
     applyUpgrade(state, 'luck');
     expect(effectiveBuffShare(state)).toBeCloseTo(WAVES.buffShare + 0.25, 6);
@@ -146,6 +159,7 @@ describe('эффекты улучшений', () => {
 
   it('«Меткость» увеличивает дальность броска клубка', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     expect(effectiveBallRange(state)).toBeCloseTo(ABILITIES.ball.maxRange, 6);
     applyUpgrade(state, 'accuracy');
     expect(effectiveBallRange(state)).toBeCloseTo(ABILITIES.ball.maxRange * 1.15, 6);
@@ -153,6 +167,7 @@ describe('эффекты улучшений', () => {
 
   it('«Громкий голос» расширяет крик и сокращает перезарядку', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     expect(effectiveYellRadius(state)).toBeCloseTo(ABILITIES.yell.radius, 6);
     expect(effectiveYellCooldown(state)).toBe(ABILITIES.yell.cooldown);
     applyUpgrade(state, 'voice');
@@ -162,6 +177,7 @@ describe('эффекты улучшений', () => {
 
   it('«Лазерный взгляд» сокращает перезарядку лазера', () => {
     const state = createGameState(1);
+    state.phase = 'fight';
     expect(effectiveLaserPeriod(state)).toBe(ABILITIES.laser.period);
     applyUpgrade(state, 'laser');
     expect(effectiveLaserPeriod(state)).toBe(ABILITIES.laser.period - 0.5);

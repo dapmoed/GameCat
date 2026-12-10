@@ -24,8 +24,8 @@ export interface UpgradeEffect {
   poisonDamageMul?: number;
   /** Отнимаемое время отравления за уровень, с. */
   poisonDuration?: number;
-  /** Сколько дополнительных предметов появляется за волну. */
-  itemsPerWave?: number;
+  /** Сокращение интервала подсказки в секундах. */
+  hintIntervalReduction?: number;
   /** Прибавка к доле врагов с баффами за уровень. */
   buffShare?: number;
   /** Множитель дальности броска клубка за уровень. */
@@ -97,10 +97,10 @@ export const UPGRADES: readonly UpgradeDef[] = [
   {
     id: 'sense',
     name: 'Чутьё',
-    description: 'на 1 полезную вещь в волне больше',
+    description: 'подсказка появляется на 3 с раньше (минимум 6 с)',
     maxLevel: 5,
     minAge: 'kitten',
-    effect: { itemsPerWave: 1 },
+    effect: { hintIntervalReduction: 3 },
   },
   {
     id: 'luck',

@@ -98,11 +98,14 @@ export function enemiesAtCat(state: GameState): EnemyState[] {
  */
 export function killEnemy(state: GameState, enemy: EnemyState): void {
   const index = state.enemies.indexOf(enemy);
-  if (index >= 0) state.enemies.splice(index, 1);
+  if (index < 0) return;
+  state.enemies.splice(index, 1);
   state.wave.eaten += 1;
   state.wave.killed += 1;
   state.stats.kills += 1;
-  state.stats.enemyScore += enemyScore(state, enemy);
+  const points = Math.min(enemyScore(state, enemy), Math.max(0, 150 - state.roomEnemyScore));
+  state.roomEnemyScore += points;
+  state.stats.enemyScore += points;
 }
 
 /** Обновляет всех врагов: движение, укусы, воровство, уход за край. */

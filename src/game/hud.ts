@@ -35,6 +35,10 @@ import { liveScore } from '../core/score';
 
 /** Что показывают шкалы. */
 export interface HudModel {
+  found: number;
+  total: number;
+  foundInRun: number;
+  totalInRun: number;
   /** Доля здоровья, 0..1. */
   health: number;
   /** Здоровье числами. */
@@ -94,6 +98,7 @@ export function hudModel(state: GameState): HudModel {
   const hunger = cat.maxHunger > 0 ? cat.hunger / cat.maxHunger : 0;
 
   return {
+    found: state.roomFound, total: 15, foundInRun: state.stats.itemsUsed, totalInRun: 45,
     health: clamp01(health),
     healthText: `${Math.max(0, Math.round(cat.health))}`,
     hunger: clamp01(hunger),
@@ -114,7 +119,7 @@ export function hudModel(state: GameState): HudModel {
     waveKilled: state.wave.killed,
     waveTotal: state.wave.total,
     score: liveScore(state),
-    hint: state.stats.kills === 0 && state.wave.number === 1 ? 'Нажимай на врагов' : '',
+    hint: state.roomFound === 0 ? 'Найди 15 спрятанных вещей' : '',
   };
 }
 
@@ -183,7 +188,7 @@ function drawWavePanel(ctx: DrawCtx, model: HudModel): void {
   ctx.textBaseline = 'middle';
   ctx.font = 'bold 22px system-ui, sans-serif';
   ctx.fillStyle = PALETTE.hud.text;
-  ctx.fillText(`Волна ${model.wave}`, rect.x + rect.w / 2, rect.y + rect.h / 2);
+  ctx.fillText(model.room, rect.x + rect.w / 2, rect.y + rect.h / 2);
 }
 
 /**
@@ -273,11 +278,9 @@ function drawWaveCounter(ctx: DrawCtx, model: HudModel): void {
   ctx.font = '14px system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText(`Убито ${model.waveKilled} из ${model.waveTotal}`, rect.x + 10, rect.y + rect.h / 2 + 1);
+  ctx.fillText(`Найдено: ${model.found}/${model.total} · ${model.foundInRun}/${model.totalInRun}`, rect.x + 10, rect.y + rect.h / 2 + 1);
 
-  // Полоска доли волны, пройденной.
-  const ratio = model.waveTotal > 0 ? Math.min(1, model.waveKilled / model.waveTotal) : 0;
-  drawBar(ctx, { x: rect.x + 140, y: rect.y + 8, w: rect.w - 150, h: 8 }, ratio, PALETTE.hud.health, '');
+
 }
 
 /**

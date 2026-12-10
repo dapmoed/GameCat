@@ -6,10 +6,8 @@
  * пустому полу ничего не делает — но показывается, что нажатие было.
  */
 import type { GameState } from '../core/state';
-import { ENEMIES } from '../config/enemies';
-import { SCREEN, HUD } from '../config/screen';
-import { FURNITURE } from '../config/rooms';
-import { tapItem } from '../core/items';
+import { HUD } from '../config/screen';
+import { targetAt } from '../core/interaction';
 
 /** Что оказалось под нажатием. */
 export type HitResult =
@@ -19,9 +17,6 @@ export type HitResult =
   | { type: 'yell' }
   | { type: 'pause' }
   | { type: 'miss' };
-
-/** Насколько щедре ловится враг, px сверх его радиуса. */
-const ENEMY_TOLERANCE = 12;
 
 /** Радиус нажатия по коту, px. */
 const CAT_TAP_RADIUS = 36;
@@ -51,20 +46,8 @@ export function hitTest(state: GameState, x: number, y: number): HitResult {
   if (insideRect(x, y, HUD.pause)) return { type: 'pause' };
   if (insideRect(x, y, HUD.yell)) return { type: 'yell' };
 
-  const item = tapItem(state, x, y);
-  // Этот участок кадра перекрывает врагов, пока они не атакуют самого кота.
-  const behindFurniture = item && FURNITURE[state.wave.room].some((rect) => insideRect(x, y, rect));
-  for (const enemy of state.enemies) {
-    if (behindFurniture && Math.hypot(enemy.x - state.cat.x, enemy.y - state.cat.y) > SCREEN.biteRadius) {
-      continue;
-    }
-    const reach = ENEMIES[enemy.kind].radius + ENEMY_TOLERANCE;
-    if (Math.hypot(enemy.x - x, enemy.y - y) <= reach) {
-      return { type: 'enemy', enemyId: enemy.id };
-    }
-  }
-
-  if (item) return { type: 'item', itemId: item.id };
+  const target = targetAt(state, x, y);
+  if (target) return target;
 
   if (Math.hypot(state.cat.x - x, state.cat.y - y) <= CAT_TAP_RADIUS) {
     return { type: 'cat' };

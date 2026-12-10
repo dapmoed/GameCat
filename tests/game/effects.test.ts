@@ -54,7 +54,7 @@ describe('эффекты', () => {
 
   it('бафф раскрывает название, множитель и длительность', () => {
     const reward = ITEMS.find(({ kind }) => kind === 'catnip')!;
-    expect(pickupText(reward, 0, 0)).toBe('Разгон ×2 · 8 с');
+    expect(pickupText(reward, 0, 0)).toBe('Кошачья мята: Разгон ×2 · 8 с');
   });
 
   it('у эффекта есть точка и текст', () => {

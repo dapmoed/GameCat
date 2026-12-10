@@ -4,6 +4,7 @@
  * Отчёт нужен, чтобы проверить числа игры: долю побед по стратегиям, на какой
  * волне кот взрослеет и от чего погибает.
  */
+import type { RoomId } from '../config/rooms';
 import type { CatAge } from '../config/cat';
 import type { BotStrategy } from './bot';
 import type { DifficultyId } from '../config/difficulty';
@@ -35,6 +36,11 @@ export interface BalanceReport {
   averageScore: number;
   /** Среднее число подобранных вещей. */
   averageItemsUsed: number;
+  wins: number;
+  losses: number;
+  timeouts: number;
+  averageSeconds: number;
+  averageItemsByRoom: Record<RoomId, number>;
 }
 
 /** Все стратегии, которые прогоняются. */
@@ -67,6 +73,8 @@ export function balanceReport(
     upgrades: summary.upgrades,
     averageScore: summary.averageScore,
     averageItemsUsed: summary.averageItemsUsed,
+    wins: summary.wins, losses: summary.losses, timeouts: summary.timeouts,
+    averageSeconds: summary.averageSeconds, averageItemsByRoom: summary.averageItemsByRoom,
   };
 }
 
@@ -111,6 +119,9 @@ export function balanceText(reports: BalanceReport[]): string {
     );
   }
 
+  lines.push('');
+  lines.push('победы / поражения / таймауты · средние секунды · находки кухня / кладовая / чердак:');
+  for (const r of reports) lines.push(`${difficultyName(r.difficulty)}, ${STRATEGY_NAMES[r.strategy]}: ${r.wins}/${r.losses}/${r.timeouts} · ${r.averageSeconds.toFixed(1)} с · ${r.averageItemsByRoom.kitchen.toFixed(1)}/${r.averageItemsByRoom.pantry.toFixed(1)}/${r.averageItemsByRoom.attic.toFixed(1)}`);
   lines.push('');
   lines.push('причины гибели:');
   for (const report of reports) {

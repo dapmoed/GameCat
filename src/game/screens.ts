@@ -135,7 +135,7 @@ export function settingsScreen(settings: SettingsView, inRun = false): ScreenMod
     title: 'GameCat',
     subtitle: inRun
       ? 'Партия стоит: настройки применятся к ней сразу'
-      : 'Кот ест тех, кто ползёт к нему. Нажимай на врагов!',
+      : 'Найди 15 спрятанных вещей в каждой комнате!',
     cards: [],
     options: [
       first,
@@ -167,11 +167,8 @@ export function screenModel(
     case 'intro':
       return {
         id: 'wave',
-        title: `Волна ${state.wave.number}`,
-        subtitle:
-          state.wave.number === 1
-            ? `${waveRoomName(state.wave.number)} · нажимай на врагов`
-            : waveRoomName(state.wave.number),
+        title: waveRoomName(state.wave.number),
+        subtitle: 'Найди 15 спрятанных вещей',
         cards: [],
         options: [],
         button: '',
@@ -182,8 +179,8 @@ export function screenModel(
     case 'upgrade':
       return {
         id: 'upgrade',
-        title: 'Волна пройдена',
-        subtitle: 'Выбери улучшение',
+        title: 'Комната пройдена',
+        subtitle: 'Найдено 15/15 · выбери улучшение',
         cards: offer.map((upgrade) => ({
           id: upgrade.id,
           icon: upgradeIconId(upgrade.id),
@@ -202,7 +199,7 @@ export function screenModel(
       return {
         id: 'won',
         title: 'Победа!',
-        subtitle: `Кот прошёл все ${state.wave.number} волн и съел ${state.stats.kills} врагов`,
+        subtitle: `Найдено ${state.stats.itemsUsed}/45 вещей`,
         cards: [],
         options: resultOptions(result?.record ?? 0),
         button: 'Ещё раз',
@@ -214,7 +211,7 @@ export function screenModel(
       return {
         id: 'lost',
         title: 'Поражение',
-        subtitle: `Кот не дотянул до волны ${state.wave.number}`,
+        subtitle: `Найдено ${state.stats.itemsUsed}/45 · ${waveRoomName(state.wave.number)}`,
         cards: [],
         options: resultOptions(result?.record ?? 0),
         button: 'Ещё раз',
