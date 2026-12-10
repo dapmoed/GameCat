@@ -5,7 +5,7 @@
 import type { CatAge } from '../config/cat';
 import type { EnemyKind } from '../config/enemies';
 import type { BuffKind } from '../config/enemies';
-import type { ItemReward, ItemSprite } from '../config/items';
+import type { FindKind } from '../config/items';
 import type { FurnitureEdge, RoomId } from '../config/rooms';
 import type { DifficultyId } from '../config/difficulty';
 import { DEFAULT_DIFFICULTY } from '../config/difficulty';
@@ -134,12 +134,12 @@ export interface ProjectileState {
   targetId: number | null;
 }
 
-/** Вещь на мебели. Её вид не определяет содержимое. */
+/** Находка на мебели: вид и содержимое заданы самой вещью. */
 export interface ItemState extends Vec {
   id: number;
-  sprite: ItemSprite;
+  /** Вид находки: он же её имя, картинка и содержимое. */
+  kind: FindKind;
   room: RoomId;
-  reward: ItemReward;
 }
 
 /** Состояние волны. */
@@ -220,7 +220,6 @@ export interface GameState {
   /** Предметы. */
   items: ItemState[];
   /** Содержимое подбираемых вещей по ID. */
-  itemRewards: Partial<Record<number, ItemReward>>;
   /** Сколько вещей найдено в текущей комнате. */
   roomFound: number;
   roomOffer: string[];
@@ -297,7 +296,6 @@ export function createGameState(seed: number, difficulty: DifficultyId = DEFAULT
     enemies: [],
     projectiles: [],
     items: [],
-    itemRewards: {},
     roomFound: 0,
     roomOffer: [],
     roomUpgradeSelected: false,

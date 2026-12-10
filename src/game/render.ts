@@ -12,7 +12,7 @@ import type { DrawCtx } from '../render/draw';
 import { drawRoom, drawFurnitureBand } from '../render/rooms';
 import { drawEnemy } from '../render/enemies';
 import type { EnemyDir } from '../render/enemies';
-import { drawFurnitureItem } from '../render/items';
+import { drawFind } from '../render/items';
 import { drawCat } from '../render/cat';
 import type { CatPose } from '../render/cat';
 import { drawSprite, drawSpriteAnchored } from '../render/pixels';
@@ -77,9 +77,9 @@ export function drawFrame(
   // выходит из-под шкафа, остаётся за ней. Кот и клубок рисуются поверх
   // мебели: их всегда видно.
   drawFurnitureBand(ctx, state.wave.room, SCREEN.width, SCREEN.height);
-  for (const item of state.items) {
-    drawFurnitureItem(ctx, item.sprite, item.x, item.y, item.id === highlightedItem);
-  }
+  state.items.forEach((item, index) => {
+    drawFind(ctx, item.kind, item.room, index, item.x, item.y, item.id === highlightedItem);
+  });
 
   drawCatAt(ctx, state, time, effects);
 

@@ -1,11 +1,15 @@
 /**
  * Геометрия мест находок: зоны нажатия не перекрываются и не залезают под
  * шкалы, границу холста и карточку справки. План этапа 1.
+ *
+ * Тут же проверка уникальности: в комнате пятнадцать разных вещей, и у
+ * каждой свой спрайт.
  */
 import { describe, expect, it } from 'vitest';
-import { ITEM_SPOTS } from '../../src/config/items';
+import { FIND_SPOTS, FINDS, ROOM_FINDS } from '../../src/config/items';
 import { SCREEN, HUD } from '../../src/config/screen';
 import { CARD } from '../../src/game/help';
+import { MANIFEST } from '../../src/redesign/manifest';
 import type { RoomId } from '../../src/config/rooms';
 
 const ROOMS: RoomId[] = ['kitchen', 'pantry', 'attic'];
@@ -21,19 +25,19 @@ const HUD_BOTTOM = Math.max(
 
 describe('места находок', () => {
   it('в каждой комнате ровно пятнадцать мест', () => {
-    for (const room of ROOMS) expect(ITEM_SPOTS[room]).toHaveLength(15);
+    for (const room of ROOMS) expect(FIND_SPOTS[room]).toHaveLength(15);
   });
 
   it('места в комнате не повторяются', () => {
     for (const room of ROOMS) {
-      const keys = ITEM_SPOTS[room].map((spot) => `${spot.x}:${spot.y}`);
+      const keys = FIND_SPOTS[room].map((spot) => `${spot.x}:${spot.y}`);
       expect(new Set(keys).size).toBe(15);
     }
   });
 
   it('зоны нажатия соседних мест не перекрываются', () => {
     for (const room of ROOMS) {
-      const points = ITEM_SPOTS[room].map((spot) => ({ x: spot.x * 2, y: spot.y * 2 }));
+      const points = FIND_SPOTS[room].map((spot) => ({ x: spot.x * 2, y: spot.y * 2 }));
       for (let i = 0; i < points.length; i++) {
         for (let j = i + 1; j < points.length; j++) {
           const distance = Math.hypot(points[i].x - points[j].x, points[i].y - points[j].y);
@@ -45,7 +49,7 @@ describe('места находок', () => {
 
   it('места помещаются в холст и не залезают под шкалы', () => {
     for (const room of ROOMS) {
-      for (const spot of ITEM_SPOTS[room]) {
+      for (const spot of FIND_SPOTS[room]) {
         const x = spot.x * 2;
         const y = spot.y * 2;
         expect(x - R).toBeGreaterThanOrEqual(0);
@@ -58,7 +62,7 @@ describe('места находок', () => {
 
   it('места не попадают под карточку справки о враге', () => {
     for (const room of ROOMS) {
-      for (const spot of ITEM_SPOTS[room]) {
+      for (const spot of FIND_SPOTS[room]) {
         const x = spot.x * 2;
         const y = spot.y * 2;
         const outsideCard =
@@ -71,14 +75,34 @@ describe('места находок', () => {
     }
   });
 
-  it('в каждой комнате свой набор силуэтов мебели', () => {
-    const sprites = (room: RoomId) => new Set(ITEM_SPOTS[room].flatMap((spot) => spot.sprites));
-    expect([...sprites('kitchen')].sort()).toEqual(['cup', 'plate']);
-    expect([...sprites('pantry')].sort()).toEqual(['jar', 'sack']);
-    expect([...sprites('attic')].sort()).toEqual(['box', 'spool']);
-  });
-
   it('счётчик прогресса помещается в шкалы', () => {
     expect(HUD.counter.y + HUD.counter.h).toBeLessThan(HUD.hint.y);
+  });
+});
+
+describe('уникальность находок', () => {
+  it('все находки игры разные: сорок пять штук', () => {
+    expect(FINDS).toHaveLength(45);
+    expect(new Set(FINDS.map((find) => find.kind)).size).toBe(45);
+    expect(new Set(FINDS.map((find) => find.name)).size).toBe(45);
+  });
+
+  it('в каждой комнате пятнадцать своих находок', () => {
+    for (const room of ROOMS) {
+      expect(ROOM_FINDS[room]).toHaveLength(15);
+      expect(new Set(ROOM_FINDS[room]).size).toBe(15);
+      for (const kind of ROOM_FINDS[room]) {
+        expect(FINDS.find((find) => find.kind === kind)?.room).toBe(room);
+      }
+    }
+  });
+
+  // Включается, когда листы находок будут нарезаны в пакет арта.
+  it.skip('у каждой находки свой спрайт в пакете арта', () => {
+    const sprites = MANIFEST.finds.map((find) => find.id);
+    expect(new Set(sprites).size).toBe(sprites.length);
+    for (const find of FINDS) {
+      expect(sprites).toContain(find.kind);
+    }
   });
 });

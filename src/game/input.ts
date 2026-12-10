@@ -59,7 +59,7 @@ export function hitTest(state: GameState, x: number, y: number): HitResult {
 /** Наведение использует то же попадание, что и нажатие. */
 export function hoveredItemId(state: GameState, x: number, y: number): number | null {
   const hit = hitTest(state, x, y);
-  return hit.type === 'item' && state.itemRewards[hit.itemId] !== undefined ? hit.itemId : null;
+  return hit.type === 'item' ? hit.itemId : null;
 }
 
 /** Точка внутри прямоугольника. */

@@ -17,7 +17,7 @@ async function state(page) {
   return page.evaluate(() => {
     const a = window.game, s = a.state;
     return { phase: s.phase, room: s.wave.room, found: s.roomFound, total: s.stats.itemsUsed,
-      items: s.items.map(({ id, x, y, reward }) => ({ id, x, y, reward })),
+      items: s.items.map(({ id, x, y, kind }) => ({ id, x, y, kind })),
       enemies: s.enemies.map(({ id, x, y }) => ({ id, x, y })),
       paused: a.paused, screen: a.screen.id, hud: a.hudModel(), time: s.time, buffs: s.cat.buffs.map(({ kind }) => kind) };
   });
@@ -78,9 +78,15 @@ async function play(viewport, touch) {
         await page.waitForTimeout(250);
       } else {
         collected++;
-        if (target.reward === 'catnip' || target.reward === 'valerian') {
-          const kind = target.reward === 'catnip' ? 'haste' : 'full';
-          if (!next.buffs.includes(kind)) throw new Error(`${label}: бафф не применился`);
+        // Баффовые находки различаются по виду: мята, молоко и компас.
+        const buffByKind = {
+          'kitchen-mint': 'haste', 'kitchen-milk': 'full', 'kitchen-compass': 'doubleXp',
+          'pantry-cinnamon': 'haste', 'pantry-jam': 'full', 'pantry-hourglass': 'doubleXp',
+          'attic-mouse': 'haste', 'attic-honey': 'full', 'attic-telescope': 'doubleXp',
+        };
+        const buffKind = buffByKind[target.kind];
+        if (buffKind) {
+          if (!next.buffs.includes(buffKind)) throw new Error(`${label}: бафф не применился`);
           sawBuff = true;
         }
         if (!checkedRepeat && next.phase === 'fight') {

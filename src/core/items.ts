@@ -1,7 +1,7 @@
-/** Находки комнаты: раскладка не использует случайные числа боя. */
+/** Находки комнаты: раскладка, подбор, награда и переход. */
 import type { GameState, ItemState } from './state';
-import type { ItemDef, ItemReward } from '../config/items';
-import { ITEMS, ITEM_SPOTS, ORDINARY_ITEM } from '../config/items';
+import type { FindDef, FindKind } from '../config/items';
+import { FIND_SPOTS, ROOM_FINDS, findDef } from '../config/items';
 import { SCREEN } from '../config/screen';
 import { createRng } from './rng';
 import { addBuff, xpGain } from './eating';
@@ -12,10 +12,15 @@ import { shouldSpawnBoss, spawnBoss } from './boss';
 
 export function clearWaveItems(state: GameState): void {
   state.items = [];
-  state.itemRewards = {};
 }
 
-/** Пятнадцать фиксированных мест, содержимое перемешивается отдельно для комнаты. */
+/**
+ * Пятнадцать мест комнаты и пятнадцать разных вещей на них.
+ *
+ * Места зафиксированы, а набор вещей на местах меняется от партии к партии:
+ * так поиск каждый раз выглядит по-своему, но внутри комнаты две одинаковые
+ * вещи не встречаются никогда.
+ */
 export function spawnItemsForWave(state: GameState): void {
   clearWaveItems(state);
   state.roomFound = 0;
@@ -26,40 +31,39 @@ export function spawnItemsForWave(state: GameState): void {
   const room = state.wave.room;
   const roomSeed = { kitchen: 1, pantry: 2, attic: 3 }[room];
   const rng = createRng(state.seed ^ Math.imul(roomSeed, 0x9e3779b9));
-  const rewards: ItemReward[] = room === 'kitchen'
-    ? ['catnip', 'catnip', 'catnip', 'fish', 'milk', 'fish', 'vitamin']
-    : room === 'pantry'
-      ? ['valerian', 'valerian', 'valerian', 'cheese', 'driedFish', 'cheese', 'vitamin']
-      : ['catnip', 'valerian', 'catnip', 'sausage', 'sourCream', 'sausage', 'vitamin'];
-  rewards.push(...Array<ItemReward>(8).fill('ordinary'));
-  for (let i = rewards.length - 1; i > 0; i--) {
+  const kinds = [...ROOM_FINDS[room]];
+  for (let i = kinds.length - 1; i > 0; i--) {
     const j = rng.int(0, i);
-    [rewards[i], rewards[j]] = [rewards[j], rewards[i]];
+    [kinds[i], kinds[j]] = [kinds[j], kinds[i]];
   }
-  for (const [i, spot] of ITEM_SPOTS[room].entries()) {
-    const reward = rewards[i];
-    const item: ItemState = {
-      id: state.nextItemId++, sprite: rng.pick(spot.sprites), room,
-      x: spot.x * 2, y: spot.y * 2, reward,
-    };
-    state.items.push(item);
-    state.itemRewards[item.id] = reward;
-  }
+  FIND_SPOTS[room].forEach((spot, index) => {
+    const kind = kinds[index];
+    state.items.push({ id: state.nextItemId++, kind, room, x: spot.x * 2, y: spot.y * 2 });
+  });
 }
 
+/** Находка под точкой нажатия: самая близкая к ней. */
 export function tapItem(state: GameState, x: number, y: number): ItemState | null {
   if (state.phase !== 'fight') return null;
-  return state.items.find((item) => Math.hypot(item.x - x, item.y - y) <= SCREEN.itemHitRadius) ?? null;
+  let best: ItemState | null = null;
+  let bestDistance: number = SCREEN.itemHitRadius;
+  for (const item of state.items) {
+    const distance = Math.hypot(item.x - x, item.y - y);
+    if (distance <= bestDistance) {
+      best = item;
+      bestDistance = distance;
+    }
+  }
+  return best;
 }
 
 /** Подбор и завершение комнаты выполняются атомарно. */
-export function applyItem(state: GameState, id: number): ItemDef<ItemReward> | null {
+export function applyItem(state: GameState, id: number): FindDef | null {
   if (state.phase !== 'fight' || state.cat.health <= 0) return null;
   const index = state.items.findIndex((entry) => entry.id === id);
   if (index < 0) return null;
   const item = state.items[index];
-  const names = { plate: 'Тарелка', cup: 'Кружка', jar: 'Банка', sack: 'Мешочек', box: 'Коробка', spool: 'Катушка' } as const;
-  const def = item.reward === 'ordinary' ? { ...ORDINARY_ITEM, name: names[item.sprite] } : ITEMS.find((entry) => entry.kind === item.reward);
+  const def = findDef(item.kind);
   if (!def) return null;
   feedCat(state, def.hunger);
   healCat(state, def.health);
@@ -68,7 +72,6 @@ export function applyItem(state: GameState, id: number): ItemDef<ItemReward> | n
   });
   state.cat.xp += xpGain(state, 60);
   updateAge(state);
-  delete state.itemRewards[id];
   state.items.splice(index, 1);
   state.stats.itemsUsed += 1;
   state.roomFound += 1;
@@ -82,4 +85,9 @@ export function applyItem(state: GameState, id: number): ItemDef<ItemReward> | n
     if (state.phase === 'upgrade') state.roomOffer = offerUpgrades(state).map((upgrade) => upgrade.id);
   }
   return def;
+}
+
+/** Вид находки по её идентификатору. */
+export function findKindOf(state: GameState, id: number): FindKind | null {
+  return state.items.find((entry) => entry.id === id)?.kind ?? null;
 }

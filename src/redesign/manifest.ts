@@ -15,7 +15,7 @@
 import raw from '../../art/redesign/manifest.json';
 import type { CatAge } from '../config/cat';
 import type { EnemyKind } from '../config/enemies';
-import type { ItemKind, ItemSprite } from '../config/items';
+import type { FindKind, ItemKind, ItemSprite } from '../config/items';
 import type { RoomId } from '../config/rooms';
 import type { CatPose } from '../art/sprites';
 
@@ -65,6 +65,18 @@ interface FurnitureItemEntry extends FrameEntry {
   outline: FrameEntry;
 }
 
+/** Находка: свой вид, свой файл и свой контур для наведения. */
+export interface FindEntry extends FrameEntry {
+  /** Вид находки: он же имя файла спрайта. */
+  id: FindKind;
+  /** Название для человека. */
+  name: string;
+  /** Комната, в которой вещь лежит. */
+  room: string;
+  /** Контур для наведения. */
+  outline: FrameEntry;
+}
+
 /** Мелочь: клубок, знаки, блик, звёзды оглушения. */
 export interface ExtraEntry extends FrameEntry {}
 
@@ -90,6 +102,7 @@ export interface RedesignManifest {
   cats: CatEntry[];
   enemies: EnemyEntry[];
   items: ItemEntry[];
+  finds: FindEntry[];
   furnitureItems: FurnitureItemEntry[];
   extras: ExtraEntry[];
   rooms: RoomEntry[];
@@ -145,6 +158,7 @@ const ENEMY_ENTRIES = new Map<string, EnemyEntry>(
 const ITEM_ENTRIES = new Map<string, ItemEntry>(MANIFEST.items.map((item) => [item.id, item]));
 const FURNITURE_ITEM_ENTRIES = new Map(MANIFEST.furnitureItems.map((item) => [item.id, item]));
 const ROOM_ENTRIES = new Map<string, RoomEntry>(MANIFEST.rooms.map((room) => [room.id, room]));
+const FIND_ENTRIES = new Map<string, FindEntry>(MANIFEST.finds.map((find) => [find.id, find]));
 
 /** Все файлы пакета с их опорными точками: по этому списку грузятся картинки. */
 const ASSETS = new Map<string, AssetEntry>();
@@ -167,6 +181,10 @@ for (const item of MANIFEST.items) {
 for (const item of MANIFEST.furnitureItems) {
   remember(item);
   remember(item.outline);
+}
+for (const find of MANIFEST.finds) {
+  remember(find);
+  remember(find.outline);
 }
 for (const extra of MANIFEST.extras) remember(extra);
 for (const room of MANIFEST.rooms) {
@@ -213,6 +231,16 @@ export function itemPath(kind: ItemKind, room: RoomId): string | undefined {
   if (!entry) return undefined;
   const variant = entry.variants?.find((one) => one.id === room);
   return variant?.png ?? entry.png;
+}
+
+/** Файл находки: вид вещи, её спрайт. */
+export function findPath(kind: FindKind): string | undefined {
+  return FIND_ENTRIES.get(kind)?.png;
+}
+
+/** Файл контура находки для наведения. */
+export function findOutlinePath(kind: FindKind): string | undefined {
+  return FIND_ENTRIES.get(kind)?.outline.png;
 }
 
 /** Файл вещи на мебели или её отдельного контура. */

@@ -12,10 +12,10 @@
  * `2 × SCREEN.itemGlintEvery` и так далее.
  */
 import type { DrawCtx } from './draw';
-import type { ItemKind, ItemSprite } from '../config/items';
+import type { FindKind, ItemKind, ItemSprite } from '../config/items';
 import type { RoomId } from '../config/rooms';
 import { SCREEN } from '../config/screen';
-import { EXTRAS, furnitureItemPath, itemPath } from '../redesign/manifest';
+import { EXTRAS, findOutlinePath, findPath, furnitureItemPath, itemPath } from '../redesign/manifest';
 import { getTexture } from '../redesign/textures';
 import { drawTexture } from '../redesign/draw';
 import { GRID_SCALE } from './pixels';
@@ -79,4 +79,42 @@ export function drawFurnitureItem(
   }
   const texture = getTexture(furnitureItemPath(sprite));
   if (texture) drawTexture(ctx, texture, x, y);
+}
+
+/**
+ * Запасной силуэт находки, пока для неё нет отдельного спрайта.
+ *
+ * В комнате две разные запасные картинки: так и до появления собственных
+ * силуэтов находки не выглядят полными копиями друг друга.
+ */
+const FALLBACK: Record<string, readonly ItemSprite[]> = {
+  kitchen: ['cup', 'plate'],
+  pantry: ['jar', 'sack'],
+  attic: ['box', 'spool'],
+};
+
+/**
+ * Рисует находку: её собственный силуэт, а под курсором — контур.
+ *
+ * Если спрайта находки ещё нет в пакете арта, берётся запасной силуэт
+ * мебели: находка остаётся видимой и подбираемой.
+ */
+export function drawFind(
+  ctx: DrawCtx,
+  kind: FindKind,
+  room: string,
+  index: number,
+  x: number,
+  y: number,
+  highlighted: boolean,
+): void {
+  const sprite = getTexture(findPath(kind));
+  const outline = highlighted ? getTexture(findOutlinePath(kind)) : undefined;
+  if (sprite) {
+    if (outline) drawTexture(ctx, outline, x, y);
+    drawTexture(ctx, sprite, x, y);
+    return;
+  }
+  const fallback = FALLBACK[room] ?? ['cup'];
+  drawFurnitureItem(ctx, fallback[index % fallback.length], x, y, highlighted);
 }

@@ -50,10 +50,9 @@ describe('бот', () => {
     state.phase = 'fight';
     state.cat.hunger = 20;
     state.items = [
-      { id: 98, sprite: 'plate', reward: 'ordinary', room: 'kitchen', x: 100, y: 480 },
-      { id: 99, sprite: 'plate', reward: 'ordinary', room: 'kitchen', x: 55, y: 480 },
+      { id: 98, kind: 'kitchen-spoon', room: 'kitchen', x: 100, y: 480 },
+      { id: 99, kind: 'kitchen-fish', room: 'kitchen', x: 55, y: 480 },
     ];
-    state.itemRewards[99] = 'fish';
     expect(botInput(state, 'careful')).toEqual({ type: 'item', itemId: 98 });
   });
 
@@ -62,10 +61,9 @@ describe('бот', () => {
     state.phase = 'fight';
     state.cat.hunger = 20;
     state.items = [
-      { id: 98, sprite: 'plate', reward: 'ordinary', room: 'kitchen', x: 100, y: 480 },
-      { id: 99, sprite: 'plate', reward: 'ordinary', room: 'kitchen', x: 55, y: 480 },
+      { id: 98, kind: 'kitchen-spoon', room: 'kitchen', x: 100, y: 480 },
+      { id: 99, kind: 'kitchen-fish', room: 'kitchen', x: 55, y: 480 },
     ];
-    state.itemRewards[99] = 'fish';
     const first = botActions(state, 'human', 3).find(({ type }) => type === 'item');
     expect(first).toEqual({ type: 'item', itemId: 98 });
     state.rng = 7;
@@ -77,8 +75,7 @@ describe('бот', () => {
     const state = createGameState(1);
     state.phase = 'fight';
     state.cat.hunger = 20;
-    state.items = [{ id: 99, sprite: 'plate', reward: 'ordinary', room: 'kitchen', x: 55, y: 480 }];
-    state.itemRewards[99] = 'fish';
+    state.items = [{ id: 99, kind: 'kitchen-spoon', room: 'kitchen', x: 55, y: 480 }];
     expect(botInput(state, 'passive')).toBeNull();
   });
 

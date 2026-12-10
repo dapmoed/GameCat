@@ -1,5 +1,5 @@
 import type { GameState } from './state';
-import type { ItemDef, ItemReward } from '../config/items';
+import type { FindDef } from '../config/items';
 import type { RoomId } from '../config/rooms';
 import { startWave, startNextWave } from './waves';
 import { applyItem } from './items';
@@ -12,7 +12,7 @@ export interface RoomProgress {
   foundInRun: number;
   totalInRun: number;
 }
-export type ItemPickup = ItemDef<ItemReward>;
+export type ItemPickup = FindDef;
 
 export function startRoom(state: GameState, room: RoomId): void {
   startWave(state, { kitchen: 1, pantry: 6, attic: 11 }[room]);

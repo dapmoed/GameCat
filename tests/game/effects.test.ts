@@ -10,7 +10,7 @@ import {
   pruneEffects,
   pickupText,
 } from '../../src/game/effects';
-import { ITEMS } from '../../src/config/items';
+import { FINDS } from '../../src/config/items';
 import { EFFECTS } from '../../src/config/effects';
 import type { EffectList } from '../../src/game/effects';
 
@@ -53,7 +53,7 @@ describe('эффекты', () => {
   });
 
   it('бафф раскрывает название, множитель и длительность', () => {
-    const reward = ITEMS.find(({ kind }) => kind === 'catnip')!;
+    const reward = FINDS.find(({ kind }) => kind === 'kitchen-mint')!;
     expect(pickupText(reward, 0, 0)).toBe('Кошачья мята: Разгон ×2 · 8 с');
   });
 

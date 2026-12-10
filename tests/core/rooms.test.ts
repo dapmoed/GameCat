@@ -66,14 +66,17 @@ describe('прохождение комнат', () => {
 describe('награды и подсказка', () => {
   it.each(['kitchen', 'pantry', 'attic'] as const)('распределяет награды в комнате %s', async (room) => {
     const { startRoom } = await import('../../src/core/rooms');
-    const { ITEMS, ORDINARY_ITEM } = await import('../../src/config/items');
+    const { FINDS } = await import('../../src/config/items');
     const state = createGameState(42);
     startRoom(state, room);
-    const defs = state.items.map((item) => [...ITEMS, ORDINARY_ITEM].find((def) => def.kind === item.reward)!);
+    const defs = state.items.map((item) => FINDS.find((def) => def.kind === item.kind)!);
     expect(defs.filter((def) => def.buff)).toHaveLength(3);
     expect(defs.filter((def) => def.hunger > 0)).toHaveLength(3);
     expect(defs.filter((def) => def.health > 0)).toHaveLength(1);
-    expect(defs.filter((def) => def.kind === 'ordinary')).toHaveLength(8);
+    expect(defs.filter((def) => !def.buff && !def.hunger && !def.health)).toHaveLength(8);
+    // Все пятнадцать вещей комнаты разные: и по виду, и по названию.
+    expect(new Set(defs.map((def) => def.kind)).size).toBe(15);
+    expect(new Set(defs.map((def) => def.name)).size).toBe(15);
   });
 
   it('подсвечивает оставшуюся вещь через 12 секунд и сбрасывает при подборе', async () => {
@@ -154,7 +157,7 @@ it('последняя находка с баффом переносит эфф�
   const state = createGameState(2);
   startWave(state, 1);
   updateWaves(state, 2);
-  const last = state.items.find((item) => item.reward === 'catnip')!;
+  const last = state.items.find((item) => item.kind === 'kitchen-mint')!;
   for (const item of state.items.filter((item) => item !== last)) applyItem(state, item.id);
   applyItem(state, last.id);
   expect(state.cat.buffs.some((buff) => buff.kind === 'haste')).toBe(true);

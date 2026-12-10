@@ -26,7 +26,7 @@ import { packFiles } from '../../src/redesign/loader';
 import { STAGE_ORDER } from '../../src/config/cat';
 import { CAT_POSES } from '../../src/art/sprites';
 import { ENEMY_KINDS } from '../../src/config/enemies';
-import { ITEMS, ITEM_SPOTS } from '../../src/config/items';
+import { ITEMS } from '../../src/config/items';
 import { ROOM_IDS } from '../../src/config/rooms';
 
 /** Результат проверки файлов пакета. */
@@ -69,8 +69,8 @@ describe('пакет редизайна', () => {
   });
 
   it('для каждой вещи из раскладки есть спрайт и контур с одной привязкой', () => {
-    const sprites = new Set(Object.values(ITEM_SPOTS).flatMap((spots) => spots.flatMap(({ sprites }) => sprites)));
-    expect(MANIFEST.furnitureItems.map(({ id }) => id).sort()).toEqual([...sprites].sort());
+    const sprites = new Set(MANIFEST.furnitureItems.map(({ id }) => id));
+    expect(sprites.size).toBe(6);
     for (const sprite of sprites) {
       const base = furnitureItemPath(sprite);
       const outline = furnitureItemPath(sprite, true);

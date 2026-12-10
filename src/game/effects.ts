@@ -6,7 +6,7 @@
  * когда время вышло.
  */
 import type { EffectKind } from '../config/effects';
-import type { ItemDef, ItemReward } from '../config/items';
+import type { FindDef } from '../config/items';
 import { EFFECTS } from '../config/effects';
 
 /** Один эффект. */
@@ -74,7 +74,7 @@ export function effectLeft(effect: Effect, now: number): number {
 }
 
 /** Подпись раскрывает содержимое только после успешного подбора. */
-export function pickupText(item: ItemDef<ItemReward>, hunger: number, health: number): string {
+export function pickupText(item: FindDef, hunger: number, health: number): string {
   if (item.buff) {
     const { kind, strength, duration } = item.buff;
     const label = {
