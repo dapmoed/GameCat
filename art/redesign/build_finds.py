@@ -75,6 +75,7 @@ def main():
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         }
     manifest["sources"] = [sources[key] for key in sorted(sources)]
+    build.verify(manifest)
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
     print(f"Находок нарезано: {len(entries)}")
 

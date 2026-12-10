@@ -97,8 +97,7 @@ describe('уникальность находок', () => {
     }
   });
 
-  // Включается, когда листы находок будут нарезаны в пакет арта.
-  it.skip('у каждой находки свой спрайт в пакете арта', () => {
+  it('у каждой находки свой спрайт в пакете арта', () => {
     const sprites = MANIFEST.finds.map((find) => find.id);
     expect(new Set(sprites).size).toBe(sprites.length);
     for (const find of FINDS) {

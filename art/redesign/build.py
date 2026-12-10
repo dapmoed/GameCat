@@ -378,6 +378,7 @@ def verify(manifest):
     assets += [*manifest["items"], *manifest["extras"], *manifest["rooms"]]
     assets += [frame for item in manifest["items"] for frame in item["variants"]]
     assets += [frame for item in manifest["furnitureItems"] for frame in (item, item["outline"])]
+    assets += [frame for find in manifest.get("finds", []) for frame in (find, find["outline"])]
     assets += [frame for room in manifest["rooms"] for frame in room["decoys"]]
     assets += [room["props"] for room in manifest["rooms"]]
     results = []

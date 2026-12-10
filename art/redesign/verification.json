@@ -1,5 +1,5 @@
 {
-  "assets": 97,
+  "assets": 187,
   "characterFrames": 44,
   "results": [
     {
@@ -425,6 +425,456 @@
     {
       "png": "sprites/furniture-items/spool-outline.png",
       "bytes": 164,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-mint.png",
+      "bytes": 615,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-mint-outline.png",
+      "bytes": 170,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-milk.png",
+      "bytes": 579,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-milk-outline.png",
+      "bytes": 168,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-compass.png",
+      "bytes": 687,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-compass-outline.png",
+      "bytes": 172,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-fish.png",
+      "bytes": 539,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-fish-outline.png",
+      "bytes": 175,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-honey.png",
+      "bytes": 728,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-honey-outline.png",
+      "bytes": 167,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-cookies.png",
+      "bytes": 697,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-cookies-outline.png",
+      "bytes": 162,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-vitamin.png",
+      "bytes": 564,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-vitamin-outline.png",
+      "bytes": 162,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-tea.png",
+      "bytes": 607,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-tea-outline.png",
+      "bytes": 171,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-spoon.png",
+      "bytes": 508,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-spoon-outline.png",
+      "bytes": 172,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-pan.png",
+      "bytes": 519,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-pan-outline.png",
+      "bytes": 169,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-board.png",
+      "bytes": 679,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-board-outline.png",
+      "bytes": 167,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-grinder.png",
+      "bytes": 645,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-grinder-outline.png",
+      "bytes": 172,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-lid.png",
+      "bytes": 528,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-lid-outline.png",
+      "bytes": 159,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-pot.png",
+      "bytes": 721,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-pot-outline.png",
+      "bytes": 163,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-towel.png",
+      "bytes": 706,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/kitchen-towel-outline.png",
+      "bytes": 174,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-cinnamon.png",
+      "bytes": 522,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-cinnamon-outline.png",
+      "bytes": 169,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-jam.png",
+      "bytes": 710,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-jam-outline.png",
+      "bytes": 162,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-hourglass.png",
+      "bytes": 623,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-hourglass-outline.png",
+      "bytes": 165,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-cheese.png",
+      "bytes": 637,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-cheese-outline.png",
+      "bytes": 177,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-driedfish.png",
+      "bytes": 413,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-driedfish-outline.png",
+      "bytes": 153,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-pickles.png",
+      "bytes": 607,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-pickles-outline.png",
+      "bytes": 143,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-vitamin.png",
+      "bytes": 614,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-vitamin-outline.png",
+      "bytes": 175,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-mill.png",
+      "bytes": 690,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-mill-outline.png",
+      "bytes": 157,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-tray.png",
+      "bytes": 554,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-tray-outline.png",
+      "bytes": 163,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-can.png",
+      "bytes": 631,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-can-outline.png",
+      "bytes": 190,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-rollingpin.png",
+      "bytes": 499,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-rollingpin-outline.png",
+      "bytes": 153,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-basket.png",
+      "bytes": 729,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-basket-outline.png",
+      "bytes": 162,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-tin.png",
+      "bytes": 604,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-tin-outline.png",
+      "bytes": 147,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-tongs.png",
+      "bytes": 519,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-tongs-outline.png",
+      "bytes": 135,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-cloth.png",
+      "bytes": 602,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/pantry-cloth-outline.png",
+      "bytes": 173,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-mouse.png",
+      "bytes": 599,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-mouse-outline.png",
+      "bytes": 168,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-honey.png",
+      "bytes": 631,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-honey-outline.png",
+      "bytes": 156,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-telescope.png",
+      "bytes": 665,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-telescope-outline.png",
+      "bytes": 199,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-sausage.png",
+      "bytes": 529,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-sausage-outline.png",
+      "bytes": 175,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-sourcream.png",
+      "bytes": 617,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-sourcream-outline.png",
+      "bytes": 161,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-apples.png",
+      "bytes": 530,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-apples-outline.png",
+      "bytes": 163,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-vitamin.png",
+      "bytes": 579,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-vitamin-outline.png",
+      "bytes": 141,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-book.png",
+      "bytes": 737,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-book-outline.png",
+      "bytes": 176,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-lantern.png",
+      "bytes": 610,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-lantern-outline.png",
+      "bytes": 183,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-doll.png",
+      "bytes": 751,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-doll-outline.png",
+      "bytes": 172,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-glasses.png",
+      "bytes": 456,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-glasses-outline.png",
+      "bytes": 187,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-frame.png",
+      "bytes": 460,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-frame-outline.png",
+      "bytes": 158,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-block.png",
+      "bytes": 631,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-block-outline.png",
+      "bytes": 161,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-figurine.png",
+      "bytes": 710,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-figurine-outline.png",
+      "bytes": 165,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-keys.png",
+      "bytes": 686,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/finds/attic-keys-outline.png",
+      "bytes": 214,
       "checks_passed": true
     },
     {
