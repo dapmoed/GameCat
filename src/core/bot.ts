@@ -3,7 +3,7 @@
  *
  * «Пассивная» ест ближайшего и не разбирает ядовитых. «Осторожная» ядовитых
  * не ест, берёт предметы и пользуется криком. «Человекоподобная» реагирует
- * не сразу, промахивается и замечает половину предметов.
+ * не сразу, промахивается и проверяет декор наугад.
  */
 import type { GameState } from './state';
 import type { EnemyState, ItemState } from './state';
@@ -56,6 +56,7 @@ export function botActions(
   state: GameState,
   strategy: BotStrategy = 'careful',
   limit: number = TARGET_LIMIT,
+  checkedDecor?: ReadonlySet<number>,
 ): BotAction[] {
   if (state.phase === 'upgrade') {
     const offer = offerUpgrades(state);
@@ -88,9 +89,9 @@ export function botActions(
     actions.push({ type: 'target', enemyId: enemy.id });
   }
 
-  // Предметы: пассивный бот их не замечает, человекоподобный — половину.
-  if (strategy !== 'passive' && state.cat.hunger < HUNGRY_AT) {
-    const item = nearestItem(state);
+  // Осторожный пользуется контуром под мышью, человекоподобный пробует вслепую.
+  if (state.phase === 'fight' && strategy !== 'passive' && state.cat.hunger < HUNGRY_AT) {
+    const item = nearestItem(state, strategy, checkedDecor);
     if (item && wantsItem(state, strategy)) {
       actions.push({ type: 'item', itemId: item.id });
     }
@@ -150,9 +151,15 @@ function pickEnemies(state: GameState, strategy: BotStrategy, limit: number): En
   return chosen.slice(0, limit);
 }
 
-/** Ближайший предмет, который уже можно взять. */
-function nearestItem(state: GameState): ItemState | null {
-  const visible = state.items.filter((item) => !item.taken && item.appearsAt <= state.time);
+/** На ощупь бот пропускает вещи, которые уже проверил. */
+function nearestItem(
+  state: GameState,
+  strategy: BotStrategy,
+  checkedDecor?: ReadonlySet<number>,
+): ItemState | null {
+  const visible = state.items.filter(({ id }) =>
+    strategy === 'careful' ? state.itemRewards[id] !== undefined : !checkedDecor?.has(id),
+  );
   if (visible.length === 0) return null;
   return visible.reduce((best, item) =>
     distance(item.x, item.y, state.cat.x, state.cat.y) <

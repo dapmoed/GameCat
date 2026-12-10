@@ -11,7 +11,9 @@ export type EffectKind =
   | 'room'
   | 'yell'
   | 'laser'
-  | 'hurt';
+  | 'hurt'
+  | 'pickup'
+  | 'itemBuff';
 
 export const EFFECTS = {
   /** Укус или попадание снаряда: вспышка в точке. */
@@ -30,4 +32,7 @@ export const EFFECTS = {
   laser: 0.35,
   /** Кот получил урон. */
   hurt: 0.4,
+  /** Подпись после подбора и после получения баффа. */
+  pickup: 1.65,
+  itemBuff: 1.65,
 } as const;

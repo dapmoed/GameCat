@@ -44,39 +44,41 @@ describe('бот', () => {
     expect(action).toEqual({ type: 'target', enemyId: mouse.id });
   });
 
-  it('бот берёт предмет, когда голоден', () => {
+  it('осторожный бот по наведению оставляет декор и берёт полезную вещь', () => {
     const state = createGameState(1);
-    startWave(state, 1);
+    state.phase = 'fight';
     state.cat.hunger = 20;
-    state.items.push({
-      id: 99,
-      kind: 'fish',
-      room: 'kitchen',
-      x: SCREEN.catX + 200,
-      y: SCREEN.catY,
-      appearsAt: 0,
-      taken: false,
-    });
-    const action = botInput(state, 'careful');
-    expect(action).toEqual({ type: 'item', itemId: 99 });
+    state.items = [
+      { id: 98, sprite: 'plate', room: 'kitchen', x: 100, y: 480 },
+      { id: 99, sprite: 'plate', room: 'kitchen', x: 55, y: 480 },
+    ];
+    state.itemRewards[99] = 'fish';
+    expect(botInput(state, 'careful')).toEqual({ type: 'item', itemId: 99 });
   });
 
-  it('пассивный бот предметы не берёт', () => {
-    const state = createGameState(1);
-    startWave(state, 1);
+  it('человекоподобный бот проверяет декор только один раз', () => {
+    const state = createGameState(7);
+    state.phase = 'fight';
     state.cat.hunger = 20;
-    spawnEnemy(state, 'mouse', SCREEN.catX + 200, SCREEN.catY);
-    state.items.push({
-      id: 99,
-      kind: 'fish',
-      room: 'kitchen',
-      x: SCREEN.catX + 200,
-      y: SCREEN.catY,
-      appearsAt: 0,
-      taken: false,
-    });
-    const action = botInput(state, 'passive');
-    expect(action?.type).toBe('target');
+    state.items = [
+      { id: 98, sprite: 'plate', room: 'kitchen', x: 100, y: 480 },
+      { id: 99, sprite: 'plate', room: 'kitchen', x: 55, y: 480 },
+    ];
+    state.itemRewards[99] = 'fish';
+    const first = botActions(state, 'human', 3).find(({ type }) => type === 'item');
+    expect(first).toEqual({ type: 'item', itemId: 98 });
+    state.rng = 7;
+    const after = botActions(state, 'human', 3, new Set([98])).find(({ type }) => type === 'item');
+    expect(after).toEqual({ type: 'item', itemId: 99 });
+  });
+
+  it('пассивный бот оставляет вещи на месте', () => {
+    const state = createGameState(1);
+    state.phase = 'fight';
+    state.cat.hunger = 20;
+    state.items = [{ id: 99, sprite: 'plate', room: 'kitchen', x: 55, y: 480 }];
+    state.itemRewards[99] = 'fish';
+    expect(botInput(state, 'passive')).toBeNull();
   });
 
   it('бот выбирает улучшение, когда волна пройдена', () => {

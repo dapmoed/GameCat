@@ -9,18 +9,17 @@
  * на экране нет ни сглаживания, ни полупрозрачных краёв.
  */
 import type { DrawCtx } from '../render/draw';
-import { drawRoom, drawFurnitureBand, drawDecoy, DECOY_VARIANTS } from '../render/rooms';
-import { roomNoise } from '../art/rooms';
+import { drawRoom, drawFurnitureBand } from '../render/rooms';
 import { drawEnemy } from '../render/enemies';
 import type { EnemyDir } from '../render/enemies';
-import { drawItem } from '../render/items';
+import { drawFurnitureItem } from '../render/items';
 import { drawCat } from '../render/cat';
 import type { CatPose } from '../render/cat';
 import { drawSprite, drawSpriteAnchored } from '../render/pixels';
 import type { GameState } from '../core/state';
 import type { EnemyState } from '../core/state';
-import type { RoomId } from '../config/rooms';
-import { SCREEN } from '../config/screen';
+import { HUD, SCREEN } from '../config/screen';
+import { EFFECTS } from '../config/effects';
 import { ENEMIES } from '../config/enemies';
 import { ABILITIES } from '../config/abilities';
 import { hasAbility } from '../core/abilities';
@@ -28,7 +27,7 @@ import { behindEdge } from '../core/placement';
 import { effectiveBallRange } from '../core/upgrades';
 import { PALETTE } from '../config/palette';
 import { hasEffect } from './effects';
-import type { EffectList } from './effects';
+import type { Effect, EffectList } from './effects';
 import {
   ballMarkSprite,
   biteSprite,
@@ -46,35 +45,15 @@ import { drawTexture } from '../redesign/draw';
 /** Ширина луча лазера, логические пиксели. */
 const BEAM = 2;
 
-/** Сколько обманок лежит рядом со скрытым предметом. */
-const DECOY_COUNT = 3;
-
-/** Радиус, на котором обманки лежат вокруг предмета, логические пиксели. */
-const DECOY_RING = 30;
-
 /** Рисует весь кадр партии. */
 export function drawFrame(
   ctx: DrawCtx,
   state: GameState,
   time: number,
   effects: EffectList = [],
+  highlightedItem: number | null = null,
 ): void {
   drawRoom(ctx, state.wave.room, SCREEN.width, SCREEN.height);
-
-  // Обманки лежат вокруг скрытых предметов (дизайн 6.4): предмет должен
-  // теряться среди мусора на полу, а не стоять на чистом месте.
-  for (const item of state.items) {
-    if (item.taken || item.appearsAt > state.time) continue;
-    drawDecoysNear(ctx, state.wave.room, item.x, item.y, item.id);
-  }
-
-  for (const item of state.items) {
-    if (item.taken || item.appearsAt > state.time) continue;
-    ctx.save();
-    ctx.translate(item.x, item.y);
-    drawItem(ctx, item.kind, item.room, time);
-    ctx.restore();
-  }
 
   drawTargetHints(ctx, state, time);
   drawBallMarkers(ctx, state);
@@ -98,44 +77,15 @@ export function drawFrame(
   // выходит из-под шкафа, остаётся за ней. Кот и клубок рисуются поверх
   // мебели: их всегда видно.
   drawFurnitureBand(ctx, state.wave.room, SCREEN.width, SCREEN.height);
+  for (const item of state.items) {
+    drawFurnitureItem(ctx, item.sprite, item.x, item.y, item.id === highlightedItem);
+  }
 
   drawCatAt(ctx, state, time, effects);
 
   for (const enemy of attackers) drawEnemyAt(ctx, enemy, state, time);
 
   drawEffects(ctx, state, time, effects);
-}
-
-/**
- * Обманки вокруг скрытого предмета.
- *
- * Места обманок считаются от номера предмета через детерминированный шум:
- * рисунок не должен дрожать от кадра к кадру, иначе предмет выдавал бы себя
- * движением мусора вокруг.
- *
- * @param ctx холст
- * @param room комната, от которой зависят цвета обманок
- * @param x центр предмета
- * @param y центр предмета
- * @param id номер предмета: по нему места обманок всегда одни и те же
- */
-function drawDecoysNear(
-  ctx: DrawCtx,
-  room: RoomId,
-  x: number,
-  y: number,
-  id: number,
-): void {
-  const count = DECOY_VARIANTS[room];
-  for (let i = 0; i < DECOY_COUNT; i++) {
-    const angle = roomNoise('decoyPlace', id * 4 + i) * Math.PI * 2;
-    const radius = DECOY_RING * (0.55 + roomNoise('decoyPlace', id * 4 + i + 64) * 0.75);
-    const variant = Math.floor(roomNoise('decoyPlace', id * 4 + i + 128) * count) % count;
-    ctx.save();
-    ctx.translate(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius * 0.7);
-    drawDecoy(ctx, room, variant);
-    ctx.restore();
-  }
 }
 
 /** Направление врага: четыре нарисованных направления, без поворота. */
@@ -274,10 +224,36 @@ function drawBeam(ctx: DrawCtx, x1: number, y1: number, x2: number, y2: number):
   ctx.globalAlpha = base;
 }
 
+/** Подпись остаётся внутри поля, даже если вещь стоит у боковой стены. */
+function drawPickup(ctx: DrawCtx, effect: Effect, remaining: number): void {
+  const text = effect.text ?? '';
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, remaining / 0.3);
+  if (effect.kind === 'itemBuff' && remaining > EFFECTS.itemBuff - 0.25) {
+    const sparkle = getTexture(EXTRAS.glint);
+    if (sparkle) drawTexture(ctx, sparkle, effect.x, effect.y);
+  }
+  ctx.font = 'bold 22px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const halfWidth = Math.ceil(ctx.measureText(text).width / 2) + 10;
+  const x = Math.max(halfWidth + 6, Math.min(SCREEN.width - halfWidth - 6, effect.x));
+  const y = effect.y - 36 > HUD.hint.y + HUD.hint.h + 16 ? effect.y - 36 : effect.y + 36;
+  ctx.fillStyle = PALETTE.hud.text;
+  ctx.fillRect(x - halfWidth, y - 16, halfWidth * 2, 32);
+  ctx.fillStyle = effect.kind === 'itemBuff' ? PALETTE.effects.buff : PALETTE.hud.panel;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
 /** Рисует эффекты поверх картинки. */
 function drawEffects(ctx: DrawCtx, state: GameState, time: number, effects: EffectList): void {
   for (const effect of effects) {
     if (effect.until <= time) continue;
+
+    if (effect.kind === 'pickup' || effect.kind === 'itemBuff') {
+      drawPickup(ctx, effect, effect.until - time);
+    }
 
     if (effect.kind === 'bite') {
       const alpha = (effect.until - time) / 0.25;

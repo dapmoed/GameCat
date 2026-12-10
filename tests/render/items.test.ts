@@ -6,7 +6,7 @@
  * моменты, что и раньше.
  */
 import { describe, it, expect, beforeEach } from 'vitest';
-import { drawItem, ITEM_BOX } from '../../src/render/items';
+import { drawFurnitureItem, drawItem, ITEM_BOX } from '../../src/render/items';
 import { ITEMS } from '../../src/config/items';
 import { ROOM_IDS } from '../../src/config/rooms';
 import { SCREEN } from '../../src/config/screen';
@@ -132,5 +132,24 @@ describe('скрытые предметы', () => {
       const kinds = ITEMS.filter((item) => item.rooms.includes(room));
       expect(kinds.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('вещи B1', () => {
+  beforeEach(() => stubArt());
+
+  it('контур — отдельный кадр того же спрайта', () => {
+    const r = createRecorder();
+    drawFurnitureItem(r.ctx, 'plate', 400, 800, true);
+    expect(r.images.map(({ path }) => path)).toEqual([
+      'sprites/furniture-items/plate-outline.png',
+      'sprites/furniture-items/plate.png',
+    ]);
+  });
+
+  it('обычная вещь рисуется без контура и подсказок', () => {
+    const r = createRecorder();
+    drawFurnitureItem(r.ctx, 'plate', 400, 800, false);
+    expect(r.images.map(({ path }) => path)).toEqual(['sprites/furniture-items/plate.png']);
   });
 });

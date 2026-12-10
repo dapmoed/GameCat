@@ -8,7 +8,9 @@ import {
   effectLeft,
   hasEffect,
   pruneEffects,
+  pickupText,
 } from '../../src/game/effects';
+import { ITEMS } from '../../src/config/items';
 import { EFFECTS } from '../../src/config/effects';
 import type { EffectList } from '../../src/game/effects';
 
@@ -41,6 +43,18 @@ describe('эффекты', () => {
     addEffect(effects, 'miss', 0);
     pruneEffects(effects, 10);
     expect(effects).toHaveLength(0);
+  });
+
+  it('быстрые подборы показывают обе подписи', () => {
+    const effects: EffectList = [];
+    addEffect(effects, 'pickup', 0, { x: 10, text: 'Рыбка' });
+    addEffect(effects, 'pickup', 0.1, { x: 90, text: 'Витаминка' });
+    expect(effects.map(({ x, text }) => [x, text])).toEqual([[10, 'Рыбка'], [90, 'Витаминка']]);
+  });
+
+  it('бафф раскрывает название, множитель и длительность', () => {
+    const reward = ITEMS.find(({ kind }) => kind === 'catnip')!;
+    expect(pickupText(reward, 0, 0)).toBe('Разгон ×2 · 8 с');
   });
 
   it('у эффекта есть точка и текст', () => {

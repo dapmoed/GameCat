@@ -158,6 +158,40 @@ def export(image, filename, pivot, source):
     }
 
 
+def outline_sprite(image):
+    """One opaque art pixel along the alpha silhouette."""
+    alpha = image.getchannel("A")
+    outline = Image.new("RGBA", image.size)
+    for y in range(1, image.height - 1):
+        for x in range(1, image.width - 1):
+            if alpha.getpixel((x, y)):
+                continue
+            if any(alpha.getpixel(point) for point in
+                   ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))):
+                outline.putpixel((x, y), (231, 210, 163, 255))
+    return outline
+
+
+def furniture_items():
+    source = "source/furniture-items.png"
+    sheet = Image.open(ROOT / source).convert("RGBA")
+    names = {
+        "plate": "Тарелка", "cup": "Кружка", "jar": "Банка",
+        "sack": "Мешочек", "box": "Коробка", "spool": "Катушка",
+    }
+    size = 24
+    if sheet.size != (size * len(names), size):
+        raise ValueError(f"Unexpected furniture item sheet size: {sheet.size}")
+    entries = []
+    for index, (key, name) in enumerate(names.items()):
+        image = sheet.crop((index * size, 0, (index + 1) * size, size))
+        filename = f"sprites/furniture-items/{key}"
+        base = export(image, f"{filename}.png", (12, 12), source)
+        outline = export(outline_sprite(image), f"{filename}-outline.png", (12, 12), source)
+        entries.append({**base, "id": key, "name": name, "outline": outline})
+    return entries
+
+
 def tinted(image, color):
     rgb = image.convert("RGB")
     # Blend toward room colors while keeping highlights and the silhouette.
@@ -343,6 +377,7 @@ def verify(manifest):
     assets = [f for character in (*manifest["cats"], *manifest["enemies"]) for f in character["frames"]]
     assets += [*manifest["items"], *manifest["extras"], *manifest["rooms"]]
     assets += [frame for item in manifest["items"] for frame in item["variants"]]
+    assets += [frame for item in manifest["furnitureItems"] for frame in (item, item["outline"])]
     assets += [frame for room in manifest["rooms"] for frame in room["decoys"]]
     assets += [room["props"] for room in manifest["rooms"]]
     results = []
@@ -395,6 +430,7 @@ def build():
         "logicalSize": list(SIZE), "filter": "nearest",
         "provenance": "Сгенерировано встроенным OpenAI ImageGen для GameCat. "
                       "Подготовка кадров и обманок выполнена локально. "
+                      "Вещи на мебели нарисованы для GameCat на пиксельной сетке. "
                       "Сторонние спрайты и готовые наборы не использовались.",
         "cats": [], "enemies": [], "items": [], "extras": [], "rooms": [],
     }
@@ -435,6 +471,8 @@ def build():
             variants.append({**asset, "id": room, "name": ROOMS[room][0]})
         manifest["items"].append({**base, "id": key, "name": name, "variants": variants})
     atlas(manifest["items"], 3, "sheets/items.png")
+
+    manifest["furnitureItems"] = furniture_items()
 
     extras = [
         ("yarn", "Клубок", items[9]),

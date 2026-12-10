@@ -5,7 +5,7 @@
  * переводит нажатия в действия правил. Шаг симуляции фиксированный (1/60 с),
  * а кадр браузера копит время и делает целое число шагов.
  */
-import type { GameState } from '../core/state';
+import type { GameState, Vec } from '../core/state';
 import { createGameState } from '../core/state';
 import type { EnemyKind } from '../config/enemies';
 import { WAVES } from '../config/waves';
@@ -20,11 +20,11 @@ import { setDifficulty } from '../core/difficulty';
 import { SCREEN } from '../config/screen';
 import { ROOM_NAMES } from '../config/rooms';
 import { fitCanvas, fitScreen } from '../render/canvas';
-import { hitTest, pointerToLogical } from './input';
+import { hitTest, hoveredItemId, pointerToLogical } from './input';
 import { drawFrame } from './render';
 import { hudModel, drawHud } from './hud';
 import type { HudModel } from './hud';
-import { drawHelpCard, helpCard, HELP_TIME } from './help';
+import { drawHelpCard, helpCard, helpCardCovers, HELP_TIME } from './help';
 import type { HelpCard } from './help';
 import { drawScreen, screenHit, screenModel, screenButtonRect, screenCardRect } from './screens';
 import type { ScreenModel } from './screens';
@@ -36,7 +36,7 @@ import { loadSettings, saveSettings } from './settings';
 import { clearRecord, loadRecord, saveRecord } from './record';
 import { scoreBreakdown } from '../core/score';
 import { menuOptionId, settingsAfterOption } from './menu';
-import { addEffect, pruneEffects } from './effects';
+import { addEffect, pickupText, pruneEffects } from './effects';
 import type { EffectList } from './effects';
 import { detectEvents, eatenPlace, takeSnapshot } from './events';
 import type { GameEvent, Snapshot } from './events';
@@ -166,6 +166,7 @@ export class App {
     score: null,
   };
 
+  private mousePoint: Vec | null = null;
   private scale = 1;
   private accumulator = 0;
   private lastFrame = 0;
@@ -203,6 +204,7 @@ export class App {
    * на полпикселя экрана, и края спрайтов становились полупрозрачными.
    */
   resize(): void {
+    this.mousePoint = null;
     const fit = fitScreen(window.innerWidth, window.innerHeight);
     this.scale = fit.scale;
 
@@ -352,7 +354,11 @@ export class App {
     const ctx = this.ctx;
     ctx.save();
 
-    drawFrame(ctx, this.state, this.state.time, this.effects);
+    const pointer = this.mousePoint;
+    const highlighted = pointer && !this.settingsOpen && !this.paused && !this.itemCovered(pointer.x, pointer.y)
+      ? hoveredItemId(this.state, pointer.x, pointer.y)
+      : null;
+    drawFrame(ctx, this.state, this.state.time, this.effects, highlighted);
 
     // Шкалы принадлежат партии, а партии ещё нет: до старта показывать
     // «Волна 1» и «Убито 0 из 3» значит показывать то, чего не было. Пока
@@ -416,11 +422,21 @@ export class App {
       return;
     }
     if (hit.type === 'item') {
+      if (this.itemCovered(x, y)) return;
       const item = state.items.find((entry) => entry.id === hit.itemId);
-      if (item) {
-        applyItem(state, item);
-        this.play('pickup');
+      if (!item) return;
+      const { hunger, health } = state.cat;
+      const reward = applyItem(state, item.id);
+      if (!reward) {
+        addEffect(this.effects, 'miss', state.time, { x: item.x, y: item.y });
+        return;
       }
+      this.play(reward.buff ? 'buff' : 'pickup');
+      addEffect(this.effects, reward.buff ? 'itemBuff' : 'pickup', state.time, {
+        x: item.x,
+        y: item.y,
+        text: pickupText(reward, Math.round(state.cat.hunger - hunger), Math.round(state.cat.health - health)),
+      });
       return;
     }
     if (hit.type === 'enemy') {
@@ -435,6 +451,10 @@ export class App {
       return;
     }
     addEffect(this.effects, 'miss', state.time, { x, y });
+  }
+
+  private itemCovered(x: number, y: number): boolean {
+    return this.helpCard !== null && helpCardCovers(x, y);
   }
 
   /**
@@ -655,6 +675,7 @@ export class App {
    */
   private bindInput(): void {
     const onPointer = (event: PointerEvent): void => {
+      if (event.pointerType !== 'mouse') this.mousePoint = null;
       const rect = this.canvas.getBoundingClientRect();
       const band = EDGE_BAND;
       if (
@@ -672,6 +693,11 @@ export class App {
       );
     };
     window.addEventListener('pointerdown', onPointer);
+    this.canvas.addEventListener('pointermove', (event) => {
+      if (event.pointerType !== 'mouse') return;
+      this.mousePoint = pointerToLogical(event.clientX, event.clientY, this.canvas.getBoundingClientRect(), this.scale);
+    });
+    this.canvas.addEventListener('pointerleave', () => { this.mousePoint = null; });
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;

@@ -15,7 +15,7 @@
 import raw from '../../art/redesign/manifest.json';
 import type { CatAge } from '../config/cat';
 import type { EnemyKind } from '../config/enemies';
-import type { ItemKind } from '../config/items';
+import type { ItemKind, ItemSprite } from '../config/items';
 import type { RoomId } from '../config/rooms';
 import type { CatPose } from '../art/sprites';
 
@@ -59,6 +59,12 @@ export interface ItemEntry extends Omit<FrameEntry, 'id'> {
   variants?: FrameEntry[];
 }
 
+/** Один бытовой спрайт и контур для наведения. */
+interface FurnitureItemEntry extends FrameEntry {
+  id: ItemSprite;
+  outline: FrameEntry;
+}
+
 /** Мелочь: клубок, знаки, блик, звёзды оглушения. */
 export interface ExtraEntry extends FrameEntry {}
 
@@ -84,6 +90,7 @@ export interface RedesignManifest {
   cats: CatEntry[];
   enemies: EnemyEntry[];
   items: ItemEntry[];
+  furnitureItems: FurnitureItemEntry[];
   extras: ExtraEntry[];
   rooms: RoomEntry[];
 }
@@ -136,6 +143,7 @@ const ENEMY_ENTRIES = new Map<string, EnemyEntry>(
   MANIFEST.enemies.map((enemy) => [enemy.id, enemy]),
 );
 const ITEM_ENTRIES = new Map<string, ItemEntry>(MANIFEST.items.map((item) => [item.id, item]));
+const FURNITURE_ITEM_ENTRIES = new Map(MANIFEST.furnitureItems.map((item) => [item.id, item]));
 const ROOM_ENTRIES = new Map<string, RoomEntry>(MANIFEST.rooms.map((room) => [room.id, room]));
 
 /** Все файлы пакета с их опорными точками: по этому списку грузятся картинки. */
@@ -155,6 +163,10 @@ for (const enemy of MANIFEST.enemies) for (const frame of enemy.frames) remember
 for (const item of MANIFEST.items) {
   remember(item);
   for (const variant of item.variants ?? []) remember(variant);
+}
+for (const item of MANIFEST.furnitureItems) {
+  remember(item);
+  remember(item.outline);
 }
 for (const extra of MANIFEST.extras) remember(extra);
 for (const room of MANIFEST.rooms) {
@@ -201,6 +213,12 @@ export function itemPath(kind: ItemKind, room: RoomId): string | undefined {
   if (!entry) return undefined;
   const variant = entry.variants?.find((one) => one.id === room);
   return variant?.png ?? entry.png;
+}
+
+/** Файл вещи на мебели или её отдельного контура. */
+export function furnitureItemPath(sprite: ItemSprite, outline = false): string | undefined {
+  const entry = FURNITURE_ITEM_ENTRIES.get(sprite);
+  return outline ? entry?.outline.png : entry?.png;
 }
 
 /**

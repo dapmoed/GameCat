@@ -117,19 +117,8 @@ export function effectiveBuffShare(state: GameState): number {
   return WAVES.buffShare + 0.25 * upgradeLevel(state, 'luck');
 }
 
-/**
- * Сколько скрытых предметов появляется за волну.
- *
- * Число предметов зависит от улучшения «Чутьё» и от сложности партии: на
- * лёгкой предметов на один больше, на сложной — на один меньше.
- */
+/** Сколько полезных вещей получит следующая волна. */
 export function effectiveItemsPerWave(state: GameState): number {
   const sense = upgradeLevel(state, 'sense');
-  const base = WAVES.itemsPerWave.min + sense + (WAVES.itemsPerWave.max - WAVES.itemsPerWave.min);
-  return Math.max(WAVES.itemsPerWave.min, base + difficultyItemsDelta(state.difficulty));
-}
-
-/** Насколько заметен блик предмета: улучшение «Чутьё». */
-export function effectiveGlintStrength(state: GameState): number {
-  return Math.pow(1.2, upgradeLevel(state, 'sense'));
+  return WAVES.itemsPerWave.rewards + difficultyItemsDelta(state.difficulty) + sense;
 }

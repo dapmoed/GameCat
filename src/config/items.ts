@@ -1,4 +1,4 @@
-/** Скрытые предметы в комнатах. Раздел дизайна 6.4. */
+/** Внешний вид вещей и содержимое находок. Раздел дизайна 6.4. */
 import type { BuffKind } from './enemies';
 import type { RoomId } from './rooms';
 
@@ -102,3 +102,53 @@ export const ITEMS: readonly ItemDef[] = [
     buff: null,
   },
 ];
+
+/** Вещь видна на мебели, её содержимое определяется отдельно. */
+export type ItemSprite = 'plate' | 'cup' | 'jar' | 'sack' | 'box' | 'spool';
+
+interface ItemSpot {
+  /** Центр кадра 24 × 24 в пикселях фона комнаты 270 × 480. */
+  x: number;
+  y: number;
+  sprites: readonly ItemSprite[];
+}
+
+/** Места на поверхностях. Запас нужен для пяти уровней «Чутья». */
+export const ITEM_SPOTS: Record<RoomId, readonly ItemSpot[]> = {
+  kitchen: [
+    { x: 182, y: 74, sprites: ['cup', 'plate'] }, // столешница
+    { x: 211, y: 124, sprites: ['cup'] }, // полка у плиты
+    { x: 31, y: 270, sprites: ['plate', 'cup'] }, // верх холодильника
+    { x: 216, y: 353, sprites: ['cup', 'plate'] }, // стол
+    { x: 197, y: 398, sprites: ['plate'] }, // табурет
+    { x: 149, y: 71, sprites: ['plate'] }, // столешница рядом со стопкой тарелок
+    { x: 246, y: 145, sprites: ['plate'] }, // плита
+    { x: 31, y: 128, sprites: ['plate'] }, // полка с фруктами
+    { x: 29, y: 172, sprites: ['cup'] }, // полка с книгами
+    { x: 29, y: 211, sprites: ['plate', 'cup'] }, // полка с банками
+  ],
+  pantry: [
+    { x: 30, y: 93, sprites: ['jar'] }, // верхняя боковая полка
+    { x: 29, y: 197, sprites: ['sack'] }, // край ящика
+    { x: 245, y: 275, sprites: ['jar', 'sack'] }, // полка
+    { x: 248, y: 320, sprites: ['sack', 'jar'] }, // нижняя полка
+    { x: 190, y: 372, sprites: ['sack', 'jar'] }, // стол с весами
+    { x: 26, y: 142, sprites: ['jar'] }, // полка с банкой
+    { x: 27, y: 245, sprites: ['sack'] }, // край ящика с овощами
+    { x: 45, y: 387, sprites: ['jar'] }, // левый стол
+    { x: 241, y: 123, sprites: ['jar'] }, // полка с банками
+    { x: 246, y: 228, sprites: ['sack'] }, // корзина
+  ],
+  attic: [
+    { x: 33, y: 181, sprites: ['spool', 'box'] }, // столик с салфеткой
+    { x: 36, y: 263, sprites: ['box', 'spool'] }, // полка с поездом
+    { x: 245, y: 242, sprites: ['box', 'spool'] }, // верх правой тумбы
+    { x: 184, y: 376, sprites: ['spool', 'box'] }, // швейный стол
+    { x: 238, y: 435, sprites: ['box'] }, // табурет
+    { x: 115, y: 43, sprites: ['box'] }, // крышка сундука
+    { x: 33, y: 116, sprites: ['spool'] }, // полка с кувшином
+    { x: 31, y: 314, sprites: ['box'] }, // полка с игрушками
+    { x: 243, y: 294, sprites: ['spool', 'box'] }, // правая полка
+    { x: 225, y: 374, sprites: ['spool'] }, // у швейной машинки
+  ],
+};

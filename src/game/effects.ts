@@ -6,6 +6,7 @@
  * когда время вышло.
  */
 import type { EffectKind } from '../config/effects';
+import type { ItemDef } from '../config/items';
 import { EFFECTS } from '../config/effects';
 
 /** Один эффект. */
@@ -32,7 +33,8 @@ export function addEffect(
   options: { x?: number; y?: number; text?: string } = {},
 ): void {
   const until = now + EFFECTS[kind];
-  const existing = effects.find((effect) => effect.kind === kind);
+  const separatePickup = kind === 'pickup' || kind === 'itemBuff';
+  const existing = separatePickup ? undefined : effects.find((effect) => effect.kind === kind);
   if (existing) {
     existing.until = Math.max(existing.until, until);
     if (options.x !== undefined) existing.x = options.x;
@@ -69,4 +71,21 @@ export function pruneEffects(effects: EffectList, now: number): void {
 /** Сколько секунд осталось до конца эффекта. */
 export function effectLeft(effect: Effect, now: number): number {
   return Math.max(0, effect.until - now);
+}
+
+/** Подпись раскрывает содержимое только после успешного подбора. */
+export function pickupText(item: ItemDef, hunger: number, health: number): string {
+  if (item.buff) {
+    const { kind, strength, duration } = item.buff;
+    const label = {
+      haste: `Разгон ×${strength}`,
+      full: 'Сытость не падает',
+      doubleXp: `Опыт ×${strength}`,
+    }[kind];
+    return `${label} · ${duration} с`;
+  }
+  if (item.health > 0) {
+    return health > 0 ? `+${health} к здоровью` : 'Здоровье полное';
+  }
+  return hunger > 0 ? `+${hunger} к сытости` : 'Кот сыт';
 }

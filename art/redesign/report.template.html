@@ -155,7 +155,7 @@
         <a href="#rooms">Локации</a>
         <a href="#cats">Кот</a>
         <a href="#enemies">Враги</a>
-        <a href="#items">Находки</a>
+        <a href="#furniture-items">Вещи на мебели</a>
         <a href="#files">Файлы и проверка</a>
       </nav>
     </header>
@@ -180,9 +180,16 @@
       </div>
       <div class="enemy-grid"></div>
     </section>
+    <section id="furniture-items">
+      <div class="section-heading">
+        <h2>Вещи на мебели</h2>
+        <p>Шесть игровых спрайтов и прозрачные накладки контура для наведения.</p>
+      </div>
+      <div class="object-grid furniture-items"></div>
+    </section>
     <section id="items">
       <div class="section-heading">
-        <h2>Скрытые предметы</h2>
+        <h2>Исходные спрайты находок</h2>
         <p>У девяти находок есть базовый цвет и оттенки для тех комнат, в которых они встречаются.</p>
       </div>
       <div class="object-grid"></div>
@@ -255,7 +262,12 @@
         <div class="tile-grid">${tiles(enemy.frames)}</div>
       </article>`).join("");
 
-    document.querySelector(".object-grid").innerHTML = art.items.map(item => `
+    document.querySelector(".furniture-items").innerHTML = art.furnitureItems.map(item => `
+      <article class="object-card"><h3>${item.name}</h3>
+        <div class="tile-grid">${tiles([{ ...item, name: "Спрайт" }, { ...item.outline, name: "Контур" }], true)}</div>
+      </article>`).join("");
+
+    document.querySelector("#items .object-grid").innerHTML = art.items.map(item => `
       <article class="object-card"><h3>${item.name}</h3>
         <div class="tile-grid">${tiles([{ ...item, name: "Базовый" }, ...item.variants], true)}</div>
       </article>`).join("");
@@ -268,7 +280,7 @@
     document.querySelector(".extras").innerHTML = tiles(art.extras, true);
     const transparentCount = art.cats.flatMap(cat => cat.frames).length
       + art.enemies.flatMap(enemy => enemy.frames).length + art.items.length
-      + art.items.flatMap(item => item.variants).length
+      + art.items.flatMap(item => item.variants).length + art.furnitureItems.length * 2
       + art.rooms.flatMap(room => room.decoys).length + art.extras.length;
     document.querySelector("#format-summary").textContent =
       `${transparentCount} отдельных PNG-спрайтов с прозрачным фоном и ${art.rooms.length} фона 270 × 480. На спрайтах края имеют альфу 0 или 255. Для увеличения используется ближайший сосед. ${art.provenance}`;

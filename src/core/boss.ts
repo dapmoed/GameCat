@@ -5,6 +5,7 @@
  * входит в формулу числа врагов. Победа — когда волна зачищена, включая
  * крысу; поражение — когда здоровье кота упало до нуля.
  */
+import { clearWaveItems } from './items';
 import type { EnemyState, GameState } from './state';
 import { WAVES } from '../config/waves';
 import { ENEMIES } from '../config/enemies';
@@ -60,6 +61,7 @@ export function spawnBoss(state: GameState): EnemyState {
 export function checkOutcome(state: GameState): Outcome {
   if (isDead(state)) {
     state.phase = 'lost';
+    clearWaveItems(state);
     // Причина гибели записывается в партию: от неё зависит штраф за яд в
     // очках, и она же показывается в отчёте прогона.
     state.stats.deathCause = deathCause(state);

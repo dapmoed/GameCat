@@ -13,7 +13,7 @@ import { WAVES } from '../config/waves';
 import type { RoomId } from '../config/rooms';
 import { ROOM_NAMES } from '../config/rooms';
 import { spawnEnemy } from './enemies';
-import { spawnItemsForWave } from './items';
+import { clearWaveItems, spawnItemsForWave } from './items';
 import { effectiveBuffShare as buffShare } from './upgrades';
 import { bossAlive, shouldSpawnBoss, spawnBoss } from './boss';
 import { randomSpawnPlace } from './placement';
@@ -116,6 +116,7 @@ export function startWave(state: GameState, wave: number): void {
     composition: waveComposition(state, wave),
   };
   state.phase = 'intro';
+  spawnItemsForWave(state);
   state.stats.poisonEatenInWave = 0;
 }
 
@@ -140,7 +141,6 @@ export function updateWaves(state: GameState, dt: number): void {
       state.phase = 'fight';
       // Первый враг появляется сразу, дальше — через интервал волны.
       state.wave.nextSpawnIn = 0;
-      spawnItemsForWave(state, state.wave.number);
     }
     return;
   }
@@ -159,6 +159,7 @@ export function updateWaves(state: GameState, dt: number): void {
     // Волна пройдена: её номер идёт в счёт очков. Счётчик растёт один раз на
     // волну: фаза меняется, и волна больше не проверяется.
     state.stats.wavesCleared += 1;
+    clearWaveItems(state);
     state.phase = state.wave.number >= WAVES.total ? 'won' : 'upgrade';
   }
 }

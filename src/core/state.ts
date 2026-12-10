@@ -5,7 +5,7 @@
 import type { CatAge } from '../config/cat';
 import type { EnemyKind } from '../config/enemies';
 import type { BuffKind } from '../config/enemies';
-import type { ItemKind } from '../config/items';
+import type { ItemKind, ItemSprite } from '../config/items';
 import type { FurnitureEdge, RoomId } from '../config/rooms';
 import type { DifficultyId } from '../config/difficulty';
 import { DEFAULT_DIFFICULTY } from '../config/difficulty';
@@ -134,21 +134,11 @@ export interface ProjectileState {
   targetId: number | null;
 }
 
-/** Состояние скрытого предмета. */
-export interface ItemState {
-  /** Номер предмета в партии. */
+/** Вещь на мебели. Её вид не определяет содержимое. */
+export interface ItemState extends Vec {
   id: number;
-  /** Вид предмета. */
-  kind: ItemKind;
-  /** Комната, где предмет лежит. */
+  sprite: ItemSprite;
   room: RoomId;
-  /** Позиция. */
-  x: number;
-  y: number;
-  /** Игровое время, когда предмет появляется. */
-  appearsAt: number;
-  /** Предмет уже взят. */
-  taken: boolean;
 }
 
 /** Состояние волны. */
@@ -228,6 +218,8 @@ export interface GameState {
   projectiles: ProjectileState[];
   /** Предметы. */
   items: ItemState[];
+  /** Содержимое подбираемых вещей по ID. */
+  itemRewards: Partial<Record<number, ItemKind>>;
   /** Волна. */
   wave: WaveState;
   /** Уровни улучшений по идентификатору. */
@@ -295,6 +287,7 @@ export function createGameState(seed: number, difficulty: DifficultyId = DEFAULT
     enemies: [],
     projectiles: [],
     items: [],
+    itemRewards: {},
     wave: {
       number: 1,
       room: 'kitchen',

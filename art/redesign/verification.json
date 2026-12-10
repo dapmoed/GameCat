@@ -1,5 +1,5 @@
 {
-  "assets": 85,
+  "assets": 97,
   "characterFrames": 44,
   "results": [
     {
@@ -365,6 +365,66 @@
     {
       "png": "sprites/items/sourCream-attic.png",
       "bytes": 651,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/furniture-items/plate.png",
+      "bytes": 287,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/furniture-items/plate-outline.png",
+      "bytes": 147,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/furniture-items/cup.png",
+      "bytes": 316,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/furniture-items/cup-outline.png",
+      "bytes": 165,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/furniture-items/jar.png",
+      "bytes": 271,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/furniture-items/jar-outline.png",
+      "bytes": 132,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/furniture-items/sack.png",
+      "bytes": 294,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/furniture-items/sack-outline.png",
+      "bytes": 172,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/furniture-items/box.png",
+      "bytes": 242,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/furniture-items/box-outline.png",
+      "bytes": 149,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/furniture-items/spool.png",
+      "bytes": 326,
+      "checks_passed": true
+    },
+    {
+      "png": "sprites/furniture-items/spool-outline.png",
+      "bytes": 164,
       "checks_passed": true
     },
     {

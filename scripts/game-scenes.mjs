@@ -6,7 +6,7 @@
  * спрайты, шкалы, экраны и их порядок слоёв.
  *
  * Список сцен — из приёмки шага 4: враг у мебели, враг возле шкал, обычная и
- * ядовитая мыши рядом, скрытый предмет среди обманок, бросок кота, попадание по
+ * ядовитая мыши рядом, вещи на мебели, бросок кота, попадание по
  * боссу, выбор улучшения и финальные экраны.
  */
 import { mkdir } from 'node:fs/promises';
@@ -70,11 +70,11 @@ const SCENES = [
     expect: 'рядом 2 врага',
   },
   {
-    id: 'hidden-item',
-    title: 'скрытый предмет среди обманок',
+    id: 'furniture-items',
+    title: 'вещи на мебели',
     code: `s.items = [
-      { id: 1, kind: "fish", room: "kitchen", x: 200, y: 620, appearsAt: 0, taken: false },
-      { id: 2, kind: "milk", room: "kitchen", x: 300, y: 700, appearsAt: 0, taken: false },
+      { id: 1, sprite: "plate", room: "kitchen", x: 394, y: 796 },
+      { id: 2, sprite: "cup", room: "kitchen", x: 432, y: 706 },
     ];`,
     expect: 'предметов 2',
   },
@@ -195,6 +195,7 @@ async function applyScene(page, scene) {
       s.wave.total = 9;
       s.enemies = [];
       s.items = [];
+      s.itemRewards = {};
       s.projectiles = [];
       s.cat.x = 270;
       s.cat.y = 480;
@@ -202,8 +203,7 @@ async function applyScene(page, scene) {
       s.cat.lungePhase = 'idle';
       app.effects.length = 0;
 
-      // Справка о новом враге не должна висеть поверх сцены, и время стоит на
-      // моменте блика: скрытый предмет виден только в момент блика.
+      // Справка о новом враге не должна закрывать постановочную сцену.
       app.helpCard = null;
       app.helpUntil = 0;
       app.helpQueue = [];

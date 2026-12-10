@@ -17,6 +17,7 @@ import {
   decoyCount,
   decoyPath,
   enemyFramePath,
+  furnitureItemPath,
   itemPath,
   roomPath,
   roomPropsPath,
@@ -25,7 +26,7 @@ import { packFiles } from '../../src/redesign/loader';
 import { STAGE_ORDER } from '../../src/config/cat';
 import { CAT_POSES } from '../../src/art/sprites';
 import { ENEMY_KINDS } from '../../src/config/enemies';
-import { ITEMS } from '../../src/config/items';
+import { ITEMS, ITEM_SPOTS } from '../../src/config/items';
 import { ROOM_IDS } from '../../src/config/rooms';
 
 /** Результат проверки файлов пакета. */
@@ -64,6 +65,20 @@ describe('пакет редизайна', () => {
       for (const room of item.rooms) {
         expect(itemPath(item.kind, room), `${item.kind}/${room}`).toBeTruthy();
       }
+    }
+  });
+
+  it('для каждой вещи из раскладки есть спрайт и контур с одной привязкой', () => {
+    const sprites = new Set(Object.values(ITEM_SPOTS).flatMap((spots) => spots.flatMap(({ sprites }) => sprites)));
+    expect(MANIFEST.furnitureItems.map(({ id }) => id).sort()).toEqual([...sprites].sort());
+    for (const sprite of sprites) {
+      const base = furnitureItemPath(sprite);
+      const outline = furnitureItemPath(sprite, true);
+      expect(base).toBeTruthy();
+      expect(outline).toBeTruthy();
+      expect(assetSize(base!)).toEqual([24, 24]);
+      expect(assetSize(outline!)).toEqual([24, 24]);
+      expect(assetPivot(outline!)).toEqual(assetPivot(base!));
     }
   });
 

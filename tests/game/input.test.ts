@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { createGameState } from '../../src/core/state';
 import { spawnEnemy } from '../../src/core/enemies';
-import { hitTest, pointerToLogical } from '../../src/game/input';
+import { hitTest, hoveredItemId, pointerToLogical } from '../../src/game/input';
 import { HUD, SCREEN } from '../../src/config/screen';
 
 describe('координаты указателя', () => {
@@ -36,32 +36,39 @@ describe('попадание указателя', () => {
     expect(hit).toEqual({ type: 'enemy', enemyId: enemy.id });
   });
 
-  it('нажатие по предмету попадает в предмет', () => {
+  it('наведение и нажатие по вещи используют одну зону попадания', () => {
     const state = createGameState(1);
-    state.items.push({
-      id: 7,
-      kind: 'fish',
-      room: 'kitchen',
-      x: 200,
-      y: 700,
-      appearsAt: 0,
-      taken: false,
-    });
-    expect(hitTest(state, 205, 705)).toEqual({ type: 'item', itemId: 7 });
+    state.phase = 'fight';
+    state.items = [{ id: 7, sprite: 'plate', room: 'kitchen', x: 394, y: 796 }];
+    state.itemRewards[7] = 'fish';
+    expect(hitTest(state, 405, 800)).toEqual({ type: 'item', itemId: 7 });
+    expect(hoveredItemId(state, 405, 800)).toBe(7);
+    expect(hoveredItemId(state, 446, 800)).toBeNull();
   });
 
-  it('невидимый предмет не ловится', () => {
+  it('декор принимает тап без контура, а объявление волны блокирует ввод', () => {
     const state = createGameState(1);
-    state.items.push({
-      id: 7,
-      kind: 'fish',
-      room: 'kitchen',
-      x: 200,
-      y: 700,
-      appearsAt: 100,
-      taken: false,
-    });
-    expect(hitTest(state, 200, 700)).toEqual({ type: 'miss' });
+    state.phase = 'fight';
+    state.items = [{ id: 7, sprite: 'plate', room: 'kitchen', x: 394, y: 796 }];
+    expect(hitTest(state, 394, 796)).toEqual({ type: 'item', itemId: 7 });
+    expect(hoveredItemId(state, 394, 796)).toBeNull();
+    state.phase = 'intro';
+    state.itemRewards[7] = 'fish';
+    expect(hitTest(state, 394, 796)).toEqual({ type: 'miss' });
+    expect(hoveredItemId(state, 394, 796)).toBeNull();
+  });
+
+  it('враг перед мебелью имеет приоритет, а спрятавшийся за мебелью не перехватывает вещь', () => {
+    const state = createGameState(1);
+    state.phase = 'fight';
+    state.items = [{ id: 7, sprite: 'plate', room: 'kitchen', x: 388, y: 796 }];
+    state.itemRewards[7] = 'fish';
+    const enemy = spawnEnemy(state, 'mouse', 355, 796);
+    expect(hitTest(state, 360, 796)).toEqual({ type: 'enemy', enemyId: enemy.id });
+    expect(hoveredItemId(state, 360, 796)).toBeNull();
+    enemy.x = 388;
+    expect(hitTest(state, 388, 796)).toEqual({ type: 'item', itemId: 7 });
+    expect(hoveredItemId(state, 388, 796)).toBe(7);
   });
 
   it('нажатие на кота попадает в кота', () => {

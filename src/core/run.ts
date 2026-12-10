@@ -75,6 +75,8 @@ export interface RunSummary {
   upgrades: Record<string, number>;
   /** Средний счёт за партию. */
   averageScore: number;
+  /** Среднее число подобранных вещей. */
+  averageItemsUsed: number;
 }
 
 /** Шаг симуляции, с. */
@@ -102,6 +104,7 @@ export function runGame(
   const rng = gameRng(state);
   const maxSteps = Math.floor(maxSeconds / STEP);
   let nextThink = 0;
+  const checkedDecor = new Set<number>();
   const ageWaves: Partial<Record<CatAge, number>> = {};
   let age = state.cat.age;
 
@@ -110,12 +113,12 @@ export function runGame(
 
     if (state.time >= nextThink) {
       nextThink = state.time + thinkInterval(strategy, rng);
-      const actions = botActions(state, strategy);
+      const actions = botActions(state, strategy, undefined, checkedDecor);
       for (const action of actions) {
         // Человекоподобный бот иногда промахивается.
         const miss =
           strategy === 'human' && action.type === 'target' && !rng.chance(1 - MISS_CHANCE);
-        if (action.type === 'upgrade' || !miss) applyBotAction(state, action);
+        if (action.type === 'upgrade' || !miss) applyBotAction(state, action, checkedDecor);
       }
     }
 
@@ -196,20 +199,19 @@ export function runMany(
     ageWaves,
     upgrades,
     averageScore: average(results.map((result) => result.score)),
+    averageItemsUsed: average(results.map((result) => result.itemsUsed)),
   };
 }
 
 /** Применяет решение бота к партии. */
-function applyBotAction(state: GameState, action: BotAction): void {
+function applyBotAction(state: GameState, action: BotAction, checkedDecor: Set<number>): void {
   switch (action.type) {
     case 'target':
       requestTarget(state, action.enemyId);
       return;
-    case 'item': {
-      const item = state.items.find((entry) => entry.id === action.itemId);
-      if (item && !item.taken && item.appearsAt <= state.time) applyItem(state, item);
+    case 'item':
+      if (!applyItem(state, action.itemId)) checkedDecor.add(action.itemId);
       return;
-    }
     case 'ability':
       if (action.kind === 'yell') useYell(state);
       if (action.kind === 'laser') useLaser(state);

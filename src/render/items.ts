@@ -1,5 +1,5 @@
 /**
- * Скрытые предметы: девять видов из таблицы дизайна 6.4.
+ * Вещи на мебели и спрайты для галереи исходного арта.
  *
  * Предмет приходит готовой картинкой из пакета редизайна `art/redesign/` в
  * локальных координатах, центр в (0, 0). У каждого предмета есть вариант под
@@ -12,10 +12,10 @@
  * `2 × SCREEN.itemGlintEvery` и так далее.
  */
 import type { DrawCtx } from './draw';
-import type { ItemKind } from '../config/items';
+import type { ItemKind, ItemSprite } from '../config/items';
 import type { RoomId } from '../config/rooms';
 import { SCREEN } from '../config/screen';
-import { EXTRAS, itemPath } from '../redesign/manifest';
+import { EXTRAS, furnitureItemPath, itemPath } from '../redesign/manifest';
 import { getTexture } from '../redesign/textures';
 import { drawTexture } from '../redesign/draw';
 import { GRID_SCALE } from './pixels';
@@ -63,4 +63,20 @@ export function drawItem(ctx: DrawCtx, kind: ItemKind, room: RoomId, t: number):
       GLINT_OFFSET.y * GRID_SCALE,
     );
   }
+}
+
+/** Рисует вещь на поверхности. Контур появляется только под мышью. */
+export function drawFurnitureItem(
+  ctx: DrawCtx,
+  sprite: ItemSprite,
+  x: number,
+  y: number,
+  highlighted: boolean,
+): void {
+  if (highlighted) {
+    const outline = getTexture(furnitureItemPath(sprite, true));
+    if (outline) drawTexture(ctx, outline, x, y);
+  }
+  const texture = getTexture(furnitureItemPath(sprite));
+  if (texture) drawTexture(ctx, texture, x, y);
 }

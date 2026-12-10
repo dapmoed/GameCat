@@ -132,9 +132,9 @@ describe('эффекты улучшений', () => {
 
   it('«Чутьё» добавляет предмет в волне', () => {
     const state = createGameState(1);
-    expect(effectiveItemsPerWave(state)).toBe(WAVES.itemsPerWave.max);
+    expect(effectiveItemsPerWave(state)).toBe(WAVES.itemsPerWave.rewards);
     applyUpgrade(state, 'sense');
-    expect(effectiveItemsPerWave(state)).toBe(WAVES.itemsPerWave.max + 1);
+    expect(effectiveItemsPerWave(state)).toBe(WAVES.itemsPerWave.rewards + 1);
   });
 
   it('«Удача» повышает долю врагов с баффами', () => {

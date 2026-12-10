@@ -26,8 +26,6 @@ export interface UpgradeEffect {
   poisonDuration?: number;
   /** Сколько дополнительных предметов появляется за волну. */
   itemsPerWave?: number;
-  /** Множитель заметности блика предмета за уровень. */
-  glintStrength?: number;
   /** Прибавка к доле врагов с баффами за уровень. */
   buffShare?: number;
   /** Множитель дальности броска клубка за уровень. */
@@ -99,10 +97,10 @@ export const UPGRADES: readonly UpgradeDef[] = [
   {
     id: 'sense',
     name: 'Чутьё',
-    description: 'на 1 скрытый предмет в волне больше, блик чуть заметнее',
+    description: 'на 1 полезную вещь в волне больше',
     maxLevel: 5,
     minAge: 'kitten',
-    effect: { itemsPerWave: 1, glintStrength: 1.2 },
+    effect: { itemsPerWave: 1 },
   },
   {
     id: 'luck',
