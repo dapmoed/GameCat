@@ -152,10 +152,16 @@ describe('звуки: частота дискретизации', () => {
         expect(seconds).toBeGreaterThanOrEqual(0.05);
         expect(seconds).toBeLessThanOrEqual(1.5);
         let peak = 0;
-        for (const v of s) {
-          expect(Number.isNaN(v)).toBe(false);
+        let nonFiniteIndex = -1;
+        for (let i = 0; i < s.length; i++) {
+          const v = s[i];
+          if (!Number.isFinite(v)) {
+            nonFiniteIndex = i;
+            break;
+          }
           peak = Math.max(peak, Math.abs(v));
         }
+        expect(nonFiniteIndex, `${id}, ${rate} Гц: индекс некорректного отсчёта`).toBe(-1);
         expect(peak).toBeGreaterThanOrEqual(0.05);
         expect(peak).toBeLessThanOrEqual(0.9);
         expect(Math.abs(s[0])).toBeLessThan(0.01);
